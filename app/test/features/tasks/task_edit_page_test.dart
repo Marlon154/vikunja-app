@@ -748,6 +748,27 @@ void main() {
       expect(find.text('Oct 15, 2026 9:30 AM'), findsOneWidget);
     });
 
+    testWidgets('another start moves the end along', (tester) async {
+      data.tasks.all = [
+        sampleTask(id: 1, title: 'Painting').copyWith(
+          startDate: DateTime(2026, 10, 10, 9),
+          endDate: DateTime(2026, 10, 10, 11),
+        ),
+      ];
+      await openEditPage(tester, 1);
+
+      await tapVisible(tester, find.text(en.shortcutTomorrow).at(1));
+      await save(tester);
+
+      expect(
+        data.tasks.updates.single.$2,
+        TaskChanges(
+          startDate: DateChange.set(DateTime(2026, 10, 11, 9).toUtc()),
+          endDate: DateChange.set(DateTime(2026, 10, 11, 11).toUtc()),
+        ),
+      );
+    });
+
     testWidgets("a chip on an unset date takes the user's default due time", (
       tester,
     ) async {

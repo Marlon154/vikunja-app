@@ -597,7 +597,7 @@ class _Form extends ConsumerWidget {
                     value: draft.startDate,
                     shortcuts: shortcuts,
                     onChanged: (value) =>
-                        onChanged((draft) => draft.copyWith(startDate: value)),
+                        onChanged((draft) => draft.withStartDate(value)),
                   ),
                   DateField(
                     key: fieldKeys[TaskEditField.endDate],
