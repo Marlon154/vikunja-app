@@ -77,6 +77,16 @@ final class TaskDraft {
     return sent == null || sent.runes.length <= Task.maxTitleLength;
   }
 
+  /// Whether saving over [original] would put the end before the start. The
+  /// server takes that, so a task can already be stored so; it stays
+  /// editable while its two dates are left alone.
+  bool endsBeforeStart(Task original) {
+    final (start, end) = (startDate, endDate);
+    if (start == null || end == null || !end.isBefore(start)) return false;
+    return start != original.startDate?.toUtc() ||
+        end != original.endDate?.toUtc();
+  }
+
   static const _unset = Object();
 
   TaskDraft copyWith({

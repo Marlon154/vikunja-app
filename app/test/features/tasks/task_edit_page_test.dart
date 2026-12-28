@@ -769,6 +769,39 @@ void main() {
       );
     });
 
+    testWidgets('an end before the start says so and cannot be saved', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      data.tasks.all = [
+        sampleTask(id: 1, title: 'Painting').copyWith(
+          startDate: DateTime(2026, 10, 11, 14),
+          endDate: DateTime(2026, 10, 11, 16),
+        ),
+      ];
+      await openEditPage(tester, 1);
+      expect(find.text(en.taskEditEndBeforeStart), findsNothing);
+
+      await tapVisible(tester, find.text(en.shortcutToday).at(2));
+      expect(
+        tester.getSemantics(find.text(en.taskEditEndBeforeStart)),
+        isSemantics(isLiveRegion: true),
+      );
+      expect(saveEnabled(tester), isFalse);
+
+      await tapVisible(tester, find.text(en.shortcutToday).at(1));
+      expect(find.text(en.taskEditEndBeforeStart), findsNothing);
+      await save(tester);
+      expect(
+        data.tasks.updates.single.$2,
+        TaskChanges(
+          startDate: DateChange.set(DateTime(2026, 10, 10, 14).toUtc()),
+          endDate: DateChange.set(DateTime(2026, 10, 10, 16).toUtc()),
+        ),
+      );
+      semantics.dispose();
+    });
+
     testWidgets("a chip on an unset date takes the user's default due time", (
       tester,
     ) async {
