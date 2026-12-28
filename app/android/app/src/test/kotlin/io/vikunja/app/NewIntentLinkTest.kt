@@ -7,8 +7,8 @@ class NewIntentLinkTest {
     @Test
     fun `a link reaches the plugins without it, then the router`() {
         assertEquals(
-            listOf("forward without(tap)", "push vikunja-io.vikunja.app://task/12"),
-            deliver(link = "vikunja-io.vikunja.app://task/12"),
+            listOf("forward without(tap)", "push vikunja-marlon154.tasks://task/12"),
+            deliver(link = "vikunja-marlon154.tasks://task/12"),
         )
     }
 

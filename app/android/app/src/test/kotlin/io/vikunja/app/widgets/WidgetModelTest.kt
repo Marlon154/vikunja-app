@@ -120,7 +120,7 @@ class WidgetModelTest {
     }
 }
 
-internal const val LINK = "vikunja-io.vikunja.app://widget"
+internal const val LINK = "vikunja-marlon154.tasks://widget"
 
 internal object SampleJson {
     fun row(

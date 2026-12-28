@@ -230,7 +230,7 @@ void main() {
       expect(afternoon.doneLabel, 'Mark “This afternoon” as done');
       expect(
         afternoon.link,
-        'vikunja-io.vikunja.app://widget/task/2?account=$accountId',
+        'vikunja-marlon154.tasks://widget/task/2?account=$accountId',
       );
       expect(today.total, 2);
       expect(today.moreLabel, isNull);
@@ -239,12 +239,12 @@ void main() {
       expect(today.validUntil, DateTime(2026, 10, 27));
       expect(
         today.link,
-        'vikunja-io.vikunja.app://widget/list?account=$accountId'
+        'vikunja-marlon154.tasks://widget/list?account=$accountId'
         '&kind=today',
       );
       expect(
         today.newTaskLink,
-        'vikunja-io.vikunja.app://widget/new-task?account=$accountId',
+        'vikunja-marlon154.tasks://widget/new-task?account=$accountId',
       );
       expect(today.message, isNull);
       expect(today.empty?.title, 'All done');
@@ -606,7 +606,7 @@ void main() {
       expect(inbox.rows.every((row) => row.projectTitle == null), isTrue);
       expect(
         inbox.newTaskLink,
-        'vikunja-io.vikunja.app://widget/new-task?account='
+        'vikunja-marlon154.tasks://widget/new-task?account='
         '$accountId&project=1',
       );
     });
@@ -657,7 +657,7 @@ void main() {
       expect(shared.rows.single.canDone, isFalse);
       expect(
         shared.newTaskLink,
-        'vikunja-io.vikunja.app://widget/new-task?account=$accountId',
+        'vikunja-marlon154.tasks://widget/new-task?account=$accountId',
       );
     });
 
@@ -677,7 +677,7 @@ void main() {
       expect(gone.message?.body, 'Choose another list for this widget.');
       expect(
         gone.messageLink,
-        'vikunja-io.vikunja.app://widget/open?account=$accountId',
+        'vikunja-marlon154.tasks://widget/open?account=$accountId',
       );
     });
   });
@@ -742,7 +742,7 @@ void main() {
       expect(titles(filter), ['This afternoon']);
       expect(
         filter.link,
-        'vikunja-io.vikunja.app://widget/list?account=$accountId'
+        'vikunja-marlon154.tasks://widget/list?account=$accountId'
         '&kind=savedFilter&id=1',
       );
     });
@@ -910,7 +910,7 @@ void main() {
     expect(user.message?.action, 'Sign in again');
     expect(
       user.messageLink,
-      'vikunja-io.vikunja.app://widget/account?account=$accountId',
+      'vikunja-marlon154.tasks://widget/account?account=$accountId',
     );
     expect(user.subtitle, 'Alice · vikunja.example.com');
     expect(guest.state, WidgetSnapshotState.guestEnded);
@@ -1174,7 +1174,7 @@ void main() {
       expect(quickAdd.rows, isEmpty);
       expect(
         quickAdd.newTaskLink,
-        'vikunja-io.vikunja.app://widget/new-task?account=$accountId',
+        'vikunja-marlon154.tasks://widget/new-task?account=$accountId',
       );
       expect(quickAdd.empty, isNull);
     });

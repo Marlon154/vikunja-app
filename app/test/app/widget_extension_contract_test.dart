@@ -76,7 +76,7 @@ void main() {
     absoluteSemanticsLabel: 'Water the plants, Oct 26',
     absoluteOverdueSemanticsLabel: 'Water the plants, overdue Oct 26',
     doneLabel: 'Mark done',
-    link: 'vikunja-io.vikunja.app://widget/task/12',
+    link: 'vikunja-marlon154.tasks://widget/task/12',
     showsFrom: DateTime.utc(2026, 10, 26, 13),
   );
   const text = WidgetText('Title', body: 'Body', action: 'Action');
@@ -102,9 +102,9 @@ void main() {
     countLabel: '3 tasks',
     empty: text,
     message: text,
-    messageLink: 'vikunja-io.vikunja.app://widget/account',
-    link: 'vikunja-io.vikunja.app://widget/list',
-    newTaskLink: 'vikunja-io.vikunja.app://widget/new-task',
+    messageLink: 'vikunja-marlon154.tasks://widget/account',
+    link: 'vikunja-marlon154.tasks://widget/list',
+    newTaskLink: 'vikunja-marlon154.tasks://widget/new-task',
     newTaskLabel: 'New task',
     staleNotice: 'Open Vikunja to update',
     counts: const [count],

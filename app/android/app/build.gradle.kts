@@ -42,7 +42,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.vikunja.app"
+        applicationId = "io.github.marlon154.tasks"
         // Android 7.0, which the README and the help page promise; a Flutter
         // update must not raise it unnoticed (decision log: Releases).
         minSdk = 24

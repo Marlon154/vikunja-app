@@ -43,7 +43,7 @@
 			<string>io.vikunja.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>vikunja-io.vikunja.app</string>
+				<string>vikunja-marlon154.tasks</string>
 			</array>
 		</dict>
 	</array>

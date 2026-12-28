@@ -27,10 +27,11 @@ SOFTWARE.
 
 const _nameAndLogo =
     'The name "Vikunja" and the Vikunja logo belong to the Vikunja project '
-    "and are not licensed under the MIT License. The app's icons derive from "
-    "logo.svg of go-vikunja/vikunja and are used with the project's "
-    'permission. A fork that distributes its own build uses its own name and '
-    'logo.';
+    'and are not licensed under the MIT License. The iOS icons derive from '
+    'logo.svg of go-vikunja/vikunja. This is a fork, and a fork that '
+    'distributes its own build uses its own name and logo: its Android app '
+    'has the name "Tasks" and icons of its own, drawn by '
+    'branding/fork/build_icons.py.';
 
 String _read(String path) => File('$_repository/$path').readAsStringSync();
 

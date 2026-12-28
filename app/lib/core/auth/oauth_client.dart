@@ -6,10 +6,10 @@ import 'package:vikunja_api/vikunja_api.dart';
 /// Vikunja only accepts custom redirect schemes that start with `vikunja-`.
 /// Android registers it for flutter_web_auth_2's CallbackActivity in
 /// AndroidManifest.xml.
-const oauthCallbackScheme = 'vikunja-io.vikunja.app';
+const oauthCallbackScheme = 'vikunja-marlon154.tasks';
 
 final OAuthClientConfig appOAuthClient = OAuthClientConfig(
-  clientId: 'vikunja-io.vikunja.app',
+  clientId: 'vikunja-marlon154.tasks',
   redirectUri: Uri.parse('$oauthCallbackScheme://oauth/callback'),
 );
 

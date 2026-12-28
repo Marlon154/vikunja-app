@@ -1,16 +1,21 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vikunja_mobile/core/auth/oauth_client.dart';
 
 const _appId = 'io.vikunja.app';
+
+/// The fork installs beside the official app; only the applicationId differs,
+/// the namespace and the Kotlin packages stay upstream's.
+const _forkAppId = 'io.github.marlon154.tasks';
 const _appGroup = 'group.$_appId';
 
 void main() {
   group('Android', () {
-    test('applicationId and namespace are the app id', () {
+    test("the applicationId is the fork's, the namespace the app id", () {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
 
-      expect(_assignments(gradle, 'applicationId'), [_appId]);
+      expect(_assignments(gradle, 'applicationId'), [_forkAppId]);
       expect(_assignments(gradle, 'namespace'), [_appId]);
     });
 
@@ -68,7 +73,32 @@ void main() {
       expect(declared, containsAll(receivers));
     });
 
-    test('the launcher label is Vikunja', () {
+    // With the official app's scheme, Android would ask which of the two apps
+    // opens a sign-in or a task link, also after a merge from upstream.
+    test("no source names the official app's scheme", () {
+      final named = [
+        for (final root in ['android/app/src', 'ios', 'lib', 'test'])
+          for (final path in _files(root))
+            if (RegExp(r'\.(dart|kt|plist|swift|xml)$').hasMatch(path) &&
+                File(path)
+                    .readAsStringSync()
+                    .toLowerCase()
+                    .contains('vikunja-$_appId'))
+              path,
+      ];
+      final manifest = File('android/app/src/main/AndroidManifest.xml')
+          .readAsStringSync();
+
+      expect(named, isEmpty);
+      expect(
+        RegExp('android:scheme="(vikunja-[^"]*)"')
+            .allMatches(manifest)
+            .map((match) => match[1]),
+        [oauthCallbackScheme, oauthCallbackScheme],
+      );
+    });
+
+    test('the launcher label is Tasks', () {
       final manifest = File('android/app/src/main/AndroidManifest.xml')
           .readAsStringSync();
 
@@ -76,7 +106,7 @@ void main() {
         RegExp(r'<application\b[^>]*\bandroid:label="([^"]*)"')
             .firstMatch(manifest)
             ?.group(1),
-        'Vikunja',
+        'Tasks',
       );
     });
   });

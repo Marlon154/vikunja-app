@@ -15,6 +15,9 @@ const Map<String, ({int launcher, int layer, int notification})> _sizes = {
 };
 const _blue = [0x19, 0x6A, 0xFF];
 
+/// GREEN of branding/fork/build_icons.py.
+const _forkGreen = [0x13, 0x79, 0x5B];
+
 const _colourTypeRgb = 2;
 const _colourTypeGreyAlpha = 4;
 const _colourTypeRgba = 6;
@@ -87,23 +90,23 @@ void main() {
     }
   });
 
-  testWidgets('every adaptive background is Vikunja blue throughout', (
+  testWidgets("every adaptive background is the fork's green throughout", (
     tester,
   ) async {
     for (final density in _sizes.keys) {
       final path = '$_res/drawable-$density/ic_launcher_background.png';
       final rgba = await _straightRgba(tester, path);
-      final offBlue = <int>[];
+      final offGreen = <int>[];
       for (var i = 0; i < rgba.length; i += 4) {
         // flutter_launcher_icons' scaling rounds a grid of pixels one step
         // down at hdpi.
         final near = [
           for (var channel = 0; channel < 3; channel++)
-            (rgba[i + channel] - _blue[channel]).abs() <= 1,
+            (rgba[i + channel] - _forkGreen[channel]).abs() <= 1,
         ];
-        if (near.contains(false) || rgba[i + 3] != 255) offBlue.add(i ~/ 4);
+        if (near.contains(false) || rgba[i + 3] != 255) offGreen.add(i ~/ 4);
       }
-      expect(offBlue, isEmpty, reason: path);
+      expect(offGreen, isEmpty, reason: path);
     }
   });
 

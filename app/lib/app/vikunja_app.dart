@@ -26,7 +26,8 @@ class VikunjaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final schemes = ref.watch(appColorSchemesProvider);
     return MaterialApp.router(
-      onGenerateTitle: (context) => context.l10n.appTitle,
+      // The fork's launcher name, for the list of recent apps.
+      onGenerateTitle: (_) => 'Tasks',
       theme: AppTheme.light(colorScheme: schemes?.light),
       darkTheme: AppTheme.dark(colorScheme: schemes?.dark),
       highContrastTheme: AppTheme.highContrastLight(

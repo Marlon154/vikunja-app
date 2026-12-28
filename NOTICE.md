@@ -14,7 +14,7 @@ Every early commit of this app's history has the same author, named in the commi
 
 ## Name and logo
 
-The name "Vikunja" and the Vikunja logo belong to the Vikunja project and are not licensed under the MIT License. The app's icons derive from `logo.svg` of go-vikunja/vikunja and are used with the project's permission. A fork that distributes its own build uses its own name and logo.
+The name "Vikunja" and the Vikunja logo belong to the Vikunja project and are not licensed under the MIT License. The iOS icons derive from `logo.svg` of go-vikunja/vikunja. This is a fork, and a fork that distributes its own build uses its own name and logo: its Android app has the name "Tasks" and icons of its own, drawn by `branding/fork/build_icons.py`.
 
 These files are the logo or derived from it:
 
@@ -22,13 +22,9 @@ These files are the logo or derived from it:
 |---|---|
 | `branding/source/logo.svg` | The logo, copied from go-vikunja/vikunja |
 | `branding/png/*.png` | The icons and store graphics derived from it, and their preview |
-| `app/assets/branding/{,2.0x/,3.0x/}logo.png` | The in-app logo |
-| `app/android/app/src/main/res/mipmap-*/ic_launcher.png` | The Android launcher icon |
-| `app/android/app/src/main/res/drawable-*/ic_launcher_{background,foreground,monochrome}.png` | The Android adaptive and themed icon layers |
-| `app/android/app/src/main/res/drawable-*/ic_notification.png` | The Android status bar icon |
 | `app/ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png` | The iOS app icon in light, dark and tinted |
 
-Everything else in these folders is under the MIT License like the rest of the repository: the scripts (`branding/build-icons.sh`, `branding/preview.sh`, `branding/build-store-graphics.sh`), the Markdown files, and the files that wire the icons into the apps, such as `Contents.json` and `app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`.
+Everything else in these folders is under the MIT License like the rest of the repository: the scripts (`branding/fork/build_icons.py`, `branding/build-icons.sh`, `branding/preview.sh`, `branding/build-store-graphics.sh`), the Markdown files, and the files that wire the icons into the apps, such as `Contents.json` and `app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`.
 
 ## Third-party material
 

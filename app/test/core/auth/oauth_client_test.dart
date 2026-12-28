@@ -5,10 +5,10 @@ import 'package:vikunja_mobile/core/auth/oauth_client.dart';
 
 void main() {
   test('the redirect uses the fixed client id and a vikunja- scheme', () {
-    expect(appOAuthClient.clientId, 'vikunja-io.vikunja.app');
+    expect(appOAuthClient.clientId, 'vikunja-marlon154.tasks');
     expect(
       appOAuthClient.redirectUri.toString(),
-      'vikunja-io.vikunja.app://oauth/callback',
+      'vikunja-marlon154.tasks://oauth/callback',
     );
     expect(appOAuthClient.redirectUri.scheme, startsWith('vikunja-'));
   });
