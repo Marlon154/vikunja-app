@@ -108,12 +108,15 @@ final class TaskDraft {
   );
 
   /// With another start. The end moves along, so the task takes as long as
-  /// before; a first start and a cleared one leave it alone.
+  /// before. A first start and a cleared one leave it alone, and so does any
+  /// when the end was before the start: there is no length to keep, and the
+  /// new start may be what puts the two in order.
   TaskDraft withStartDate(DateTime? value) {
     final (start, end) = (startDate, endDate);
     return copyWith(
       startDate: value,
-      endDate: value == null || start == null || end == null
+      endDate:
+          value == null || start == null || end == null || end.isBefore(start)
           ? end
           : shiftWallClock(end, from: start, to: value),
     );

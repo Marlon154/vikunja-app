@@ -157,6 +157,19 @@ void main() {
       expect(first.endDate, draft.endDate);
     });
 
+    test('leaves an end before the start alone, so that it can put the two in '
+        'order', () {
+      final reversed = planned.copyWith(startDate: DateTime(2026, 10, 21, 9));
+      expect(
+        TaskDraft.fromTask(reversed)
+            .withStartDate(DateTime(2026, 10, 20, 9))
+            .diff(reversed),
+        TaskChanges(
+          startDate: DateChange.set(DateTime(2026, 10, 20, 9).toUtc()),
+        ),
+      );
+    });
+
     test('without an end sets none', () {
       final draft = TaskDraft.fromTask(planned.copyWith(endDate: null))
           .withStartDate(DateTime(2026, 10, 21, 9));
