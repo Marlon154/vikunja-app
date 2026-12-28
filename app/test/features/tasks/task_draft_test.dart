@@ -117,6 +117,66 @@ void main() {
     expect(draft.diff(coloured).hexColor, '');
   });
 
+  group('a new start', () {
+    final planned = sampleTask(id: 2, title: 'Painting').copyWith(
+      dueDate: DateTime(2026, 10, 30, 18),
+      startDate: DateTime(2026, 10, 20, 9),
+      endDate: DateTime(2026, 10, 20, 11),
+    );
+
+    test('moves the end along and leaves the due date', () {
+      expect(
+        TaskDraft.fromTask(planned)
+            .withStartDate(DateTime(2026, 11, 3, 14, 30))
+            .diff(planned),
+        TaskChanges(
+          startDate: DateChange.set(DateTime(2026, 11, 3, 14, 30).toUtc()),
+          endDate: DateChange.set(DateTime(2026, 11, 3, 16, 30).toUtc()),
+        ),
+      );
+    });
+
+    test('and the old start again is no change', () {
+      expect(
+        TaskDraft.fromTask(planned)
+            .withStartDate(DateTime(2026, 11, 3, 14, 30))
+            .withStartDate(DateTime(2026, 10, 20, 9))
+            .diff(planned)
+            .isEmpty,
+        isTrue,
+      );
+    });
+
+    test('leaves the end alone when it is the first or is cleared', () {
+      final draft = TaskDraft.fromTask(planned);
+      final cleared = draft.withStartDate(null);
+      expect(cleared.startDate, isNull);
+      expect(cleared.endDate, draft.endDate);
+      final first = cleared.withStartDate(DateTime(2026, 10, 19, 9));
+      expect(first.startDate, DateTime(2026, 10, 19, 9).toUtc());
+      expect(first.endDate, draft.endDate);
+    });
+
+    test('leaves an end before the start alone, so that it can put the two in '
+        'order', () {
+      final reversed = planned.copyWith(startDate: DateTime(2026, 10, 21, 9));
+      expect(
+        TaskDraft.fromTask(reversed)
+            .withStartDate(DateTime(2026, 10, 20, 9))
+            .diff(reversed),
+        TaskChanges(
+          startDate: DateChange.set(DateTime(2026, 10, 20, 9).toUtc()),
+        ),
+      );
+    });
+
+    test('without an end sets none', () {
+      final draft = TaskDraft.fromTask(planned.copyWith(endDate: null))
+          .withStartDate(DateTime(2026, 10, 21, 9));
+      expect(draft.endDate, isNull);
+    });
+  });
+
   group('repeat', () {
     test('a changed interval sends the seconds only', () {
       final draft = TaskDraft.fromTask(task).copyWith(

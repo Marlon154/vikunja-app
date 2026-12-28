@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart' show shiftWallClock;
 import 'package:vikunja_mobile/features/tasks/application/reminder_editing.dart';
 import 'package:vikunja_mobile/features/tasks/application/repeat_editor.dart';
 
@@ -105,6 +106,21 @@ final class TaskDraft {
     assignees: assignees ?? this.assignees,
     reminders: reminders ?? this.reminders,
   );
+
+  /// With another start. The end moves along, so the task takes as long as
+  /// before. A first start and a cleared one leave it alone, and so does any
+  /// when the end was before the start: there is no length to keep, and the
+  /// new start may be what puts the two in order.
+  TaskDraft withStartDate(DateTime? value) {
+    final (start, end) = (startDate, endDate);
+    return copyWith(
+      startDate: value,
+      endDate:
+          value == null || start == null || end == null || end.isBefore(start)
+          ? end
+          : shiftWallClock(end, from: start, to: value),
+    );
+  }
 
   static List<T> _distinctById<T>(List<T> items, int Function(T item) id) {
     final seen = <int>{};
