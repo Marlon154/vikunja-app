@@ -2059,6 +2059,10 @@
   "taskEditClearDueDate": "Clear due date",
   "taskEditClearStartDate": "Clear start date",
   "taskEditClearEndDate": "Clear end date",
+  "taskEditEndBeforeStart": "The end is before the start.",
+  "@taskEditEndBeforeStart": {
+    "description": "Edit page, error under the end date. Save stays off until one of the two dates changes."
+  },
   "shortcutToday": "Today",
   "shortcutTomorrow": "Tomorrow",
   "shortcutNextMonday": "Next Monday",

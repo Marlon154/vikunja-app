@@ -33,6 +33,7 @@ class DateField extends ConsumerStatefulWidget {
     required this.value,
     required this.shortcuts,
     required this.onChanged,
+    this.error,
     super.key,
   });
 
@@ -45,6 +46,10 @@ class DateField extends ConsumerStatefulWidget {
   final DateTime? value;
   final List<DateShortcutOption> shortcuts;
   final ValueChanged<DateTime?> onChanged;
+
+  /// Why the date cannot be saved, shown under it and read out when it
+  /// comes up.
+  final String? error;
 
   @override
   ConsumerState<DateField> createState() => _DateFieldState();
@@ -166,6 +171,18 @@ class _DateFieldState extends ConsumerState<DateField> {
             ),
           ],
         ),
+        if (widget.error case final error?)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                error,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: colors.error),
+              ),
+            ),
+          ),
       ],
     );
   }

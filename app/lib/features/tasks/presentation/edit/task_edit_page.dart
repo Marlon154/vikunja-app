@@ -98,10 +98,13 @@ class _TaskEditPageState extends ConsumerState<TaskEditPage> {
 
   bool get _titleFits => _draft!.titleFits(_original!);
 
+  bool get _endsBeforeStart => _draft!.endsBeforeStart(_original!);
+
   bool get _canSave =>
       _dirty &&
       _draft!.isValid &&
       _titleFits &&
+      !_endsBeforeStart &&
       _current != null &&
       !_locked &&
       !_saving;
@@ -328,6 +331,7 @@ class _TaskEditPageState extends ConsumerState<TaskEditPage> {
                 titleController: _title,
                 saving: _saving,
                 titleTooLong: !_titleFits,
+                endsBeforeStart: _endsBeforeStart,
                 fieldKeys: _fieldKeys,
                 project: ref.watch(projectByIdProvider(draft.projectId)),
                 projects: projects,
@@ -360,6 +364,7 @@ class _Form extends ConsumerWidget {
     required this.titleController,
     required this.saving,
     required this.titleTooLong,
+    required this.endsBeforeStart,
     required this.fieldKeys,
     required this.project,
     required this.projects,
@@ -384,6 +389,7 @@ class _Form extends ConsumerWidget {
 
   /// Changed and still over the limit, which a stored title may be.
   final bool titleTooLong;
+  final bool endsBeforeStart;
   final Map<TaskEditField, GlobalKey> fieldKeys;
   final Project? project;
   final List<Project> projects;
@@ -605,6 +611,7 @@ class _Form extends ConsumerWidget {
                     clearLabel: l10n.taskEditClearEndDate,
                     icon: Icons.stop_outlined,
                     value: draft.endDate,
+                    error: endsBeforeStart ? l10n.taskEditEndBeforeStart : null,
                     shortcuts: shortcuts,
                     onChanged: (value) =>
                         onChanged((draft) => draft.copyWith(endDate: value)),

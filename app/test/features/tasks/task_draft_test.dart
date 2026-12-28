@@ -117,6 +117,49 @@ void main() {
     expect(draft.diff(coloured).hexColor, '');
   });
 
+  group('an end before the start', () {
+    final early = DateTime(2026, 10, 20, 9);
+    final late = DateTime(2026, 10, 20, 11);
+    final planned = task.copyWith(startDate: early, endDate: late);
+    final reversed = task.copyWith(startDate: late, endDate: early);
+
+    test('is refused, whichever date brought it about', () {
+      final draft = TaskDraft.fromTask(planned);
+      expect(draft.endsBeforeStart(planned), isFalse);
+      expect(
+        draft
+            .copyWith(startDate: late.add(const Duration(minutes: 1)))
+            .endsBeforeStart(planned),
+        isTrue,
+      );
+      expect(
+        draft
+            .copyWith(endDate: early.subtract(const Duration(days: 1)))
+            .endsBeforeStart(planned),
+        isTrue,
+      );
+    });
+
+    test('is not one at the same moment or with either date alone', () {
+      final draft = TaskDraft.fromTask(planned);
+      expect(draft.copyWith(endDate: early).endsBeforeStart(planned), isFalse);
+      expect(draft.copyWith(endDate: null).endsBeforeStart(planned), isFalse);
+      expect(draft.copyWith(startDate: null).endsBeforeStart(planned), isFalse);
+    });
+
+    test('that is already stored may stay while the dates are left alone', () {
+      final draft = TaskDraft.fromTask(reversed);
+      expect(draft.endsBeforeStart(reversed), isFalse);
+      expect(draft.copyWith(title: 'x').endsBeforeStart(reversed), isFalse);
+      expect(
+        draft
+            .copyWith(endDate: early.add(const Duration(hours: 1)))
+            .endsBeforeStart(reversed),
+        isTrue,
+      );
+    });
+  });
+
   group('repeat', () {
     test('a changed interval sends the seconds only', () {
       final draft = TaskDraft.fromTask(task).copyWith(
