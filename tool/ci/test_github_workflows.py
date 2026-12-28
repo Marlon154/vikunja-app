@@ -17,7 +17,8 @@ SERVER_CAPABILITIES = os.path.join(ROOT, 'packages', 'vikunja_domain', 'lib', 's
                                    'server_capabilities.dart')
 
 WORKFLOW_FILES = {'ci.yaml', 'release.yaml', 'upstream.yaml', 'website.yaml', 'server-release.yaml',
-                  'contract-matrix.yaml', 'crowdin.yaml', 'store-listing.yaml', 'store-screenshots.yaml'}
+                  'contract-matrix.yaml', 'crowdin.yaml', 'store-listing.yaml', 'store-screenshots.yaml',
+                  'fork-apk.yaml'}
 ALLOWED_ACTIONS = {'actions/checkout', 'actions/cache', 'actions/setup-node', 'actions/upload-artifact',
                    'actions/download-artifact'}
 RUNNERS = {'ubuntu-24.04', 'xcode-27'}
@@ -76,7 +77,8 @@ OUTSIDE_STORE_LISTING_ENVIRONMENT_ASC = {
     'OUTSIDE_STORE_LISTING_ENVIRONMENT': "${{ secrets.VIKUNJA_APP_ASC_LISTING_KEY_P8 != '' }}"}
 # The secrets each workflow names; the others name none.
 WORKFLOW_SECRETS = {'release.yaml': set(SECRETS + IOS_SECRETS), 'crowdin.yaml': {'CROWDIN_PERSONAL_TOKEN'},
-                    'store-listing.yaml': {LISTING_SECRET, *ASC_LISTING_SECRETS}}
+                    'store-listing.yaml': {LISTING_SECRET, *ASC_LISTING_SECRETS},
+                    'fork-apk.yaml': {'FORK_KEYSTORE_BASE64', 'FORK_KEY_PROPERTIES'}}
 BANNED = ('pull_request_target', 'workflow_run', 'self-hosted', 'fetch-depth', 'ACTIONS_STEP_DEBUG',
           'ACTIONS_RUNNER_DEBUG', 'secrets: inherit')
 

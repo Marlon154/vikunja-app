@@ -1,0 +1,96 @@
+# The fork's own app: every push to `prod` runs upstream's CI and leaves a
+# signed APK to install (docs/fork/README.md). Upstream's releases start from
+# `v*` tags in release.yaml and are not involved.
+#
+# Never rename this file: the version code is its run number, which starts at
+# 1 again under a new name, and Android refuses an update with a lower one.
+name: Fork APK
+
+on:
+  push:
+    branches: [prod]
+  workflow_dispatch:
+
+permissions: {}
+
+# A newer push makes an older build pointless.
+concurrency:
+  group: fork-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+    permissions:
+      contents: read
+
+  # No secret here: Flutter, the plugins and their build hooks run in this job.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      PUB_CACHE: ${{ github.workspace }}/.cache/pub
+      GRADLE_USER_HOME: ${{ github.workspace }}/.cache/gradle
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cache Flutter
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/flutter
+          key: flutter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tool/ci/pins.sh') }}
+      - name: Cache pub
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/pub
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+      - name: Cache Gradle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/gradle/caches
+            .cache/gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/android/app/gradle.lockfile', 'app/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: tool/ci/fork_apk.sh build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: build/fork/unsigned/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Waits for the tests, so that no APK exists of a commit that fails them.
+  sign:
+    needs: [ci, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: build/fork/unsigned
+      - env:
+          FORK_KEYSTORE_BASE64: ${{ secrets.FORK_KEYSTORE_BASE64 }}
+          FORK_KEY_PROPERTIES: ${{ secrets.FORK_KEY_PROPERTIES }}
+        run: tool/ci/fork_apk.sh sign
+      # Not zipped, so that a phone's browser can install it as it is.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: build/fork/signed/*.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
