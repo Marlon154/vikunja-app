@@ -2059,6 +2059,7 @@
   "taskEditClearDueDate": "Fälligkeitsdatum entfernen",
   "taskEditClearStartDate": "Startdatum entfernen",
   "taskEditClearEndDate": "Enddatum entfernen",
+  "taskEditEndBeforeStart": "Das Enddatum liegt vor dem Startdatum.",
   "shortcutToday": "Heute",
   "shortcutTomorrow": "Morgen",
   "shortcutNextMonday": "Nächster Montag",

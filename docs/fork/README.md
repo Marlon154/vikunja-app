@@ -67,6 +67,7 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | Scheme `vikunja-marlon154.tasks` for sign-in, task links and widget links | `oauth_client.dart`, the manifest, `TaskLinkActivity.kt`, `WidgetLinks.kt`, and iOS | With the official app's scheme, Android would ask which app finishes a sign-in. The server accepts any scheme that starts with `vikunja-` |
 | Name "Tasks", a white check mark on green | the manifest, `vikunja_app.dart`, `res/`, `app/assets/branding/`, drawn by `branding/fork/build_icons.py` | [NOTICE.md](../../NOTICE.md): a fork that distributes builds uses its own name and logo |
 | Calendar repeats such as Mon, Wed, Fri are shown, kept and removable, not editable yet | `calendar_repeat.dart`, `locked_repeat_section.dart`, `task_draft.dart` | [Calendar repeats](#calendar-repeats) |
+| A new start date moves the end date along, and an end before the start is refused | `task_draft.dart`, `date_field.dart`, `shift_wall_clock.dart` | One deadline, one plan: the same rule as in the fork's web app. From `fix/start-moves-end` and `fix/end-before-start`, both based on `main`, so that upstream could take them |
 | Database version 1000 | `app_database.dart` | [The database](#the-database) |
 | The workflow "Fork APK" | `fork-apk.yaml`, `tool/ci/fork_apk.sh`, `tool/ci/test_fork_apk.py` | [The build](#the-build) |
 
@@ -88,4 +89,6 @@ The fork's schema versions start at 1000, upstream's are small numbers. Had the 
 
 A new column of a task needs a full sync, because a normal one brings only tasks that changed: the step deletes `last_full_sync_at`.
 
-The fork's own texts have keys starting with `fork…` and stand at the end of `app_en.arb` and `app_de.arb`, away from the ones Crowdin rewrites.
+### Texts
+
+Texts that only the fork needs have keys starting with `fork…` and stand at the end of `app_en.arb` and `app_de.arb`, away from the ones Crowdin rewrites. A text that upstream could take too has a normal key, English on its branch and German here, because upstream takes German only from Crowdin.
