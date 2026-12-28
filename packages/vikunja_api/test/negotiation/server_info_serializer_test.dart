@@ -53,6 +53,7 @@ void _expectSameInfo(ServerInfo actual, ServerInfo expected) {
   expect(actual.allowIconChanges, expected.allowIconChanges);
   expect(actual.enabledProFeatures, expected.enabledProFeatures);
   expect(actual.concurrentWrites, expected.concurrentWrites);
+  expect(actual.forkFeatures, expected.forkFeatures);
 }
 
 /// [raw] restricted to what [serialized] has, with the null provider list
@@ -171,6 +172,7 @@ void main() {
       allowIconChanges: true,
       enabledProFeatures: const {'time_tracking', 'admin_panel'},
       concurrentWrites: true,
+      forkFeatures: const {'calendar_repeats', 'places'},
     );
 
     _expectSameInfo(parseServerInfo(serverInfoToJson(info)), info);

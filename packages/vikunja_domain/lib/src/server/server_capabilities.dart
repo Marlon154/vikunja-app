@@ -32,6 +32,7 @@ final class ServerCapabilities {
     final hasV2 = apiVersions.contains(ApiVersion.v2);
     final pro = info.enabledProFeatures;
     final auth = info.auth;
+    final fork = info.forkFeatures;
 
     final capabilities = <Capability>{
       if (hasV2) Capability.apiV2,
@@ -79,6 +80,11 @@ final class ServerCapabilities {
       if (hasV2 && pro.contains('admin_panel')) Capability.adminPanel,
       if (hasV2 && pro.contains('audit_logs')) Capability.auditLogs,
       if (hasV2 && pro.contains('user_invites')) Capability.userInvites,
+      if (hasV2 && fork.contains('calendar_repeats'))
+        Capability.calendarRepeats,
+      if (hasV2 && fork.contains('task_duration')) Capability.taskDuration,
+      if (hasV2 && fork.contains('planner_views')) Capability.plannerViews,
+      if (hasV2 && fork.contains('places')) Capability.places,
     };
 
     return ServerCapabilities._(

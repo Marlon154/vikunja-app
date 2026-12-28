@@ -77,4 +77,18 @@ enum Capability {
   adminPanel,
   auditLogs,
   userInvites,
+
+  /// The fork's: the exact repeat rule on tasks, see `CalendarRepeat`. An
+  /// upstream server's `/api/v2` refuses a write that names its fields, as
+  /// it does those of the three below.
+  calendarRepeats,
+
+  /// The fork's: how long a task takes.
+  taskDuration,
+
+  /// The fork's: a project view kind for the planner.
+  plannerViews,
+
+  /// The fork's: places, on tasks and by themselves.
+  places,
 }

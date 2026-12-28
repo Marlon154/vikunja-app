@@ -31,6 +31,7 @@ final class ServerInfo {
     this.allowIconChanges = false,
     this.enabledProFeatures = const {},
     this.concurrentWrites,
+    this.forkFeatures = const {},
   });
 
   /// Null when the server reported a version string we cannot interpret.
@@ -70,6 +71,10 @@ final class ServerInfo {
   /// False on SQLite-backed servers, where writes must be serialized.
   /// Null on servers older than 2.4.0, which do not report it.
   final bool? concurrentWrites;
+
+  /// What the fork's server has beyond upstream's: `calendar_repeats`,
+  /// `places`, `planner_views`, `task_duration`. Empty on any other server.
+  final Set<String> forkFeatures;
 }
 
 @immutable

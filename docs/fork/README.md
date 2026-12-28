@@ -68,6 +68,7 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | Name "Tasks", a white check mark on green | the manifest, `vikunja_app.dart`, `res/`, `app/assets/branding/`, drawn by `branding/fork/build_icons.py` | [NOTICE.md](../../NOTICE.md): a fork that distributes builds uses its own name and logo |
 | Calendar repeats such as Mon, Wed, Fri are shown, kept and removable, not editable yet | `calendar_repeat.dart`, `locked_repeat_section.dart`, `task_draft.dart` | [Calendar repeats](#calendar-repeats) |
 | A new start date moves the end date along, and an end before the start is refused | `task_draft.dart`, `date_field.dart`, `shift_wall_clock.dart` | One deadline, one plan: the same rule as in the fork's web app. From `fix/start-moves-end` and `fix/end-before-start`, both based on `main`, so that upstream could take them |
+| The app knows the fork's server by `fork_features` in `/info` | `server_info.dart`, `capability.dart`, `server_capabilities.dart` | An upstream server's `/api/v2` refuses fields it does not know, and the app then gives the change up. So a screen that sends one asks for its capability first |
 | Database version 1000 | `app_database.dart` | [The database](#the-database) |
 | The workflow "Fork APK" | `fork-apk.yaml`, `tool/ci/fork_apk.sh`, `tool/ci/test_fork_apk.py` | [The build](#the-build) |
 

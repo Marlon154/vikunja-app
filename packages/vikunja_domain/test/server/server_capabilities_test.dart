@@ -195,6 +195,58 @@ void main() {
     });
   });
 
+  group("the fork's features", () {
+    const all = {
+      Capability.calendarRepeats,
+      Capability.taskDuration,
+      Capability.plannerViews,
+      Capability.places,
+    };
+    ServerInfo info(Set<String> features) => ServerInfo(
+      version: ServerVersion.tryParse('v2.9.1'),
+      forkFeatures: features,
+    );
+
+    test('are each their own, and an unknown one is nothing', () {
+      for (final (feature, capability) in [
+        ('calendar_repeats', Capability.calendarRepeats),
+        ('task_duration', Capability.taskDuration),
+        ('planner_views', Capability.plannerViews),
+        ('places', Capability.places),
+      ]) {
+        expect(
+          ServerCapabilities.derive(
+            info: info({feature, 'teleport'}),
+            apiVersions: _both,
+          ).all.intersection(all),
+          {capability},
+        );
+      }
+    });
+
+    test('are absent on an upstream server and without /api/v2', () {
+      expect(
+        ServerCapabilities.derive(
+          info: info(const {}),
+          apiVersions: _both,
+        ).all.intersection(all),
+        isEmpty,
+      );
+      expect(
+        ServerCapabilities.derive(
+          info: info(const {
+            'calendar_repeats',
+            'task_duration',
+            'planner_views',
+            'places',
+          }),
+          apiVersions: _v1,
+        ).all.intersection(all),
+        isEmpty,
+      );
+    });
+  });
+
   group('v2-only capabilities', () {
     const licensed = {
       'time_tracking',

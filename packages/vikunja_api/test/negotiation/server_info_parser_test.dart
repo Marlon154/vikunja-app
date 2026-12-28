@@ -638,6 +638,20 @@ void main() {
       expect(info.enabledProFeatures, {'time_tracking', 'admin_panel'});
     });
 
+    test("the fork's features are read, also ones this app does not know", () {
+      expect(
+        parseServerInfo({
+          'version': 'v2.9.1',
+          'fork_features': ['places', 'calendar_repeats', 'teleport'],
+        }).forkFeatures,
+        {'places', 'calendar_repeats', 'teleport'},
+      );
+      expect(
+        parseServerInfo(fixtureJson('info_v2_2.8.0.json')).forkFeatures,
+        isEmpty,
+      );
+    });
+
     test('parsed collections are unmodifiable', () {
       final info = parseServerInfo(fixtureJson('info_v2_2.7.0.json'));
 
