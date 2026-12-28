@@ -82,7 +82,7 @@ final class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 1000;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -92,6 +92,10 @@ final class AppDatabase extends _$AppDatabase {
     // column. A later version's database after a rollback keeps its tables:
     // `createTable` creates only what is missing, and a column is added only
     // when it is.
+    //
+    // The fork counts from 1000, so that upstream's next versions stay free:
+    // a merge that brings one raises the fork's number by one, and the steps
+    // above run again (docs/fork/README.md).
     onUpgrade: (m, from, to) async {
       for (final table in <TableInfo<Table, Object?>>[
         taskDetailLoads,
@@ -119,6 +123,15 @@ final class AppDatabase extends _$AppDatabase {
             )) {
           await m.addColumn(scheduledNotifications, column);
         }
+      }
+      if (to >= 1000 &&
+          !await _hasColumn(tasks.actualTableName, tasks.calendarRepeat.name)) {
+        await m.addColumn(tasks, tasks.calendarRepeat);
+        // A sync brings only tasks that changed. The next one is a full one,
+        // so that every task gets its rule before it can be edited.
+        await customStatement(
+          "DELETE FROM sync_state WHERE key = 'last_full_sync_at'",
+        );
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

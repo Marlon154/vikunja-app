@@ -1075,6 +1075,37 @@ void main() {
       expect(saveEnabled(tester), isFalse);
     });
 
+    testWidgets('a calendar rule can be removed but not edited, and saving '
+        'something else leaves it alone', (tester) async {
+      data.tasks.all = [
+        sampleTask(
+          id: 1,
+          title: 'Gym',
+          repeatAfter: const Duration(days: 1),
+        ).copyWith(
+          calendarRepeat: const CalendarRepeat(unit: .weekday, weekdays: 0x2a),
+        ),
+      ];
+      await openEditPage(tester, 1);
+      expect(find.text('Every week on Mon, Wed, Fri'), findsOneWidget);
+      expect(find.text(en.repeatModeEvery), findsNothing);
+
+      await tester.enterText(find.byType(TextField).first, 'Swim');
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect(data.tasks.updates.single.$2, const TaskChanges(title: 'Swim'));
+
+      unawaited(routerOf(tester).push(AppRoutes.taskEdit(1)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.forkRepeatRemove));
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect(
+        data.tasks.updates.last.$2,
+        const TaskChanges(repeatAfter: Duration.zero),
+      );
+    });
+
     testWidgets('a preset sets the repeat, Never removes it', (tester) async {
       await openEditPage(tester, 1);
 

@@ -2314,6 +2314,17 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _calendarRepeatMeta = const VerificationMeta(
+    'calendarRepeat',
+  );
+  @override
+  late final GeneratedColumn<String> calendarRepeat = GeneratedColumn<String>(
+    'calendar_repeat',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _bucketIdMeta = const VerificationMeta(
     'bucketId',
   );
@@ -2449,6 +2460,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     position,
     repeatAfter,
     repeatMode,
+    calendarRepeat,
     bucketId,
     createdById,
     created,
@@ -2587,6 +2599,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
       );
     } else if (isInserting) {
       context.missing(_repeatModeMeta);
+    }
+    if (data.containsKey('calendar_repeat')) {
+      context.handle(
+        _calendarRepeatMeta,
+        calendarRepeat.isAcceptableOrUnknown(
+          data['calendar_repeat']!,
+          _calendarRepeatMeta,
+        ),
+      );
     }
     if (data.containsKey('bucket_id')) {
       context.handle(
@@ -2742,6 +2763,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
         DriftSqlType.int,
         data['${effectivePrefix}repeat_mode'],
       )!,
+      calendarRepeat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_repeat'],
+      ),
       bucketId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}bucket_id'],
@@ -2835,6 +2860,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
   /// Seconds.
   final int repeatAfter;
   final int repeatMode;
+
+  /// The fork's: `CalendarRepeat.toWire` as JSON, null without such a rule.
+  final String? calendarRepeat;
   final int bucketId;
   final int? createdById;
   final DateTime? created;
@@ -2886,6 +2914,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     required this.position,
     required this.repeatAfter,
     required this.repeatMode,
+    this.calendarRepeat,
     required this.bucketId,
     this.createdById,
     this.created,
@@ -2934,6 +2963,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     map['position'] = Variable<double>(position);
     map['repeat_after'] = Variable<int>(repeatAfter);
     map['repeat_mode'] = Variable<int>(repeatMode);
+    if (!nullToAbsent || calendarRepeat != null) {
+      map['calendar_repeat'] = Variable<String>(calendarRepeat);
+    }
     map['bucket_id'] = Variable<int>(bucketId);
     if (!nullToAbsent || createdById != null) {
       map['created_by_id'] = Variable<int>(createdById);
@@ -2991,6 +3023,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       position: Value(position),
       repeatAfter: Value(repeatAfter),
       repeatMode: Value(repeatMode),
+      calendarRepeat: calendarRepeat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(calendarRepeat),
       bucketId: Value(bucketId),
       createdById: createdById == null && nullToAbsent
           ? const Value.absent()
@@ -3040,6 +3075,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       position: serializer.fromJson<double>(json['position']),
       repeatAfter: serializer.fromJson<int>(json['repeatAfter']),
       repeatMode: serializer.fromJson<int>(json['repeatMode']),
+      calendarRepeat: serializer.fromJson<String?>(json['calendarRepeat']),
       bucketId: serializer.fromJson<int>(json['bucketId']),
       createdById: serializer.fromJson<int?>(json['createdById']),
       created: serializer.fromJson<DateTime?>(json['created']),
@@ -3074,6 +3110,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       'position': serializer.toJson<double>(position),
       'repeatAfter': serializer.toJson<int>(repeatAfter),
       'repeatMode': serializer.toJson<int>(repeatMode),
+      'calendarRepeat': serializer.toJson<String?>(calendarRepeat),
       'bucketId': serializer.toJson<int>(bucketId),
       'createdById': serializer.toJson<int?>(createdById),
       'created': serializer.toJson<DateTime?>(created),
@@ -3106,6 +3143,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     double? position,
     int? repeatAfter,
     int? repeatMode,
+    Value<String?> calendarRepeat = const Value.absent(),
     int? bucketId,
     Value<int?> createdById = const Value.absent(),
     Value<DateTime?> created = const Value.absent(),
@@ -3135,6 +3173,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     position: position ?? this.position,
     repeatAfter: repeatAfter ?? this.repeatAfter,
     repeatMode: repeatMode ?? this.repeatMode,
+    calendarRepeat: calendarRepeat.present
+        ? calendarRepeat.value
+        : this.calendarRepeat,
     bucketId: bucketId ?? this.bucketId,
     createdById: createdById.present ? createdById.value : this.createdById,
     created: created.present ? created.value : this.created,
@@ -3182,6 +3223,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       repeatMode: data.repeatMode.present
           ? data.repeatMode.value
           : this.repeatMode,
+      calendarRepeat: data.calendarRepeat.present
+          ? data.calendarRepeat.value
+          : this.calendarRepeat,
       bucketId: data.bucketId.present ? data.bucketId.value : this.bucketId,
       createdById: data.createdById.present
           ? data.createdById.value
@@ -3226,6 +3270,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           ..write('position: $position, ')
           ..write('repeatAfter: $repeatAfter, ')
           ..write('repeatMode: $repeatMode, ')
+          ..write('calendarRepeat: $calendarRepeat, ')
           ..write('bucketId: $bucketId, ')
           ..write('createdById: $createdById, ')
           ..write('created: $created, ')
@@ -3260,6 +3305,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     position,
     repeatAfter,
     repeatMode,
+    calendarRepeat,
     bucketId,
     createdById,
     created,
@@ -3293,6 +3339,7 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           other.position == this.position &&
           other.repeatAfter == this.repeatAfter &&
           other.repeatMode == this.repeatMode &&
+          other.calendarRepeat == this.calendarRepeat &&
           other.bucketId == this.bucketId &&
           other.createdById == this.createdById &&
           other.created == this.created &&
@@ -3324,6 +3371,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
   final Value<double> position;
   final Value<int> repeatAfter;
   final Value<int> repeatMode;
+  final Value<String?> calendarRepeat;
   final Value<int> bucketId;
   final Value<int?> createdById;
   final Value<DateTime?> created;
@@ -3353,6 +3401,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     this.position = const Value.absent(),
     this.repeatAfter = const Value.absent(),
     this.repeatMode = const Value.absent(),
+    this.calendarRepeat = const Value.absent(),
     this.bucketId = const Value.absent(),
     this.createdById = const Value.absent(),
     this.created = const Value.absent(),
@@ -3383,6 +3432,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     required double position,
     required int repeatAfter,
     required int repeatMode,
+    this.calendarRepeat = const Value.absent(),
     required int bucketId,
     this.createdById = const Value.absent(),
     this.created = const Value.absent(),
@@ -3426,6 +3476,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Expression<double>? position,
     Expression<int>? repeatAfter,
     Expression<int>? repeatMode,
+    Expression<String>? calendarRepeat,
     Expression<int>? bucketId,
     Expression<int>? createdById,
     Expression<int>? created,
@@ -3456,6 +3507,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       if (position != null) 'position': position,
       if (repeatAfter != null) 'repeat_after': repeatAfter,
       if (repeatMode != null) 'repeat_mode': repeatMode,
+      if (calendarRepeat != null) 'calendar_repeat': calendarRepeat,
       if (bucketId != null) 'bucket_id': bucketId,
       if (createdById != null) 'created_by_id': createdById,
       if (created != null) 'created': created,
@@ -3488,6 +3540,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Value<double>? position,
     Value<int>? repeatAfter,
     Value<int>? repeatMode,
+    Value<String?>? calendarRepeat,
     Value<int>? bucketId,
     Value<int?>? createdById,
     Value<DateTime?>? created,
@@ -3518,6 +3571,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       position: position ?? this.position,
       repeatAfter: repeatAfter ?? this.repeatAfter,
       repeatMode: repeatMode ?? this.repeatMode,
+      calendarRepeat: calendarRepeat ?? this.calendarRepeat,
       bucketId: bucketId ?? this.bucketId,
       createdById: createdById ?? this.createdById,
       created: created ?? this.created,
@@ -3596,6 +3650,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     if (repeatMode.present) {
       map['repeat_mode'] = Variable<int>(repeatMode.value);
     }
+    if (calendarRepeat.present) {
+      map['calendar_repeat'] = Variable<String>(calendarRepeat.value);
+    }
     if (bucketId.present) {
       map['bucket_id'] = Variable<int>(bucketId.value);
     }
@@ -3654,6 +3711,7 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
           ..write('position: $position, ')
           ..write('repeatAfter: $repeatAfter, ')
           ..write('repeatMode: $repeatMode, ')
+          ..write('calendarRepeat: $calendarRepeat, ')
           ..write('bucketId: $bucketId, ')
           ..write('createdById: $createdById, ')
           ..write('created: $created, ')
@@ -13096,6 +13154,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   required double position,
   required int repeatAfter,
   required int repeatMode,
+  Value<String?> calendarRepeat,
   required int bucketId,
   Value<int?> createdById,
   Value<DateTime?> created,
@@ -13126,6 +13185,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<double> position,
   Value<int> repeatAfter,
   Value<int> repeatMode,
+  Value<String?> calendarRepeat,
   Value<int> bucketId,
   Value<int?> createdById,
   Value<DateTime?> created,
@@ -13415,6 +13475,11 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<int> get repeatMode => $composableBuilder(
     column: $table.repeatMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get calendarRepeat => $composableBuilder(
+    column: $table.calendarRepeat,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13795,6 +13860,11 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get calendarRepeat => $composableBuilder(
+    column: $table.calendarRepeat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get bucketId => $composableBuilder(
     column: $table.bucketId,
     builder: (column) => ColumnOrderings(column),
@@ -13918,6 +13988,11 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<int> get repeatMode => $composableBuilder(
     column: $table.repeatMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get calendarRepeat => $composableBuilder(
+    column: $table.calendarRepeat,
     builder: (column) => column,
   );
 
@@ -14244,6 +14319,7 @@ class $$TasksTableTableManager
                 Value<double> position = const Value.absent(),
                 Value<int> repeatAfter = const Value.absent(),
                 Value<int> repeatMode = const Value.absent(),
+                Value<String?> calendarRepeat = const Value.absent(),
                 Value<int> bucketId = const Value.absent(),
                 Value<int?> createdById = const Value.absent(),
                 Value<DateTime?> created = const Value.absent(),
@@ -14273,6 +14349,7 @@ class $$TasksTableTableManager
                 position: position,
                 repeatAfter: repeatAfter,
                 repeatMode: repeatMode,
+                calendarRepeat: calendarRepeat,
                 bucketId: bucketId,
                 createdById: createdById,
                 created: created,
@@ -14304,6 +14381,7 @@ class $$TasksTableTableManager
                 required double position,
                 required int repeatAfter,
                 required int repeatMode,
+                Value<String?> calendarRepeat = const Value.absent(),
                 required int bucketId,
                 Value<int?> createdById = const Value.absent(),
                 Value<DateTime?> created = const Value.absent(),
@@ -14333,6 +14411,7 @@ class $$TasksTableTableManager
                 position: position,
                 repeatAfter: repeatAfter,
                 repeatMode: repeatMode,
+                calendarRepeat: calendarRepeat,
                 bucketId: bucketId,
                 createdById: createdById,
                 created: created,

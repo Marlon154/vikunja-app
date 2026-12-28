@@ -66,6 +66,8 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | Application ID `io.github.marlon154.tasks` | `app/android/app/build.gradle.kts` | Installs beside the official app. The namespace, the Kotlin packages and the channel names stay upstream's, which keeps merges small |
 | Scheme `vikunja-marlon154.tasks` for sign-in, task links and widget links | `oauth_client.dart`, the manifest, `TaskLinkActivity.kt`, `WidgetLinks.kt`, and iOS | With the official app's scheme, Android would ask which app finishes a sign-in. The server accepts any scheme that starts with `vikunja-` |
 | Name "Tasks", a white check mark on green | the manifest, `vikunja_app.dart`, `res/`, `app/assets/branding/`, drawn by `branding/fork/build_icons.py` | [NOTICE.md](../../NOTICE.md): a fork that distributes builds uses its own name and logo |
+| Calendar repeats such as Mon, Wed, Fri are shown, kept and removable, not editable yet | `calendar_repeat.dart`, `locked_repeat_section.dart`, `task_draft.dart` | [Calendar repeats](#calendar-repeats) |
+| Database version 1000 | `app_database.dart` | [The database](#the-database) |
 | The workflow "Fork APK" | `fork-apk.yaml`, `tool/ci/fork_apk.sh`, `tool/ci/test_fork_apk.py` | [The build](#the-build) |
 
 Left as upstream has them:
@@ -73,3 +75,17 @@ Left as upstream has them:
 - **Texts in the app say "Vikunja"**, for example "Unlock Vikunja". Changing them would touch every language file that upstream's Crowdin rewrites.
 - **The device scripts** `tool/e2e/`, `tool/tls_e2e.py`, `tool/store_screenshots.sh` and `tool/ci/store_capture.sh` look for `io.vikunja.app` on the device. They need the fork's ID before they can test its build.
 - **iOS** keeps upstream's name, icons and bundle IDs. The fork doesn't build it.
+
+### Calendar repeats
+
+The fork's server sends a repeat twice: exactly (`repeat_unit`, `repeat_interval`, `repeat_weekdays`, `repeat_from_completion`) and as the closest `repeat_after` and `repeat_mode`, for clients that know only those. Upstream's app reads only the second. "Mon, Wed, Fri" arrives there as "every day", and a change in the repeat section sends "every day" back, which the server takes as the new rule.
+
+So the app keeps the exact rule in `Task.calendarRepeat` and shows it. Where the two don't say the same (`CalendarRepeat.fitsRepeatFields`), the edit page offers only to remove the repeat, and `TaskDraft.diff` never sends another repeat for such a task, whatever a screen does. A server without calendar repeats sends no `repeat_unit`, and nothing changes there.
+
+### The database
+
+The fork's schema versions start at 1000, upstream's are small numbers. Had the fork taken 5, a phone already on 5 would skip upstream's own step 5 when it comes. When a merge brings a new upstream version, raise the fork's number by one: every step adds only what is missing, so running them again is safe.
+
+A new column of a task needs a full sync, because a normal one brings only tasks that changed: the step deletes `last_full_sync_at`.
+
+The fork's own texts have keys starting with `fork…` and stand at the end of `app_en.arb` and `app_de.arb`, away from the ones Crowdin rewrites.

@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 import 'package:vikunja_domain/src/account/user.dart';
 import 'package:vikunja_domain/src/label/label.dart';
+import 'package:vikunja_domain/src/task/calendar_repeat.dart';
 import 'package:vikunja_domain/src/task/task_relation_kind.dart';
 import 'package:vikunja_domain/src/task/task_reminder.dart';
 
@@ -63,6 +64,7 @@ final class Task {
     this.reminders = const [],
     this.repeatAfter = Duration.zero,
     this.repeatMode = RepeatMode.afterAmount,
+    this.calendarRepeat,
     this.relatedTasks = const {},
     this.bucketId = 0,
     this.createdBy,
@@ -117,6 +119,9 @@ final class Task {
   final Duration repeatAfter;
   final RepeatMode repeatMode;
 
+  /// The exact rule, where the server sends one.
+  final CalendarRepeat? calendarRepeat;
+
   /// Only the related tasks the user can access; nested tasks carry no
   /// relations of their own.
   final Map<TaskRelationKind, List<Task>> relatedTasks;
@@ -155,7 +160,8 @@ final class Task {
   static const _unset = Object();
 
   /// This task with the given fields replaced. A nullable field passed as
-  /// null is cleared; one left out keeps its value.
+  /// null is cleared; one left out keeps its value. A new [repeatAfter] or
+  /// [repeatMode] ends the [calendarRepeat] they approximated.
   Task copyWith({
     String? title,
     int? projectId,
@@ -177,6 +183,7 @@ final class Task {
     List<TaskReminder>? reminders,
     Duration? repeatAfter,
     RepeatMode? repeatMode,
+    CalendarRepeat? calendarRepeat,
     Map<TaskRelationKind, List<Task>>? relatedTasks,
     int? bucketId,
     Object? createdBy = _unset,
@@ -206,6 +213,11 @@ final class Task {
     reminders: reminders ?? this.reminders,
     repeatAfter: repeatAfter ?? this.repeatAfter,
     repeatMode: repeatMode ?? this.repeatMode,
+    calendarRepeat:
+        calendarRepeat ??
+        (repeatAfter == null && repeatMode == null
+            ? this.calendarRepeat
+            : null),
     relatedTasks: relatedTasks ?? this.relatedTasks,
     bucketId: bucketId ?? this.bucketId,
     createdBy: _or(createdBy, this.createdBy),
@@ -267,6 +279,7 @@ bool deepTaskEquals(Task a, Task b) =>
     a == b &&
     a.repeatAfter == b.repeatAfter &&
     a.repeatMode == b.repeatMode &&
+    a.calendarRepeat == b.calendarRepeat &&
     a.bucketId == b.bucketId &&
     a.createdBy == b.createdBy &&
     a.created == b.created &&

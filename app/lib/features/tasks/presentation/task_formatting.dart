@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 
@@ -73,9 +74,18 @@ String formatRepeatInterval(AppLocalizations l10n, Duration period) =>
       (_PeriodUnit.seconds, final count) => l10n.repeatEverySeconds(count),
     };
 
-/// Null when the task does not repeat.
-String? formatRepeat(AppLocalizations l10n, Task task) {
+/// Null when the task does not repeat. Named weekdays start with
+/// [firstDayOfWeekIndex], where 0 is Sunday.
+String? formatRepeat(
+  AppLocalizations l10n,
+  Task task, {
+  int firstDayOfWeekIndex = 1,
+}) {
   if (!task.repeats) return null;
+  if (task.calendarRepeat case final rule?) {
+    final repeat = _formatCalendarRepeat(l10n, rule, firstDayOfWeekIndex);
+    return rule.fromCompletion ? l10n.repeatFromCompletion(repeat) : repeat;
+  }
   return switch (task.repeatMode) {
     RepeatMode.monthly => l10n.repeatMonthly,
     RepeatMode.afterAmount => formatRepeatInterval(l10n, task.repeatAfter),
@@ -83,6 +93,58 @@ String? formatRepeat(AppLocalizations l10n, Task task) {
       formatRepeatInterval(l10n, task.repeatAfter),
     ),
   };
+}
+
+String _formatCalendarRepeat(
+  AppLocalizations l10n,
+  CalendarRepeat rule,
+  int firstDayOfWeekIndex,
+) {
+  final interval = rule.interval;
+  return switch (rule.unit) {
+    .second => formatRepeatInterval(l10n, Duration(seconds: interval)),
+    .minute => formatRepeatInterval(l10n, Duration(minutes: interval)),
+    .hour => formatRepeatInterval(l10n, Duration(hours: interval)),
+    .day => formatRepeatInterval(l10n, Duration(days: interval)),
+    .week => formatRepeatInterval(l10n, Duration(days: 7 * interval)),
+    .month when interval == 1 => l10n.repeatMonthly,
+    .month => l10n.forkRepeatEveryMonths(interval),
+    .year when interval == 1 => l10n.forkRepeatEveryYear,
+    .year => l10n.forkRepeatEveryYears(interval),
+    .weekday when rule.weekdays == 0 && interval == 1 =>
+      l10n.forkRepeatWorkdays,
+    .weekday when rule.weekdays == 0 => l10n.forkRepeatWeeksOnWorkdays(
+      interval,
+    ),
+    .weekday
+        when rule.weekdays == CalendarRepeat.everyWeekday && interval == 1 =>
+      l10n.repeatEveryDay,
+    .weekday when interval == 1 => l10n.forkRepeatWeekOn(
+      _weekdayNames(l10n, rule, firstDayOfWeekIndex),
+    ),
+    .weekday => l10n.forkRepeatWeeksOn(
+      interval,
+      _weekdayNames(l10n, rule, firstDayOfWeekIndex),
+    ),
+  };
+}
+
+/// "Monday", or "Mon, Wed, Fri" for more than one.
+String _weekdayNames(
+  AppLocalizations l10n,
+  CalendarRepeat rule,
+  int firstDayOfWeekIndex,
+) {
+  final days = [
+    for (var i = 0; i < 7; i++)
+      if (rule.repeatsOn(firstDayOfWeekIndex + i))
+        (firstDayOfWeekIndex + i) % 7,
+  ];
+  final symbols = DateFormat.EEEE(l10n.localeName).dateSymbols;
+  final names = days.length == 1
+      ? symbols.STANDALONEWEEKDAYS
+      : symbols.STANDALONESHORTWEEKDAYS;
+  return [for (final day in days) names[day]].join(', ');
 }
 
 /// [formatAbsolute] renders the instant of an absolute reminder.

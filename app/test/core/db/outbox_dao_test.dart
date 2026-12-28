@@ -91,6 +91,28 @@ void main() {
       expect(decodeTaskChanges(one.payload).doneBase, isNull);
     });
 
+    test('a calendar rule stays with the row through every change but one of '
+        'the seconds that approximate it', () async {
+      const rule = CalendarRepeat(unit: .weekday, weekdays: 0x2a);
+      Task gym(int id) => sampleTask(
+        id: id,
+        title: 'Gym $id',
+        projectId: 7,
+        due: monday,
+        repeatAfter: const Duration(days: 1),
+      ).copyWith(calendarRepeat: rule);
+      await db.tasksDao.upsertAll([gym(4), gym(5)], syncRunId: 'run');
+
+      await queue(4, done);
+      await queue(4, const TaskChanges(title: 'Swim', priority: 3));
+      await queue(5, const TaskChanges(repeatAfter: Duration.zero));
+
+      expect((await db.tasksDao.find(4))!.calendarRepeat, rule);
+      final removed = (await db.tasksDao.find(5))!;
+      expect(removed.calendarRepeat, isNull);
+      expect(removed.repeats, isFalse);
+    });
+
     test('undoing clears done_at', () async {
       await queue(1, done);
       await queue(1, const TaskChanges(done: false));

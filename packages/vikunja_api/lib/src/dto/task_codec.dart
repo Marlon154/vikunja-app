@@ -31,6 +31,7 @@ Task parseTask(Object? json) {
     ),
     repeatAfter: Duration(seconds: intOr(map, 'repeat_after', 0)),
     repeatMode: RepeatMode.fromValue(intOr(map, 'repeat_mode', 0)),
+    calendarRepeat: CalendarRepeat.fromWire(map),
     relatedTasks: _relatedTasksOf(map['related_tasks']),
     bucketId: intOr(map, 'bucket_id', 0),
     createdBy: parseUser(map['created_by']),

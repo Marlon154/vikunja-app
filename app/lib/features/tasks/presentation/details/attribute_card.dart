@@ -37,7 +37,11 @@ List<Widget> attributeSection(
 }) {
   final l10n = context.l10n;
   final colors = Theme.of(context).colorScheme;
-  final repeat = formatRepeat(l10n, task);
+  final repeat = formatRepeat(
+    l10n,
+    task,
+    firstDayOfWeekIndex: MaterialLocalizations.of(context).firstDayOfWeekIndex,
+  );
   final percent = (task.percentDone * 100).round();
   _Attribute dateAttribute(
     IconData icon,

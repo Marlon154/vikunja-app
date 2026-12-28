@@ -14,6 +14,9 @@ TasksPort _tasks(Dio dio, ApiVersion version) => createReadClient(
   connection: testConnection(hasV2: version == ApiVersion.v2),
 ).tasks;
 
+String _taskUrl(ApiVersion version, int id) =>
+    '$testServerRoot/api/${version.pathSegment}/tasks/$id';
+
 String _detailsUrl(ApiVersion version, int id) =>
     '$testServerRoot/api/${version.pathSegment}/tasks/$id'
     '?expand=reactions&expand=comment_count&expand=is_unread';
@@ -102,6 +105,31 @@ void main() {
         expect((await tasks.readDetails(2)).maxPermission, Permission.write);
         expect((await tasks.readDetails(3)).maxPermission, isNull);
         expect((await tasks.readDetails(4)).maxPermission, isNull);
+      });
+
+      test('the exact repeat rule of a server that sends one', () async {
+        final dio = fakeDio({
+          _taskUrl(version, 1): json(taskJson(1)),
+          _taskUrl(version, 2): json(
+            taskJson(
+              2,
+              overrides: {
+                'repeat_after': 86400,
+                'repeat_unit': 'weekday',
+                'repeat_interval': 1,
+                'repeat_weekdays': 0x2a,
+                'repeat_from_completion': false,
+              },
+            ),
+          ),
+        });
+        final tasks = _tasks(dio, version);
+
+        expect((await tasks.read(1)).calendarRepeat, isNull);
+        expect(
+          (await tasks.read(2)).calendarRepeat,
+          const CalendarRepeat(unit: .weekday, weekdays: 0x2a),
+        );
       });
 
       test('the x-max-permission header where the body has none; the body '

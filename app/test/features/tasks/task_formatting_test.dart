@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_formatting.dart';
 
@@ -6,6 +7,8 @@ import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
 
 void main() {
+  setUpAll(initializeDateFormatting);
+
   test('periods use the largest unit that divides evenly', () {
     expect(formatPeriod(en, const Duration(days: 14)), '2 weeks');
     expect(formatPeriod(en, const Duration(days: 30)), '30 days');
@@ -66,6 +69,60 @@ void main() {
         ),
       ),
       'Every 2 weeks, counted from completion',
+    );
+  });
+
+  test('a calendar rule is named instead of the seconds beside it', () {
+    String repeat(
+      CalendarRepeat rule, {
+      bool german = false,
+      int firstDay = 1,
+    }) => formatRepeat(
+      german ? de : en,
+      sampleTask(
+        id: 1,
+        title: 'a',
+        repeatAfter: const Duration(days: 1),
+      ).copyWith(calendarRepeat: rule),
+      firstDayOfWeekIndex: firstDay,
+    )!;
+    const monWedFri = CalendarRepeat(unit: .weekday, weekdays: 0x2a);
+    const weekend = CalendarRepeat(unit: .weekday, weekdays: 0x41);
+
+    expect(repeat(monWedFri), 'Every week on Mon, Wed, Fri');
+    expect(repeat(monWedFri, german: true), 'Jede Woche: Mo, Mi, Fr');
+    expect(repeat(weekend), 'Every week on Sat, Sun');
+    expect(repeat(weekend, firstDay: 0), 'Every week on Sun, Sat');
+    expect(
+      repeat(const CalendarRepeat(unit: .weekday, interval: 2, weekdays: 2)),
+      'Every 2 weeks on Monday',
+    );
+    expect(repeat(const CalendarRepeat(unit: .weekday)), 'Every workday');
+    expect(
+      repeat(const CalendarRepeat(unit: .weekday, interval: 2)),
+      'Every 2 weeks on workdays',
+    );
+    expect(
+      repeat(const CalendarRepeat(unit: .weekday, weekdays: 0x7f)),
+      'Every day',
+    );
+    expect(repeat(const CalendarRepeat(unit: .month)), 'Every month');
+    expect(
+      repeat(const CalendarRepeat(unit: .month, interval: 3)),
+      'Every 3 months',
+    );
+    expect(repeat(const CalendarRepeat(unit: .year)), 'Every year');
+    expect(
+      repeat(const CalendarRepeat(unit: .year, interval: 2), german: true),
+      'Alle 2 Jahre',
+    );
+    expect(
+      repeat(const CalendarRepeat(unit: .year, fromCompletion: true)),
+      'Every year, counted from completion',
+    );
+    expect(
+      repeat(const CalendarRepeat(unit: .day, interval: 3)),
+      'Every 3 days',
     );
   });
 

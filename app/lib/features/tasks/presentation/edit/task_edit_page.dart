@@ -39,6 +39,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/edit/assignees_sectio
 import 'package:vikunja_mobile/features/tasks/presentation/edit/color_row.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/date_field.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/labels_section.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/edit/locked_repeat_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/priority_chips.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/reminders_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/repeat_section.dart';
@@ -309,6 +310,7 @@ class _TaskEditPageState extends ConsumerState<TaskEditPage> {
               excluding: _saving,
               child: _Form(
                 draft: draft,
+                original: _original,
                 originalHexColor: _original?.hexColor.toLowerCase() ?? '',
                 description: current?.description ?? '',
                 note: archived
@@ -353,6 +355,7 @@ class _TaskEditPageState extends ConsumerState<TaskEditPage> {
 class _Form extends ConsumerWidget {
   const new({
     required this.draft,
+    required this.original,
     required this.originalHexColor,
     required this.description,
     required this.note,
@@ -371,6 +374,7 @@ class _Form extends ConsumerWidget {
   });
 
   final TaskDraft draft;
+  final Task? original;
   final String originalHexColor;
 
   /// As stored now: the editor saves it on its own.
@@ -582,12 +586,23 @@ class _Form extends ConsumerWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: RepeatSection(
-                      value: draft.repeat,
-                      onChanged: (change) => onChanged(
-                        (draft) => draft.copyWith(repeat: change(draft.repeat)),
+                    child: switch (original) {
+                      final task? when LockedRepeatSection.locks(task) =>
+                        LockedRepeatSection(
+                          task: task,
+                          value: draft.repeat,
+                          onChanged: (repeat) => onChanged(
+                            (draft) => draft.copyWith(repeat: repeat),
+                          ),
+                        ),
+                      _ => RepeatSection(
+                        value: draft.repeat,
+                        onChanged: (change) => onChanged(
+                          (draft) =>
+                              draft.copyWith(repeat: change(draft.repeat)),
+                        ),
                       ),
-                    ),
+                    },
                   ),
                   DateField(
                     key: fieldKeys[TaskEditField.startDate],

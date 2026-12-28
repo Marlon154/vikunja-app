@@ -169,6 +169,65 @@ void main() {
         ),
       );
     });
+
+    // The server takes changed seconds as the new rule, so sending them
+    // would turn "Mon, Wed, Fri" into "every day".
+    group('a calendar rule the seconds only approximate', () {
+      final rules = {
+        'Mon, Wed, Fri': (
+          const Duration(days: 1),
+          const CalendarRepeat(unit: .weekday, weekdays: 0x2a),
+        ),
+        'every year': (
+          const Duration(days: 365),
+          const CalendarRepeat(unit: .year),
+        ),
+        'every 3 months': (
+          const Duration(days: 90),
+          const CalendarRepeat(unit: .month, interval: 3),
+        ),
+        'every month from completion': (
+          const Duration(days: 30),
+          const CalendarRepeat(unit: .month, fromCompletion: true),
+        ),
+      };
+      for (final MapEntry(key: name, value: (after, rule)) in rules.entries) {
+        final ruled = task.copyWith(repeatAfter: after, calendarRepeat: rule);
+        final draft = TaskDraft.fromTask(ruled);
+
+        test('$name: an edit of the repeat is never sent', () {
+          for (final repeat in [
+            draft.repeat.copyWith(mode: RepeatEditorMode.fromCompletion),
+            draft.repeat.copyWith(mode: RepeatEditorMode.monthly),
+            draft.repeat.copyWith(amount: draft.repeat.amount + 1),
+          ]) {
+            expect(
+              draft.copyWith(title: 'x', repeat: repeat).diff(ruled),
+              const TaskChanges(title: 'x'),
+            );
+          }
+        });
+
+        test('$name: removing the repeat is sent', () {
+          expect(
+            draft.copyWith(repeat: RepeatSetting.none).diff(ruled),
+            const TaskChanges(repeatAfter: Duration.zero),
+          );
+        });
+      }
+
+      test('a rule the seconds say exactly stays editable', () {
+        final weekly = task.copyWith(
+          repeatAfter: const Duration(days: 14),
+          calendarRepeat: const CalendarRepeat(unit: .week, interval: 2),
+        );
+        final draft = TaskDraft.fromTask(weekly);
+        expect(
+          draft.copyWith(repeat: draft.repeat.copyWith(amount: 3)).diff(weekly),
+          const TaskChanges(repeatAfter: Duration(days: 21)),
+        );
+      });
+    });
   });
 
   group('labels and assignees', () {

@@ -261,6 +261,11 @@ void main() {
       reminders: reminders,
       repeatAfter: const Duration(days: 7),
       repeatMode: RepeatMode.fromCurrentDate,
+      calendarRepeat: const CalendarRepeat(
+        unit: .weekday,
+        weekdays: 2,
+        fromCompletion: true,
+      ),
       relatedTasks: const {
         TaskRelationKind.parentTask: [parent],
       },
@@ -302,6 +307,8 @@ void main() {
       expect(back.reminders, reminders);
       expect(back.repeatAfter, const Duration(days: 7));
       expect(back.repeatMode, RepeatMode.fromCurrentDate);
+      expect(back.calendarRepeat, task.calendarRepeat);
+      expect(back.calendarRepeat, isNotNull);
       expect(back.parentTasks, [parent]);
       expect(back.bucketId, 9);
       expect(back.createdBy, alice);

@@ -10974,5 +10974,83 @@
         "example": "Pick date…"
       }
     }
+  },
+  "forkRepeatEveryMonths": "{count, plural, other{Alle {count} Monate}}",
+  "@forkRepeatEveryMonths": {
+    "description": "How often a task repeats, for two or more months.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "forkRepeatEveryYear": "Jedes Jahr",
+  "@forkRepeatEveryYear": {
+    "description": "How often a task repeats."
+  },
+  "forkRepeatEveryYears": "{count, plural, other{Alle {count} Jahre}}",
+  "@forkRepeatEveryYears": {
+    "description": "How often a task repeats, for two or more years.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "forkRepeatWorkdays": "Jeden Arbeitstag",
+  "@forkRepeatWorkdays": {
+    "description": "How often a task repeats: on each day of the user's work week."
+  },
+  "forkRepeatWeeksOnWorkdays": "{count, plural, other{Alle {count} Wochen an Arbeitstagen}}",
+  "@forkRepeatWeeksOnWorkdays": {
+    "description": "How often a task repeats: on each day of the user's work week, in every second or later week.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "forkRepeatWeekOn": "Jede Woche: {days}",
+  "@forkRepeatWeekOn": {
+    "description": "How often a task repeats: on the named days of each week. One day has its full name, several their short ones.",
+    "placeholders": {
+      "days": {
+        "type": "String",
+        "example": "Mon, Wed, Fri"
+      }
+    }
+  },
+  "forkRepeatWeeksOn": "{count, plural, other{Alle {count} Wochen: {days}}}",
+  "@forkRepeatWeeksOn": {
+    "description": "How often a task repeats: on the named days of every second or later week. One day has its full name, several their short ones.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "days": {
+        "type": "String",
+        "example": "Mon, Wed, Fri"
+      }
+    }
+  },
+  "forkRepeatLockedHint": "Diese Wiederholung lässt sich in der App noch nicht ändern. Im Web kannst du sie ändern.",
+  "@forkRepeatLockedHint": {
+    "description": "Edit page, under a repeat the app can show but not edit, such as Mondays and Fridays."
+  },
+  "forkRepeatRemove": "Wiederholung entfernen",
+  "@forkRepeatRemove": {
+    "description": "Edit page, button under a repeat the app can show but not edit."
+  },
+  "forkRepeatRemovedHint": "Die Wiederholung wird beim Speichern entfernt. Danach kannst du eine neue einstellen.",
+  "@forkRepeatRemovedHint": {
+    "description": "Edit page, in place of the repeat after a tap on Remove repeat."
+  },
+  "forkRepeatKeep": "Wiederholung behalten",
+  "@forkRepeatKeep": {
+    "description": "Edit page, button that takes back Remove repeat before saving."
   }
 }

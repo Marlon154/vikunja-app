@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/core/db/app_database.dart';
 
@@ -21,6 +23,10 @@ TaskRow taskRow(Task task, {String? syncRunId}) => TaskRow(
   position: task.position,
   repeatAfter: task.repeatAfter.inSeconds,
   repeatMode: task.repeatMode.value,
+  calendarRepeat: switch (task.calendarRepeat) {
+    final rule? => jsonEncode(rule.toWire()),
+    null => null,
+  },
   bucketId: task.bucketId,
   createdById: task.createdBy?.id,
   created: task.created,
@@ -97,6 +103,12 @@ Task taskFromRow(
   reminders: reminders,
   repeatAfter: Duration(seconds: row.repeatAfter),
   repeatMode: RepeatMode.fromValue(row.repeatMode),
+  calendarRepeat: switch (row.calendarRepeat) {
+    final rule? => CalendarRepeat.fromWire(
+      jsonDecode(rule) as Map<String, Object?>,
+    ),
+    null => null,
+  },
   relatedTasks: relatedTasks,
   bucketId: row.bucketId,
   createdBy: createdBy,

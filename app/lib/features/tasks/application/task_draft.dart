@@ -136,14 +136,19 @@ final class TaskDraft {
 
   /// Only what differs from [original]; empty when nothing does. A changed
   /// repeat sends the seconds and the mode that differ from the task's
-  /// own, so removing a repeat is `0` and mode `0`. Labels and assignees
+  /// own, so removing a repeat is `0` and mode `0`. A calendar rule they only
+  /// approximate can be removed, never changed: the server would take the
+  /// approximation as the new rule. Labels and assignees
   /// go as the ids added and removed, a label created here compared by the
   /// server id [labelRemaps] has for its temporary one; reminders as the
   /// whole list, once it holds other reminders than the task's in any
   /// order.
   TaskChanges diff(Task original, {Map<int, int> labelRemaps = const {}}) {
     final base = TaskDraft.fromTask(original);
-    final repeatChanged = repeat != base.repeat;
+    final repeatChanged =
+        repeat != base.repeat &&
+        (repeat.mode == RepeatEditorMode.none ||
+            (original.calendarRepeat?.fitsRepeatFields ?? true));
     final repeatAfter = repeat.repeatAfter;
     final repeatMode = repeat.repeatMode;
     return TaskChanges(

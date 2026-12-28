@@ -40,6 +40,7 @@ export 'src/server/server_version.dart';
 export 'src/server/web_frontend_base.dart';
 export 'src/sharing/link_share.dart';
 export 'src/sharing/project_share.dart';
+export 'src/task/calendar_repeat.dart';
 export 'src/task/checklist_toggle.dart';
 export 'src/task/comment_draft.dart';
 export 'src/task/id_set_change.dart';

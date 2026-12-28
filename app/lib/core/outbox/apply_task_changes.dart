@@ -28,6 +28,10 @@ TaskRow applyTaskChanges(
   endDate: _date(changes.endDate),
   repeatAfter: changes.repeatAfter?.inSeconds,
   repeatMode: changes.repeatMode?.value,
+  // The server takes them as the new rule.
+  calendarRepeat: changes.repeatAfter == null && changes.repeatMode == null
+      ? const Value.absent()
+      : const Value(null),
   projectId: changes.projectId,
 );
 
