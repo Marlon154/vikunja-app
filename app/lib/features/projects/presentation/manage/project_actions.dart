@@ -9,11 +9,13 @@ import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
 import 'package:vikunja_mobile/app/router/pop_pages_over_shell.dart';
+import 'package:vikunja_mobile/core/auth/auth_providers.dart';
 import 'package:vikunja_mobile/core/repositories/project_repository.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/repositories/trash_repository_providers.dart';
 import 'package:vikunja_mobile/core/settings/user_settings_providers.dart';
 import 'package:vikunja_mobile/core/text/project_titles.dart';
+import 'package:vikunja_mobile/features/account_settings/presentation/web_settings_page_opener.dart';
 import 'package:vikunja_mobile/features/projects/application/project_management.dart';
 import 'package:vikunja_mobile/features/projects/application/projects_provider.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/duplicate_project_sheet.dart';
@@ -107,6 +109,13 @@ mixin ProjectManagementActions<W extends ConsumerStatefulWidget>
 
   void openProjectShare(Project project) =>
       unawaited(GoRouter.of(context).push(AppRoutes.projectShare(project.id)));
+
+  /// On the web, which stores the access token they need.
+  void openProjectIntegrations(Project project) {
+    final entry = ref.read(accountsProvider).value?.activeAccount;
+    if (entry == null) return;
+    unawaited(openWebProjectIntegrations(context, ref, entry, project.id));
+  }
 
   Future<void> duplicateProject(Project project) =>
       duplicateProjectAndOpen(context, project: project);

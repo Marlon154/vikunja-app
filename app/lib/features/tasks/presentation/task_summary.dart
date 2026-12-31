@@ -36,6 +36,8 @@ final class TaskSummary {
     required this.described,
     required this.repeats,
     required this.checklist,
+    required this.subtasks,
+    required this.waitsFor,
     required this.percent,
     required this.showsPercent,
     required this.showsDoneBadge,
@@ -46,6 +48,7 @@ final class TaskSummary {
 
   /// [projectTitle] for a task from another project than the list's, or
   /// in a table view for every task, shown while [columns] has the project.
+  /// With [showsWaiting] an open task names the ones it waits for.
   factory of(
     Task task, {
     required DateTime now,
@@ -53,6 +56,7 @@ final class TaskSummary {
     required MomentFormatter formatter,
     String? projectTitle,
     Set<TableColumn>? columns,
+    bool showsWaiting = false,
   }) {
     bool shows(TableColumn column) => columns?.contains(column) ?? true;
     final inTable = columns != null;
@@ -104,6 +108,13 @@ final class TaskSummary {
       checklist: inTable
           ? const ChecklistStatistics()
           : checklistStatistics(task.description),
+      subtasks: inTable || task.subtasks.isEmpty
+          ? null
+          : (
+              done: task.subtasks.where((subtask) => subtask.done).length,
+              total: task.subtasks.length,
+            ),
+      waitsFor: showsWaiting && !task.done ? tasksWaitedFor(task) : const [],
       percent: percent,
       showsPercent: inTable ? shows(TableColumn.percentDone) : percent > 0,
       showsDoneBadge: inTable && shows(TableColumn.done) && task.done,
@@ -150,6 +161,12 @@ final class TaskSummary {
   final bool repeats;
   final ChecklistStatistics checklist;
 
+  /// Of its direct subtasks; null without any and in a table.
+  final ({int done, int total})? subtasks;
+
+  /// The open tasks it waits for, where the list says so.
+  final List<Task> waitsFor;
+
   /// Rounded to a whole percent.
   final int percent;
 
@@ -162,6 +179,16 @@ final class TaskSummary {
   final List<TableDate> tableDates;
   final User? createdBy;
   final Color? taskColor;
+
+  /// "Waits for Buy paint"; null for a task that waits for none.
+  String? waitingText(AppLocalizations l10n) => switch (waitsFor) {
+    [] => null,
+    [final task] => l10n.forkWaitsFor(task.title),
+    [final task, ...final more] => l10n.forkWaitsForMore(
+      task.title,
+      more.length,
+    ),
+  };
 
   /// [parentTitle] for a subtask nested under it.
   String semanticsLabel(
@@ -188,6 +215,9 @@ final class TaskSummary {
     if (described) l10n.taskHasDescription,
     if (repeats) l10n.taskRepeats,
     if (!checklist.isEmpty) ChecklistSummary.text(l10n, checklist),
+    if (subtasks case (:final done, :final total))
+      l10n.forkSubtasksDone(done, total),
+    ?waitingText(l10n),
     if (showsCommentCount && task.isUnread)
       l10n.taskCommentCountUnread(task.commentCount)
     else if (showsCommentCount)

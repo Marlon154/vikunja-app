@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
+import 'package:vikunja_mobile/core/links/external_link_opener.dart';
 import 'package:vikunja_mobile/core/repositories/project_repository.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/duplicate_project_sheet.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/new_project_sheet.dart';
@@ -16,6 +17,7 @@ import 'package:vikunja_mobile/features/projects/presentation/project_tasks_scre
 import 'package:vikunja_mobile/features/projects/presentation/projects_screen.dart';
 import 'package:vikunja_mobile/features/trash/presentation/trash_feedback.dart';
 
+import '../../helpers/fakes.dart';
 import '../../helpers/network_failures.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
@@ -316,6 +318,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(en.projectTitleTooLongToChange), findsOneWidget);
+  });
+
+  testWidgets('integrations open on the web, where the server has them and '
+      'the user may write', (tester) async {
+    data.projects.all = [
+      ...data.projects.all,
+      sampleProject(
+        id: 7,
+        title: 'Shared',
+        position: 4,
+      ).copyWith(maxPermission: Permission.read),
+    ];
+    await pumpProject(tester, 1, connection: forkServer());
+    await choose(tester, en.forkProjectIntegrations);
+
+    final links = containerOf(
+      tester,
+    ).read(externalLinkOpenerProvider) as FakeExternalLinkOpener;
+    expect(links.opened, [
+      Uri.parse(
+        'https://tasks.example.org/vikunja/projects/1/settings/integrations',
+      ),
+    ]);
+
+    containerOf(tester).read(appRouterProvider).go(AppRoutes.project(7));
+    await tester.pumpAndSettle();
+    await openMenu(tester);
+    expect(find.text(en.forkProjectIntegrations), findsNothing);
+  });
+
+  testWidgets('a server without integrations has none in the menu', (
+    tester,
+  ) async {
+    await pumpProject(tester, 1, connection: forkServer(integrations: false));
+    await openMenu(tester);
+
+    expect(find.text(en.forkProjectIntegrations), findsNothing);
   });
 
   testWidgets('offline a change says it needs a connection', (tester) async {

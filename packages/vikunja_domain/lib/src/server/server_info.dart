@@ -31,6 +31,7 @@ final class ServerInfo {
     this.allowIconChanges = false,
     this.enabledProFeatures = const {},
     this.concurrentWrites,
+    this.integrationsEnabled = false,
     this.forkFeatures = const {},
   });
 
@@ -71,6 +72,9 @@ final class ServerInfo {
   /// False on SQLite-backed servers, where writes must be serialized.
   /// Null on servers older than 2.4.0, which do not report it.
   final bool? concurrentWrites;
+
+  /// The fork's: projects can import tasks from GitHub and Gitea.
+  final bool integrationsEnabled;
 
   /// What the fork's server has beyond upstream's: `calendar_repeats`,
   /// `places`, `planner_views`, `task_duration`. Empty on any other server.

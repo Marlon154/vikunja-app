@@ -28,6 +28,7 @@ class BoardColumnView extends StatefulWidget {
     this.headerActions = const {},
     this.draggedTaskId,
     this.dropIndex,
+    this.hiddenIds = const {},
     this.endPadding = 0,
     super.key,
   });
@@ -56,6 +57,10 @@ class BoardColumnView extends StatefulWidget {
 
   /// Where a drop line shows, as an index into the column's cards.
   final int? dropIndex;
+
+  /// The cards below a collapsed one, which take no part in what shows but
+  /// keep their places.
+  final Set<int> hiddenIds;
 
   /// Room after the last item, e.g. to scroll it above a floating button.
   final double endPadding;
@@ -138,6 +143,10 @@ class BoardColumnViewState extends State<BoardColumnView> {
     final colors = Theme.of(context).colorScheme;
     final column = widget.column;
     final tasks = column.tasks;
+    final shown = [
+      for (final (index, task) in tasks.indexed)
+        if (!widget.hiddenIds.contains(task.id)) index,
+    ];
     final full = columnIsFull(column);
     final dropIndex = widget.dropIndex;
     final addTask = widget.onAddTask;
@@ -171,15 +180,18 @@ class BoardColumnViewState extends State<BoardColumnView> {
               if (tasks.isEmpty && dropIndex == 0)
                 const SliverToBoxAdapter(child: _dropLine),
               SliverList.builder(
-                itemCount: tasks.length,
+                itemCount: shown.length,
                 findChildIndexCallback: (key) {
                   if (key case ValueKey<int>(:final value)) {
-                    final index = tasks.indexWhere((task) => task.id == value);
+                    final index = shown.indexWhere(
+                      (index) => tasks[index].id == value,
+                    );
                     return index < 0 ? null : index;
                   }
                   return null;
                 },
-                itemBuilder: (context, index) {
+                itemBuilder: (context, place) {
+                  final index = shown[place];
                   final task = tasks[index];
                   return _CardSlot(
                     key: ValueKey(task.id),
@@ -188,7 +200,9 @@ class BoardColumnViewState extends State<BoardColumnView> {
                     held: task.id == widget.draggedTaskId,
                     lineAbove: dropIndex == index,
                     lineBelow:
-                        dropIndex == tasks.length && index == tasks.length - 1,
+                        place == shown.length - 1 &&
+                        dropIndex != null &&
+                        dropIndex > index,
                     child: widget.cardBuilder(context, task, index),
                   );
                 },

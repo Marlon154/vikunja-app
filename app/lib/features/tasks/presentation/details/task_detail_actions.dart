@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/core/auth/auth_providers.dart';
 import 'package:vikunja_mobile/core/notifications/subscriber_reminders.dart';
@@ -19,6 +20,7 @@ import 'package:vikunja_mobile/features/common/presentation/action_failure_text.
 import 'package:vikunja_mobile/features/common/presentation/local_change.dart';
 import 'package:vikunja_mobile/features/inbox/application/local_task_lookup.dart';
 import 'package:vikunja_mobile/features/tasks/application/account_context_providers.dart';
+import 'package:vikunja_mobile/features/tasks/application/next_task.dart';
 import 'package:vikunja_mobile/features/tasks/application/reaction_toggle.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/delete_task_dialog.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/details/comment_messages.dart';
@@ -171,17 +173,31 @@ final class TaskDetailActions extends ChangeNotifier {
 
     _undoable = (task: task, places: places);
     _handOverUndo = _undoBelow(repository, task.id, undo);
+    final next = await _nextAfter(repository, task);
+    if (!_context.mounted || !identical(_undoable?.task, task)) return;
     // Its closed future completes only once the snackbar has slid away,
     // and a detail that goes meanwhile must not offer the Undo again.
     await showMarkedDoneSnackBar(
       _context,
       messenger: messenger,
+      next: next,
       onUndo: () {
         undone();
         undo();
       },
     );
     undone();
+  }
+
+  Future<NextTask?> _nextAfter(TaskRepository repository, Task done) async {
+    if (tasksWaitingFor(done).isEmpty) return null;
+    try {
+      final next = await nextTaskAfter(repository, done);
+      return next == null ? null : (task: next, onOpen: () => _open(next));
+    } on Object catch (error) {
+      _log.warning('Reading the next task failed: ${error.runtimeType}');
+      return null;
+    }
   }
 
   Future<void> Function() _undoBelow(

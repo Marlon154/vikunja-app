@@ -23,6 +23,8 @@ final class FilterableTask {
     this.hexColor = '',
     this.index = 0,
     this.repeatAfterSeconds = 0,
+    this.repeatUnit = '',
+    this.durationSeconds = 0,
     this.createdById = 0,
     this.createdByUsername,
     this.labelIds = const <int>{},
@@ -49,6 +51,8 @@ final class FilterableTask {
         hexColor: task.hexColor,
         index: task.index,
         repeatAfterSeconds: task.repeatAfter.inSeconds,
+        repeatUnit: task.calendarRepeat?.unit.name ?? '',
+        durationSeconds: task.duration.inSeconds,
         createdById: task.createdBy?.id ?? 0,
         createdByUsername: task.createdBy?.username,
         labelIds: {for (final label in task.labels) label.id},
@@ -79,6 +83,10 @@ final class FilterableTask {
   final String hexColor;
   final int index;
   final int repeatAfterSeconds;
+
+  /// `day`, `week`, `weekday` …; empty without a calendar repeat.
+  final String repeatUnit;
+  final int durationSeconds;
   final int createdById;
 
   /// Null when the creator is unknown.

@@ -328,6 +328,7 @@ final class _AccountBuild {
           tasks ?? const [],
           now,
           byDate: filter == null,
+          waitingLast: true,
         ))
           if (section.group == DueGroup.overdue ||
               section.group == DueGroup.today)

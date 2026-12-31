@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/repositories/task_lists.dart';
@@ -10,9 +12,13 @@ import 'package:vikunja_mobile/core/repositories/task_repository.dart';
 import 'package:vikunja_mobile/core/time/clock_provider.dart';
 import 'package:vikunja_mobile/features/common/presentation/local_change.dart';
 import 'package:vikunja_mobile/features/tasks/application/display_settings.dart';
+import 'package:vikunja_mobile/features/tasks/application/next_task.dart';
 import 'package:vikunja_mobile/features/tasks/application/task_edits.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/details/attribute_editors.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/task_detail_pane.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_write_feedback.dart';
+
+final _log = Logger('TaskListActions');
 
 /// The done and favourite controls of a task list. A task marked done shows
 /// done at once and stays where it was, struck through, until its Undo
@@ -240,13 +246,24 @@ mixin TaskListActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       return;
     }
 
+    final next = await _nextAfter(repository, task);
+    if (!mounted) return;
+    if (!identical(_leaving[row.id], row) || !row.copy.done) {
+      row.closed = true;
+      _settle(row);
+      return;
+    }
+
     void leave() {
       if (mounted && identical(_leaving[row.id], row) && row.copy.done) {
         setState(() => _drop(row));
       }
     }
 
-    row.timer = Timer(markedDoneSnackBarDuration, () {
+    final shown = next == null
+        ? markedDoneSnackBarDuration
+        : nextTaskSnackBarDuration;
+    row.timer = Timer(shown, () {
       row
         ..timer = null
         ..timeUp = true;
@@ -256,6 +273,7 @@ mixin TaskListActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     _undoRow = row;
     final reason = await showMarkedDoneSnackBar(
       context,
+      next: next,
       onUndo: () {
         if (mounted) {
           setState(() {
@@ -292,6 +310,27 @@ mixin TaskListActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
         leave();
     }
     _settle(row);
+  }
+
+  /// The task that waited for [done] alone; none where it cannot be read,
+  /// as the done itself is stored.
+  Future<NextTask?> _nextAfter(TaskRepository repository, Task done) async {
+    if (tasksWaitingFor(done).isEmpty) return null;
+    final Task? next;
+    try {
+      next = await nextTaskAfter(repository, done);
+    } on Object catch (error) {
+      _log.warning('Reading the next task failed: ${error.runtimeType}');
+      return null;
+    }
+    if (next == null) return null;
+    final task = next;
+    return (
+      task: task,
+      onOpen: () {
+        if (mounted) openTaskDetail(context, task: task);
+      },
+    );
   }
 
   /// The due-date choices of the task sheet, for the swipe toward the start

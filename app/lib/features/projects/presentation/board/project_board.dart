@@ -11,6 +11,7 @@ import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/core/repositories/bucket_repository.dart';
 import 'package:vikunja_mobile/core/repositories/bucket_repository_providers.dart';
+import 'package:vikunja_mobile/core/repositories/list_preferences_providers.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/repositories/task_lists.dart';
 import 'package:vikunja_mobile/features/common/presentation/announce.dart';
@@ -20,6 +21,8 @@ import 'package:vikunja_mobile/features/common/presentation/local_change.dart';
 import 'package:vikunja_mobile/features/common/presentation/motion.dart';
 import 'package:vikunja_mobile/features/common/presentation/refreshable_list.dart';
 import 'package:vikunja_mobile/features/projects/application/board_moves.dart';
+import 'package:vikunja_mobile/features/projects/application/board_subtasks.dart';
+import 'package:vikunja_mobile/features/projects/application/projects_provider.dart';
 import 'package:vikunja_mobile/features/projects/presentation/board/board_card.dart';
 import 'package:vikunja_mobile/features/projects/presentation/board/board_column.dart';
 import 'package:vikunja_mobile/features/projects/presentation/board/column_changes.dart';
@@ -66,6 +69,7 @@ class ProjectBoard extends ConsumerStatefulWidget {
     required this.now,
     required this.minimumPriority,
     required this.pendingIds,
+    required this.subtasksListKey,
     this.header,
     this.bottomPadding = 0,
     super.key,
@@ -90,6 +94,9 @@ class ProjectBoard extends ConsumerStatefulWidget {
   final DateTime now;
   final int minimumPriority;
   final Set<int> pendingIds;
+
+  /// The list whose collapsed subtasks the board shares, by its list key.
+  final String subtasksListKey;
 
   /// Above the board; on a short screen it gets what the board can spare
   /// and scrolls on its own, so that the columns end on screen.
@@ -126,6 +133,9 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
   final _columnKeys = <int, GlobalKey<BoardColumnViewState>>{};
 
   List<BoardColumn> _columns = const [];
+
+  /// By bucket id, as last built.
+  var _subtasks = const <int, ColumnSubtasks>{};
   BoardSource? _builtFrom;
   ProjectView? _builtFor;
 
@@ -253,6 +263,18 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
     int index,
   ) {
     final l10n = context.l10n;
+    // A move steps over the cards a collapsed one hides, as its reader
+    // would hear of a move that changed nothing.
+    final hidden = _subtasks[column.bucket.id]?.hidden ?? const <int>{};
+    bool shows(int index) => !hidden.contains(column.tasks[index].id);
+    var above = index - 1;
+    while (above > 0 && !shows(above)) {
+      above--;
+    }
+    var below = index + 1;
+    while (below < column.tasks.length && !shows(below)) {
+      below++;
+    }
     void moveTo(int bucketId, int index, String moved) => unawaited(
       _move(task, toBucketId: bucketId, index: index, moved: moved),
     );
@@ -277,12 +299,12 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
             0,
             l10n.boardMovedTo(names[other.bucket.id]!),
           ),
-      if (reorders && index > 0)
+      if (reorders && index > 0 && shows(above))
         CustomSemanticsAction(label: l10n.moveUp): () =>
-            moveTo(column.bucket.id, index - 1, l10n.movedUp),
-      if (reorders && index < lowest)
+            moveTo(column.bucket.id, above, l10n.movedUp),
+      if (reorders && index < lowest && below <= lowest)
         CustomSemanticsAction(label: l10n.moveDown): () =>
-            moveTo(column.bucket.id, index + 1, l10n.movedDown),
+            moveTo(column.bucket.id, below, l10n.movedDown),
     };
   }
 
@@ -801,6 +823,19 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
     });
   }
 
+  Set<int> get _collapsed =>
+      ref
+          .read(viewPreferencesProvider(widget.subtasksListKey))
+          .value
+          ?.collapsed ??
+      const {};
+
+  void _toggleSubtasks(Task task) => unawaited(
+    ref
+        .read(listPreferencesProvider)
+        ?.toggleSubtasks(widget.subtasksListKey, task.id),
+  );
+
   Widget _card(
     BuildContext context,
     BoardColumn column,
@@ -809,6 +844,8 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
     required double width,
   }) {
     final pending = widget.pendingIds.contains(task.id);
+    final isParent =
+        _subtasks[column.bucket.id]?.parents.contains(task.id) ?? false;
     final card = BoardCard(
       task: task,
       now: widget.now,
@@ -823,6 +860,8 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
         ),
       ),
       actions: widget.readOnly ? const {} : _actionsFor(column, task, index),
+      subtasksExpanded: isParent ? !_collapsed.contains(task.id) : null,
+      onToggleSubtasks: isParent ? () => _toggleSubtasks(task) : null,
     );
     if (widget.readOnly) return card;
     return LongPressDraggable<_CardDrag>(
@@ -887,6 +926,16 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
     final manages = !widget.readOnly;
     final insets = MediaQuery.paddingOf(context);
     _followMovedColumn(columns);
+    final collapsed =
+        ref
+            .watch(viewPreferencesProvider(widget.subtasksListKey))
+            .value
+            ?.collapsed ??
+        const <int>{};
+    _subtasks = {
+      for (final column in columns)
+        column.bucket.id: columnSubtasks(column.tasks, collapsed),
+    };
     return LayoutBuilder(
       builder: (context, constraints) {
         // In landscape the first and last columns stay clear of a notch.
@@ -943,6 +992,7 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
                       : const {},
                   draggedTaskId: _dragging?.task.id,
                   dropIndex: _dropLineIn(column),
+                  hiddenIds: _subtasks[column.bucket.id]!.hidden,
                   endPadding: widget.bottomPadding,
                 ),
               ],

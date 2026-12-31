@@ -33,12 +33,16 @@ class DueSectionsList extends StatelessWidget {
     this.changeable,
     this.doneTasks = const [],
     this.doneNote,
+    this.showsWaiting = false,
     super.key,
   });
 
   final List<DueSection> sections;
   final List<Task> doneTasks;
   final String? doneNote;
+
+  /// The rows name the open tasks they wait for.
+  final bool showsWaiting;
   final Map<int, Project> projectsById;
   final Set<int> pendingIds;
   final DateTime now;
@@ -82,6 +86,7 @@ class DueSectionsList extends StatelessWidget {
       onDueDate: onDueDate == null ? null : () => onDueDate!(task),
       onSelect: onSelect == null ? null : () => onSelect!(task),
       selection: selection?.call(task),
+      showsWaiting: showsWaiting,
     );
   }
 

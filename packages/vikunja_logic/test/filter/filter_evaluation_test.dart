@@ -38,6 +38,8 @@ FilterableTask _task({
   int index = 0,
   int projectId = 1,
   int repeatAfter = 0,
+  String repeatUnit = '',
+  int duration = 0,
   int createdById = 0,
   String? creator,
   Set<int> labels = const {},
@@ -55,6 +57,8 @@ FilterableTask _task({
   dueDate: dueDate,
   index: index,
   repeatAfterSeconds: repeatAfter,
+  repeatUnit: repeatUnit,
+  durationSeconds: duration,
   createdById: createdById,
   createdByUsername: creator,
   labelIds: labels,
@@ -411,6 +415,21 @@ void main() {
     });
   });
 
+  test("the fork's duration compares in seconds, its repeat unit as text", () {
+    final task = _task(duration: 1800, repeatUnit: 'weekday');
+
+    expect(_matches('duration >= 1800', task), isTrue);
+    expect(_matches('duration > 1800', task), isFalse);
+    expect(_matches('duration = 0', _task()), isTrue);
+    expect(_matches('repeat_unit = weekday', task), isTrue);
+    expect(_matches('repeat_unit in day, week', task), isFalse);
+    expect(_matches('repeat_unit = weekday', _task()), isFalse);
+  });
+
+  test('places are for the server, which alone knows them of every task', () {
+    expect(parseTaskFilter('places in 1'), isA<FilterError>());
+  });
+
   test('fromTask reads what the language needs', () {
     final task = Task(
       id: 3,
@@ -423,6 +442,8 @@ void main() {
       hexColor: 'ff0000',
       index: 4,
       repeatAfter: const Duration(hours: 1),
+      calendarRepeat: const CalendarRepeat(unit: CalendarRepeatUnit.month),
+      duration: const Duration(minutes: 30),
       labels: const [
         Label(id: 1, title: 'a'),
         Label(id: 2, title: 'b'),
@@ -441,6 +462,8 @@ void main() {
 
     expect(filterable.priority, 3);
     expect(filterable.repeatAfterSeconds, 3600);
+    expect(filterable.repeatUnit, 'month');
+    expect(filterable.durationSeconds, 1800);
     expect(filterable.labelIds, {1, 2});
     expect(filterable.assigneeUsernames, {'anna'});
     expect(filterable.reminders, [utc('2026-10-20T10:00:00Z')]);

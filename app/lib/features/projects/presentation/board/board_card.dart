@@ -23,6 +23,8 @@ class BoardCard extends ConsumerWidget {
     this.pending = false,
     this.onTap,
     this.actions = const {},
+    this.subtasksExpanded,
+    this.onToggleSubtasks,
     super.key,
   });
 
@@ -36,6 +38,11 @@ class BoardCard extends ConsumerWidget {
   final bool pending;
   final VoidCallback? onTap;
   final Map<CustomSemanticsAction, VoidCallback> actions;
+
+  /// Whether its subtasks in the column show; null for a card without any.
+  /// [onToggleSubtasks] shows or hides them.
+  final bool? subtasksExpanded;
+  final VoidCallback? onToggleSubtasks;
 
   static const _radius = Radius.circular(12);
 
@@ -67,6 +74,8 @@ class BoardCard extends ConsumerWidget {
         PlanBadge(text: plan, missed: summary.planMissed),
       if (!summary.checklist.isEmpty)
         ChecklistCount(statistics: summary.checklist, style: mutedSmall),
+      if (summary.subtasks case (:final done, :final total))
+        SubtaskCount(done: done, total: total),
       if (task.commentCount > 0)
         CommentCount(count: task.commentCount, unread: task.isUnread),
       if (summary.described) metaIcon(Icons.notes),
@@ -76,13 +85,110 @@ class BoardCard extends ConsumerWidget {
     final title = Text(task.title, style: theme.textTheme.bodyMedium);
     final selected = TaskDetailPaneScope.isSelected(context, task.id);
 
+    final toggle = switch ((subtasksExpanded, onToggleSubtasks)) {
+      (final expanded?, final onToggle?) => (
+        label: expanded
+            ? l10n.taskHideSubtasks(task.title)
+            : l10n.taskShowSubtasks(task.title),
+        icon: expanded ? Icons.expand_less : Icons.expand_more,
+        onPressed: onToggle,
+      ),
+      _ => null,
+    };
+    final details = Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (taskColor == null)
+            title
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text.rich(
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: ColorDot(color: taskColor),
+                  ),
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: title),
+              ],
+            ),
+          if (summary.labels.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final label in summary.labels) LabelPill(label: label),
+                ],
+              ),
+            ),
+          if (summary.percent > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: TaskProgressBar(percentDone: task.percentDone),
+            ),
+          if (meta.isNotEmpty || task.assignees.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: meta,
+                    ),
+                  ),
+                  if (task.assignees.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    AvatarStack(users: task.assignees),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+      child: toggle == null
+          ? details
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: details),
+                IconButton(
+                  onPressed: toggle.onPressed,
+                  tooltip: toggle.label,
+                  icon: Icon(toggle.icon, color: colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+    );
+
     return Semantics(
       container: true,
       button: onTap != null,
       label: summary.semanticsLabel(l10n, pending: pending),
       selected: selected ? true : null,
       onTap: onTap,
-      customSemanticsActions: actions.isEmpty ? null : actions,
+      expanded: toggle == null ? null : subtasksExpanded,
+      customSemanticsActions: toggle == null && actions.isEmpty
+          ? null
+          : {
+              if (toggle != null)
+                CustomSemanticsAction(label: toggle.label): toggle.onPressed,
+              ...actions,
+            },
       child: ExcludeSemantics(
         child: Card(
           margin: EdgeInsets.zero,
@@ -99,78 +205,7 @@ class BoardCard extends ConsumerWidget {
           child: SelectedTaskHighlight(
             selected: selected,
             cardRadius: _radius,
-            child: InkWell(
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: kMinInteractiveDimension,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (taskColor == null)
-                        title
-                      else
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text.rich(
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: ColorDot(color: taskColor),
-                              ),
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(child: title),
-                          ],
-                        ),
-                      if (summary.labels.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Wrap(
-                            spacing: 4,
-                            runSpacing: 4,
-                            children: [
-                              for (final label in summary.labels)
-                                LabelPill(label: label),
-                            ],
-                          ),
-                        ),
-                      if (summary.percent > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: TaskProgressBar(percentDone: task.percentDone),
-                        ),
-                      if (meta.isNotEmpty || task.assignees.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Wrap(
-                                  spacing: 10,
-                                  runSpacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: meta,
-                                ),
-                              ),
-                              if (task.assignees.isNotEmpty) ...[
-                                const SizedBox(width: 8),
-                                AvatarStack(users: task.assignees),
-                              ],
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            child: InkWell(onTap: onTap, child: content),
           ),
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/core/db/app_database.dart';
 import 'package:vikunja_mobile/core/db/daos/tasks_dao.dart';
+import 'package:vikunja_mobile/core/db/mappers/task_mappers.dart';
 import 'package:vikunja_mobile/core/filters/filter_zone.dart';
 import 'package:vikunja_mobile/core/repositories/task_lists.dart';
 import 'package:vikunja_mobile/core/settings/user_settings_json.dart';
@@ -154,6 +155,8 @@ FilterableTask filterableTaskOf(FilterRow row) {
     hexColor: task.hexColor,
     index: task.taskIndex,
     repeatAfterSeconds: task.repeatAfter,
+    repeatUnit: calendarRepeatOf(task)?.unit.name ?? '',
+    durationSeconds: task.duration ?? 0,
     createdById: task.createdById ?? 0,
     createdByUsername: row.createdBy.isEmpty ? null : row.createdBy,
     labelIds: row.labelIds,

@@ -11253,5 +11253,57 @@
         "format": "decimalPattern"
       }
     }
+  },
+  "forkWaitsFor": "Wartet auf {title}",
+  "@forkWaitsFor": {
+    "description": "Under a task in the Overview: the open task it is blocked by or follows.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Buy paint"
+      }
+    }
+  },
+  "forkWaitsForMore": "{count, plural, one{Wartet auf {title} und {count} weitere} other{Wartet auf {title} und {count} weitere}}",
+  "@forkWaitsForMore": {
+    "description": "As forkWaitsFor, for a task that waits for several: the first one and how many others.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Buy paint"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "forkNextTask": "Als Nächstes: {title}",
+  "@forkNextTask": {
+    "description": "Button in the notice after a task was marked done, below 'Marked as done': the task that waited for it and now waits for nothing else. A tap opens it.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Paint the fence"
+      }
+    }
+  },
+  "forkSubtasksDone": "{done} von {total} Unteraufgaben erledigt",
+  "@forkSubtasksDone": {
+    "description": "What screen readers hear for the count of done subtasks beside a task (2/5).",
+    "placeholders": {
+      "done": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "forkProjectIntegrations": "Integrationen",
+  "@forkProjectIntegrations": {
+    "description": "Project menu item that opens the project's integrations (imports from GitHub and Gitea) on the server's website."
   }
 }

@@ -59,6 +59,10 @@ const Map<String, FilterFieldKind> _serverFields = {
   'bucket_id': FilterFieldKind.number,
   'position': FilterFieldKind.number,
   'uid': FilterFieldKind.text,
+  // The fork's server only.
+  'duration': FilterFieldKind.number,
+  'places': FilterFieldKind.number,
+  'repeat_unit': FilterFieldKind.text,
 };
 
 /// The fields the web's input converts for the server, in any case, by

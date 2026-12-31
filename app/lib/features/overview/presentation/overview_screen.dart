@@ -131,6 +131,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen>
                         withLeavingTasks(value.tasks),
                         now,
                         byDate: value.filter == null,
+                        waitingLast: true,
                       );
                       return _TaskSections(
                         overview: value,
@@ -266,6 +267,7 @@ class _TaskSections extends StatelessWidget {
     );
     return DueSectionsList(
       sections: sections,
+      showsWaiting: true,
       projectsById: projectsById,
       pendingIds: pendingIds,
       now: now,

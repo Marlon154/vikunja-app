@@ -16,6 +16,7 @@ ServerInfo _info({
   bool userDeletion = true,
   Uri? frontendUrl,
   Set<String> forkFeatures = const {},
+  bool integrations = false,
 }) => ServerInfo(
   version: ServerVersion.tryParse(version),
   rawVersion: version,
@@ -44,6 +45,7 @@ ServerInfo _info({
   publicTeamsEnabled: publicTeams,
   enabledProFeatures: proFeatures,
   forkFeatures: forkFeatures,
+  integrationsEnabled: integrations,
 );
 
 ServerConnection _connect(
@@ -120,10 +122,16 @@ ServerConnection forkServer({
     'planner_views',
     'places',
   },
-}) => _connect(root, _info(version: 'v2.9.1-prod.4', forkFeatures: features), {
-  ApiVersion.v1,
-  ApiVersion.v2,
-});
+  bool integrations = true,
+}) => _connect(
+  root,
+  _info(
+    version: 'v2.9.1-prod.4',
+    forkFeatures: features,
+    integrations: integrations,
+  ),
+  {ApiVersion.v1, ApiVersion.v2},
+);
 
 /// Its legal links by default: the imprint, a privacy policy that is not a
 /// web link, which the UI must not offer, and terms of service.

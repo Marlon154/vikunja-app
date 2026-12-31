@@ -89,6 +89,10 @@ enum Capability {
   /// The fork's: a project view kind for the planner.
   plannerViews,
 
+  /// The fork's: a project's imports from GitHub and Gitea, set up on the
+  /// web.
+  integrations,
+
   /// The fork's: places, on tasks and by themselves.
   places,
 }

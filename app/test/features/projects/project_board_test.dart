@@ -553,6 +553,39 @@ void main() {
       }
     });
 
+    testWidgets('a card hides its subtasks in the column, and the list view '
+        'hides them too', (tester) async {
+      data.tasks.all = [
+        for (final task in tasks())
+          if (task.id == 1)
+            sampleTask(id: 1, title: 'Write report', subtaskIds: [2, 4])
+          else
+            task,
+      ];
+      await pumpBoard(tester);
+      final hide = find.byTooltip(en.taskHideSubtasks('Write report'));
+      final show = find.byTooltip(en.taskShowSubtasks('Write report'));
+      expect(cardsIn(tester, 'To-Do'), [
+        'Write report',
+        'Call Anna',
+        'Plan trip',
+      ]);
+      expect(find.text('0/2'), findsOneWidget);
+
+      await tester.tap(hide);
+      await tester.pumpAndSettle();
+      expect(cardsIn(tester, 'To-Do'), ['Write report', 'Plan trip']);
+      expect(countIn(tester, 'To-Do').data, '3');
+      expect(cardsIn(tester, 'Doing'), ['Fix bike', 'Read book']);
+      expect(data.listPreferences.views['view:11']!.collapsed, {1});
+
+      // Up steps over the hidden card.
+      performAction(tester, 'Plan trip', en.moveUp);
+      await tester.pumpAndSettle();
+      expect(cardsIn(tester, 'To-Do'), ['Plan trip', 'Write report']);
+      expect(show, findsOneWidget);
+    });
+
     testWidgets('a card is a button at least 48 dp tall, a one-line card '
         "too, and each column's add button names its column", (tester) async {
       final semantics = tester.ensureSemantics();

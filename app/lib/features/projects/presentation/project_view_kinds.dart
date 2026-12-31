@@ -661,6 +661,15 @@ final class BoardViewDelegate extends ProjectViewDelegate {
       minimumPriority: frame.minimumPriority,
       pendingIds: frame.pendingIds,
       bottomPadding: frame.bottomPadding,
+      subtasksListKey: listKeyFor(
+        projectId: frame.projectId,
+        viewId:
+            shownViewsOf(frame.projectsById[frame.projectId])
+                .where((view) => view.kind == ProjectViewKind.list)
+                .firstOrNull
+                ?.id ??
+            view.id,
+      ),
     );
   }
 }
@@ -682,8 +691,10 @@ class _BoardBody extends StatelessWidget {
     required this.minimumPriority,
     required this.pendingIds,
     required this.bottomPadding,
+    required this.subtasksListKey,
   });
 
+  final String subtasksListKey;
   final int projectId;
   final ProjectView view;
   final BoardSource source;
@@ -755,6 +766,7 @@ class _BoardBody extends StatelessWidget {
       pendingIds: pendingIds,
       header: header,
       bottomPadding: bottomPadding,
+      subtasksListKey: subtasksListKey,
     );
   }
 }

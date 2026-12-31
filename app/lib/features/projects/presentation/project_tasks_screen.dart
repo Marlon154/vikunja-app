@@ -54,6 +54,7 @@ enum _Action {
   edit,
   views,
   share,
+  integrations,
   duplicate,
   archive,
   unarchive,
@@ -526,6 +527,9 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
                                   projectsById,
                                 ),
                             isDefault: project?.id == defaultProjectId,
+                            integrations: ref.watch(
+                              activeServerHasProvider(Capability.integrations),
+                            ),
                           );
                           return [
                             // For whoever cannot pull the list, a screen
@@ -638,6 +642,8 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
         openProjectViews(project);
       case _Action.share:
         openProjectShare(project);
+      case _Action.integrations:
+        openProjectIntegrations(project);
       case _Action.duplicate:
         unawaited(duplicateProject(project));
       case _Action.archive:
@@ -667,6 +673,7 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
     required bool archived,
     required bool parentArchived,
     required bool isDefault,
+    required bool integrations,
   }) {
     if (!_followable) return const [];
     final l10n = context.l10n;
@@ -703,6 +710,12 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
             _Action.share,
             icon: Icons.share_outlined,
             label: l10n.shareMenuItem,
+          ),
+        if (integrations && access.canChangeTasks && !guest)
+          menuItem(
+            _Action.integrations,
+            icon: Icons.sync_alt,
+            label: l10n.forkProjectIntegrations,
           ),
         if (!guest) _followItem(l10n),
       ],

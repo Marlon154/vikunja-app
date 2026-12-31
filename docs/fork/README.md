@@ -70,6 +70,11 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | A task has a duration beside its dates | `planned_duration.dart`, `duration_field.dart`, `task_draft.dart` | [Durations](#durations) |
 | Account settings for the work days, for subtasks of repeating tasks, and for the time of dates without one | `account_settings_sections.dart`, `work_days_dialog.dart` | The first two only exist on the fork's server and show when it sends them. The third works with any server |
 | A new start date moves the end date along, and an end before the start is refused | `task_draft.dart`, `date_field.dart`, `shift_wall_clock.dart` | One deadline, one plan: the same rule as in the fork's web app. From `fix/start-moves-end` and `fix/end-before-start`, both based on `main`, so that upstream could take them |
+| A planned task is listed on the day of its plan, and moving it moves the plan along | `task_day.dart`, `move_task.dart`, `due_date_groups.dart`, `upcoming_selection.dart`, `move_dates.dart`, `plan_text.dart`, `widget_snapshot_builder.dart` | [Planned tasks](#planned-tasks) |
+| The Overview puts tasks that wait for another one last and names it. After a done, the notice offers the task that waited for it | `task_waiting.dart`, `next_task.dart`, `task_summary.dart`, `task_write_feedback.dart` | [Waiting tasks](#waiting-tasks) |
+| Rows and cards count a task's subtasks, and a card can hide those in its column | `task_meta.dart`, `board_subtasks.dart`, `board_card.dart`, `project_board.dart` | As in the fork's web app. The board and the project's first list view share what is collapsed |
+| The project menu opens the integrations on the web | `web_settings_pages.dart`, `project_tasks_screen.dart` | They need an access token of GitHub or Gitea, which the app doesn't handle. Shown when the server sends `integrations_enabled` and the user may write |
+| Filters know `duration`, `repeat_unit` and `places` | `filter_nodes.dart`, `filterable_task.dart`, `filter_syntax.dart` | The first two are evaluated on the device. For `places` the app asks the server, because the device doesn't know every task's places |
 | The app knows the fork's server by `fork_features` in `/info` | `server_info.dart`, `capability.dart`, `server_capabilities.dart` | An upstream server's `/api/v2` refuses fields it does not know, and the app then gives the change up. So a screen that sends one asks for its capability first |
 | Database version 1001 | `app_database.dart` | [The database](#the-database) |
 | The workflow "Fork APK" | `fork-apk.yaml`, `tool/ci/fork_apk.sh`, `tool/ci/test_fork_apk.py` | [The build](#the-build) |
@@ -93,6 +98,23 @@ So the app keeps the exact rule in `Task.calendarRepeat` and shows it.
 ### Durations
 
 `Task.duration` follows the fork's web app: start plus duration is the end. A new duration moves the end of a planned slot, or gives a start time an end. Moving the end of a slot changes the duration. A task without a time of day keeps a duration on its own. The field is sent only to a server that lists `task_duration`.
+
+### Planned tasks
+
+A task has one deadline (`due_date`) and one plan (`start_date` to `end_date`). `TaskDay` decides where the Overview, Upcoming and the home screen widgets list it, once each:
+
+1. On its deadline's day or under "Overdue", if the deadline has passed.
+2. Under today, if the plan is over and the task isn't done.
+3. On the day of its plan. A plan of several days is listed today while it runs.
+4. On the day of its deadline.
+
+Moving a task to another day (`moveTask`) moves both dates by the same number of days and keeps the times of day. Undo puts both back. Reminders relative to a date follow on the server.
+
+### Waiting tasks
+
+A task waits for the open tasks it is blocked by or follows. Only the Overview sorts by this: lists and boards have an order of their own.
+
+A task's relations come without relations of their own. So before the notice after a done says "Next: …", the app loads the task that waited and checks that it waits for nothing else.
 
 ### The database
 

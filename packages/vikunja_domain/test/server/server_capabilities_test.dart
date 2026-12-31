@@ -224,6 +224,19 @@ void main() {
       }
     });
 
+    test('integrations are on the web, so /api/v1 is enough', () {
+      bool offered({required bool enabled}) => ServerCapabilities.derive(
+        info: ServerInfo(
+          version: ServerVersion.tryParse('v2.9.1'),
+          integrationsEnabled: enabled,
+        ),
+        apiVersions: _v1,
+      ).has(Capability.integrations);
+
+      expect(offered(enabled: true), isTrue);
+      expect(offered(enabled: false), isFalse);
+    });
+
     test('are absent on an upstream server and without /api/v2', () {
       expect(
         ServerCapabilities.derive(

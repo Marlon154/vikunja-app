@@ -47,6 +47,21 @@ void main() {
     );
   });
 
+  test("a project's integrations are where the web routes them", () {
+    expect(
+      webProjectIntegrationsUri(
+        _server(
+          root: 'https://tasks.example.org/vikunja',
+          frontend: 'https://tasks.example.org/vikunja/',
+        ),
+        7,
+      ),
+      Uri.parse(
+        'https://tasks.example.org/vikunja/projects/7/settings/integrations',
+      ),
+    );
+  });
+
   test('an https server never sends the user to an http frontend', () {
     final server = _server(
       root: 'https://tasks.example.org/vikunja',

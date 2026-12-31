@@ -58,6 +58,7 @@ Map<String, Object?> serverInfoToJson(ServerInfo info) => {
   'allow_icon_changes': info.allowIconChanges,
   'enabled_pro_features': [...info.enabledProFeatures],
   'concurrent_writes': ?info.concurrentWrites,
+  if (info.integrationsEnabled) 'integrations_enabled': true,
   if (info.forkFeatures.isNotEmpty) 'fork_features': [...info.forkFeatures],
 };
 

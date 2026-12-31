@@ -70,6 +70,7 @@ ServerInfo parseServerInfo(Map<String, Object?> json, {Uri? serverRoot}) {
       final bool value => value,
       _ => null,
     },
+    integrationsEnabled: _bool(json['integrations_enabled']),
     forkFeatures: Set.unmodifiable(_strings(json['fork_features'])),
   );
 }

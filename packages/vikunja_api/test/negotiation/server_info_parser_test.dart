@@ -652,6 +652,22 @@ void main() {
       );
     });
 
+    test("the fork's integrations are read and stored, and off without", () {
+      final info = parseServerInfo({
+        'version': 'v2.9.1',
+        'integrations_enabled': true,
+      });
+      expect(info.integrationsEnabled, isTrue);
+      expect(serverInfoToJson(info)['integrations_enabled'], isTrue);
+
+      final upstream = parseServerInfo(fixtureJson('info_v2_2.8.0.json'));
+      expect(upstream.integrationsEnabled, isFalse);
+      expect(
+        serverInfoToJson(upstream),
+        isNot(contains('integrations_enabled')),
+      );
+    });
+
     test('parsed collections are unmodifiable', () {
       final info = parseServerInfo(fixtureJson('info_v2_2.7.0.json'));
 

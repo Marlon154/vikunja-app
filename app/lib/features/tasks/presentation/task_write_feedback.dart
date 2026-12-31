@@ -9,6 +9,12 @@ import 'package:vikunja_mobile/core/repositories/task_repository.dart';
 
 const markedDoneSnackBarDuration = Duration(seconds: 3);
 
+/// With a next task to open, which takes longer to read and to decide on.
+const nextTaskSnackBarDuration = Duration(seconds: 6);
+
+/// The task to go on with after a done, and what opens it.
+typedef NextTask = ({Task task, VoidCallback onOpen});
+
 /// The done toggle's write with its haptic; answers where the task was
 /// before, for [writeTaskUndo].
 Future<TaskPlaces> writeTaskDone(
@@ -42,16 +48,18 @@ Future<void> writeTaskFavorite(
 
 /// "Marked as done · Undo" in [messenger], else in the one of [context],
 /// replacing a snackbar still up. Completes with how it closed; [onUndo]
-/// runs when Undo is tapped.
+/// runs when Undo is tapped. With [next] it names that task and opens it.
 Future<SnackBarClosedReason> showMarkedDoneSnackBar(
   BuildContext context, {
   required VoidCallback onUndo,
   ScaffoldMessengerState? messenger,
+  NextTask? next,
 }) => showMarkedDoneSnackBarIn(
   messenger ?? ScaffoldMessenger.of(context),
   l10n: context.l10n,
   persist: MediaQuery.accessibleNavigationOf(context),
   onUndo: onUndo,
+  next: next,
 );
 
 /// [showMarkedDoneSnackBar] without a context, e.g. from a sheet that is
@@ -63,12 +71,23 @@ Future<SnackBarClosedReason> showMarkedDoneSnackBarIn(
   required bool persist,
   required VoidCallback onUndo,
   bool replace = true,
+  NextTask? next,
 }) {
   if (replace) messenger.hideCurrentSnackBar();
   final controller = messenger.showSnackBar(
     SnackBar(
-      content: Text(l10n.taskMarkedDone),
-      duration: markedDoneSnackBarDuration,
+      content: next == null
+          ? Text(l10n.taskMarkedDone)
+          : _DoneWithNext(
+              title: next.task.title,
+              onOpen: () {
+                messenger.hideCurrentSnackBar();
+                next.onOpen();
+              },
+            ),
+      duration: next == null
+          ? markedDoneSnackBarDuration
+          : nextTaskSnackBarDuration,
       // With an action a snackbar persists by default; this one goes after
       // its duration, except under a screen reader, whose user needs the
       // time to reach Undo.
@@ -77,4 +96,35 @@ Future<SnackBarClosedReason> showMarkedDoneSnackBarIn(
     ),
   );
   return controller.closed;
+}
+
+/// "Marked as done" and below it "Next: …", the button that opens that
+/// task; Undo stays the notice's own action.
+class _DoneWithNext extends StatelessWidget {
+  const new({required this.title, required this.onOpen});
+
+  final String title;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(context.l10n.taskMarkedDone),
+      TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.inversePrimary,
+          padding: EdgeInsets.zero,
+          alignment: AlignmentDirectional.centerStart,
+        ),
+        onPressed: onOpen,
+        child: Text(
+          context.l10n.forkNextTask(title),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    ],
+  );
 }

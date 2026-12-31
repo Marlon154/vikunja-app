@@ -327,14 +327,13 @@ void main() {
 
   group('planned tasks', () {
     DateTime oct(int day, [int hour = 0]) => DateTime(2026, 10, day, hour);
-    UpcomingSelection select(Task task, {DateRange? range}) =>
-        selectUpcoming(
-          [task],
-          range: range ?? DateRangePreset.next7Days.resolve(_now),
-          now: _now,
-          showOverdue: false,
-          showWithoutDueDate: true,
-        );
+    UpcomingSelection select(Task task, {DateRange? range}) => selectUpcoming(
+      [task],
+      range: range ?? DateRangePreset.next7Days.resolve(_now),
+      now: _now,
+      showOverdue: false,
+      showWithoutDueDate: true,
+    );
 
     test('show on the day they are planned for, not again on the one they '
         'are due', () {

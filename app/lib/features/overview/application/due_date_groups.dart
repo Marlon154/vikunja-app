@@ -18,11 +18,13 @@ final class DueSection {
 /// order of their due dates, as [byDate] says, are in the order of the
 /// dates that list them within a section, else they keep their order. A
 /// done task, one marked done here while its Undo is offered, stays in the
-/// section it had while open.
+/// section it had while open. With [waitingLast] the tasks that wait for
+/// another one end each section ([tasksWaitedFor]).
 List<DueSection> groupTasksByDate(
   List<Task> tasks,
   DateTime now, {
   bool byDate = false,
+  bool waitingLast = false,
 }) {
   final local = now.toLocal();
   final tomorrow = DateTime(local.year, local.month, local.day + 1);
@@ -41,12 +43,16 @@ List<DueSection> groupTasksByDate(
     };
     groups[group]!.add((task, at));
   }
+  List<Task> tasksOf(List<(Task, DateTime?)> entries) {
+    final ordered = [
+      for (final (task, _) in byDate ? _inOrder(entries) : entries) task,
+    ];
+    return waitingLast ? waitingTasksLast(ordered) : ordered;
+  }
+
   return [
     for (final MapEntry(key: group, value: entries) in groups.entries)
-      if (entries.isNotEmpty)
-        DueSection(group, [
-          for (final (task, _) in byDate ? _inOrder(entries) : entries) task,
-        ]),
+      if (entries.isNotEmpty) DueSection(group, tasksOf(entries)),
   ];
 }
 

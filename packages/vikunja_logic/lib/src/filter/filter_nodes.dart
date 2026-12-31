@@ -7,7 +7,9 @@ import 'package:vikunja_logic/src/filter/sql_text.dart';
 enum FilterValueKind { integer, decimal, boolean, text, date, unsupported }
 
 /// The task fields the server accepts in a filter (`project` is an alias
-/// of `project_id`).
+/// of `project_id`). Only the fork's knows [repeatUnit] and [duration]; its
+/// `places` is none of these, as the device does not know them of every
+/// task, so that the server answers such a filter.
 enum FilterField {
   id('id', FilterValueKind.integer),
   title('title', FilterValueKind.text),
@@ -22,6 +24,8 @@ enum FilterField {
   projectId('project_id', FilterValueKind.integer),
   priority('priority', FilterValueKind.integer),
   repeatAfter('repeat_after', FilterValueKind.integer),
+  repeatUnit('repeat_unit', FilterValueKind.text),
+  duration('duration', FilterValueKind.integer),
   taskIndex('index', FilterValueKind.integer),
   createdById('created_by_id', FilterValueKind.integer),
   percentDone('percent_done', FilterValueKind.decimal),
@@ -436,6 +440,7 @@ int? _compare(Object value, Object bound) => switch ((value, bound)) {
 String Function(FilterableTask) _textOf(FilterField field) => switch (field) {
   FilterField.title => (task) => task.title,
   FilterField.description => (task) => task.description,
+  FilterField.repeatUnit => (task) => task.repeatUnit,
   _ => (task) => task.hexColor,
 };
 
@@ -459,6 +464,8 @@ Object? Function(FilterableTask, int?) _columnOf(FilterField field) =>
       FilterField.projectId => (task, _) => task.projectId,
       FilterField.priority => (task, _) => task.priority,
       FilterField.repeatAfter => (task, _) => task.repeatAfterSeconds,
+      FilterField.repeatUnit => (task, _) => task.repeatUnit,
+      FilterField.duration => (task, _) => task.durationSeconds,
       FilterField.taskIndex => (task, _) => task.index,
       FilterField.createdById => (task, _) => task.createdById,
       FilterField.percentDone => (task, _) => task.percentDone,

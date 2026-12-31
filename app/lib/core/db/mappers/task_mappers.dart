@@ -6,6 +6,13 @@ import 'package:vikunja_mobile/core/db/app_database.dart';
 String? calendarRepeatColumn(CalendarRepeat? rule) =>
     rule == null ? null : jsonEncode(rule.toWire());
 
+CalendarRepeat? calendarRepeatOf(TaskRow row) => switch (row.calendarRepeat) {
+  final rule? => CalendarRepeat.fromWire(
+    jsonDecode(rule) as Map<String, Object?>,
+  ),
+  null => null,
+};
+
 int? durationColumn(Duration duration) =>
     duration > Duration.zero ? duration.inSeconds : null;
 
@@ -107,12 +114,7 @@ Task taskFromRow(
   reminders: reminders,
   repeatAfter: Duration(seconds: row.repeatAfter),
   repeatMode: RepeatMode.fromValue(row.repeatMode),
-  calendarRepeat: switch (row.calendarRepeat) {
-    final rule? => CalendarRepeat.fromWire(
-      jsonDecode(rule) as Map<String, Object?>,
-    ),
-    null => null,
-  },
+  calendarRepeat: calendarRepeatOf(row),
   duration: Duration(seconds: row.duration ?? 0),
   relatedTasks: relatedTasks,
   bucketId: row.bucketId,

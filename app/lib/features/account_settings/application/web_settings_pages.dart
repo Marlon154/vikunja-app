@@ -21,7 +21,14 @@ enum WebSettingsPage {
 /// https server's pages are never opened over http, e.g. for a stale
 /// `service.publicurl` behind a TLS proxy, as for the sign-in.
 Uri webSettingsPageUri(ServerConnection connection, WebSettingsPage page) =>
-    webFrontendBase(
-      serverRoot: connection.rootUri,
-      frontendUrl: connection.info.frontendUrl,
-    ).resolve(page.path);
+    _webPageUri(connection, page.path);
+
+/// Where the web sets up a project's imports from GitHub and Gitea, which
+/// need an access token.
+Uri webProjectIntegrationsUri(ServerConnection connection, int projectId) =>
+    _webPageUri(connection, 'projects/$projectId/settings/integrations');
+
+Uri _webPageUri(ServerConnection connection, String path) => webFrontendBase(
+  serverRoot: connection.rootUri,
+  frontendUrl: connection.info.frontendUrl,
+).resolve(path);

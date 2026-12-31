@@ -52,6 +52,7 @@ class TaskRow extends ConsumerWidget {
     this.selection,
     this.actions = const {},
     this.subtasksExpanded,
+    this.showsWaiting = false,
     this.onToggleSubtasks,
     super.key,
   });
@@ -102,6 +103,9 @@ class TaskRow extends ConsumerWidget {
   final bool? subtasksExpanded;
   final VoidCallback? onToggleSubtasks;
 
+  /// Names the open tasks this one waits for.
+  final bool showsWaiting;
+
   static const _indentPerLevel = 22.0;
   static const _maxIndentedLevels = 4;
 
@@ -120,6 +124,7 @@ class TaskRow extends ConsumerWidget {
       formatter: MomentFormatter.watch(context, ref),
       projectTitle: projectTitle,
       columns: columns,
+      showsWaiting: showsWaiting,
     );
     final readOnly = ref.watch(
       projectAccessProvider(task.projectId)
@@ -178,10 +183,14 @@ class TaskRow extends ConsumerWidget {
               DueBadge(text: due, tone: summary.dueTone),
             if (summary.planText case final plan?)
               PlanBadge(text: plan, missed: summary.planMissed),
+            if (summary.waitingText(l10n) case final waiting?)
+              WaitingBadge(text: waiting),
             ?project,
             for (final label in summary.labels) LabelPill(label: label),
             if (!summary.checklist.isEmpty)
               ChecklistCount(statistics: summary.checklist, style: mutedSmall),
+            if (summary.subtasks case (:final done, :final total))
+              SubtaskCount(done: done, total: total),
             ?comments,
             if (summary.described) metaIcon(Icons.notes),
             if (summary.repeats) metaIcon(Icons.repeat),

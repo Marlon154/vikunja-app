@@ -429,6 +429,50 @@ class ChecklistCount extends StatelessWidget {
   );
 }
 
+/// How many of a task's subtasks are done, "2/5".
+class SubtaskCount extends StatelessWidget {
+  const new({required this.done, required this.total, super.key});
+
+  final int done;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return _MetaItem(
+      icon: Icons.account_tree_outlined,
+      iconColor: color,
+      child: Text(
+        '$done/$total',
+        style: theme.textTheme.bodySmall?.copyWith(color: color),
+        semanticsLabel: context.l10n.forkSubtasksDone(done, total),
+      ),
+    );
+  }
+}
+
+/// What a task waits for, below its title.
+class WaitingBadge extends StatelessWidget {
+  const new({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return _MetaItem(
+      icon: Icons.hourglass_empty,
+      iconColor: color,
+      child: Text(
+        text,
+        style: theme.textTheme.labelMedium?.copyWith(color: color),
+      ),
+    );
+  }
+}
+
 /// A label as a small pill in its colour from the server, with black or
 /// white text as on the web, which keeps at least 4.5:1; without a
 /// colour in the secondary container colour. With [onTap] it is a button

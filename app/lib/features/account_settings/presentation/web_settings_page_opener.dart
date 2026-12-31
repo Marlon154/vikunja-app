@@ -40,6 +40,25 @@ Future<void> openWebSettingsPage(
   );
 }
 
+/// Opens the web's page for the integrations of a project, which asks for
+/// an access token of another service, as [openWebSettingsPage].
+Future<void> openWebProjectIntegrations(
+  BuildContext context,
+  WidgetRef ref,
+  RegisteredAccount entry,
+  int projectId,
+) async {
+  if (!await _cleartextAccepted(context, ref, entry.connection) ||
+      !context.mounted) {
+    return;
+  }
+  await openExternalOrSay(
+    context,
+    ref,
+    webProjectIntegrationsUri(entry.connection, projectId),
+  );
+}
+
 /// A permission that cannot be written opens nothing, as for the sign-in.
 Future<bool> _cleartextAccepted(
   BuildContext context,
