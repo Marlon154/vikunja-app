@@ -35,7 +35,7 @@ void main() {
   final lists = <_List>[
     (
       name: 'the Overview, whose header is no app bar',
-      open: (tester) => longPress(tester, 'Buy seeds'),
+      open: (tester) => longPress(tester, 'Write the report'),
       selected: 1,
       projectsTab: false,
     ),
