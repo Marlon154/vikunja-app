@@ -4,19 +4,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/layout/main_action.dart';
 import 'package:vikunja_mobile/app/layout/readable_width.dart';
+import 'package:vikunja_mobile/core/repositories/list_preferences.dart';
+import 'package:vikunja_mobile/core/repositories/list_preferences_providers.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/repositories/task_lists.dart';
+import 'package:vikunja_mobile/core/settings/user_settings_providers.dart';
 import 'package:vikunja_mobile/core/text/project_titles.dart';
 import 'package:vikunja_mobile/core/time/clock_tick_provider.dart';
+import 'package:vikunja_mobile/features/common/presentation/choice_bar.dart';
 import 'package:vikunja_mobile/features/common/presentation/empty_state.dart';
 import 'package:vikunja_mobile/features/common/presentation/list_note.dart';
 import 'package:vikunja_mobile/features/common/presentation/refreshable_list.dart';
 import 'package:vikunja_mobile/features/overview/application/due_date_groups.dart';
+import 'package:vikunja_mobile/features/overview/application/overview_order_provider.dart';
 import 'package:vikunja_mobile/features/overview/application/overview_tasks_provider.dart';
 import 'package:vikunja_mobile/features/overview/presentation/overview_header.dart';
+import 'package:vikunja_mobile/features/overview/presentation/work_left_text.dart';
 import 'package:vikunja_mobile/features/projects/application/projects_provider.dart';
 import 'package:vikunja_mobile/features/smart_lists/presentation/due_sections_list.dart';
 import 'package:vikunja_mobile/features/sync/application/offline_state.dart';
@@ -26,6 +33,7 @@ import 'package:vikunja_mobile/features/tasks/application/minimum_priority_provi
 import 'package:vikunja_mobile/features/tasks/application/new_task_offered.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/bulk_task_actions.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/create/new_task_sheet.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/moment_formatter.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/relative_time.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_list_actions.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart'
@@ -33,7 +41,8 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart'
 import 'package:vikunja_mobile/features/tasks/presentation/task_selection.dart';
 
 /// The open tasks across all projects, or those of the saved filter picked
-/// for the Overview on the web, grouped by due date. The filter is
+/// for the Overview on the web, by what matters most (Focus) or grouped by
+/// due date, as last picked here. The filter is
 /// evaluated here from its stored definition; where the device cannot, the
 /// sync's last download of its tasks shows, saying when it ran.
 class OverviewScreen extends ConsumerStatefulWidget {
@@ -70,7 +79,12 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final overview = ref.watch(overviewTasksProvider);
+    final order = ref.watch(overviewOrderProvider).value;
+    final overview = order == null
+        ? const AsyncLoading<OverviewTasks>()
+        : ref.watch(overviewTasksProvider);
+    final settings = ref.watch(userSettingsProvider).value;
+    final formatter = MomentFormatter.watch(context, ref);
     final projects = ref.watch(projectsProvider).value ?? const <Project>[];
     final projectsById = {for (final project in projects) project.id: project};
     final now = ref.watch(clockTickProvider);
@@ -78,10 +92,13 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen>
     final pendingIds =
         ref.watch(pendingTaskIdsProvider).unwrapPrevious().value ?? const {};
     final offline = ref.watch(offlineProvider) != null;
-    Widget header({int? tasksLeft}) => OverviewHeader(
+    Widget header({List<Task>? tasksLeft}) => OverviewHeader(
       key: _headerKey,
       now: now,
-      tasksLeft: tasksLeft,
+      tasksLeft: tasksLeft?.length,
+      workLeft: tasksLeft == null
+          ? null
+          : _workLeft(tasksLeft, settings, now, formatter),
       onRefresh: refreshing ? null : () => unawaited(refresh()),
     );
 
@@ -127,21 +144,25 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen>
                     header: header(),
                     maxWidth: ReadableWidth.list,
                     builder: (value, notice) {
-                      final sections = groupTasksByDate(
-                        withLeavingTasks(value.tasks),
+                      final tasks = withLeavingTasks(value.tasks);
+                      final byDate = groupTasksByDate(
+                        tasks,
                         now,
                         byDate: value.filter == null,
                         waitingLast: true,
                       );
                       return _TaskSections(
                         overview: value,
-                        sections: sections,
+                        sections: order == OverviewOrder.date
+                            ? byDate
+                            : groupTasksForFocus(tasks, now),
+                        orderSwitch: _orderSwitch(order!),
                         projectsById: projectsById,
                         pendingIds: pendingIds,
                         now: now,
                         minimumPriority: minimumPriority,
                         offline: offline,
-                        header: header(tasksLeft: _tasksLeftToday(sections)),
+                        header: header(tasksLeft: _tasksLeftToday(byDate)),
                         notice: notice,
                         offersNewTask: offersNewTask,
                         onDoneChanged: (task, {required done}) =>
@@ -182,12 +203,42 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen>
     );
   }
 
-  static int _tasksLeftToday(List<DueSection> sections) => [
+  Widget _orderSwitch(OverviewOrder order) => ChoiceBar(
+    label: context.l10n.forkOverviewOrder,
+    choices: {
+      OverviewOrder.focus: context.l10n.forkOverviewFocus,
+      OverviewOrder.date: context.l10n.forkOverviewByDate,
+    },
+    selected: order,
+    onSelected: (order) =>
+        unawaited(ref.read(listPreferencesProvider)?.saveOverviewOrder(order)),
+  );
+
+  String? _workLeft(
+    List<Task> tasks,
+    UserSettings? settings,
+    DateTime now,
+    MomentFormatter formatter,
+  ) {
+    final hours = settings?.planner ?? const PlannerSettings();
+    return workLeftText(
+      context.l10n,
+      DayLoad.of(tasks, now, hours: hours, workDays: settings?.workDays),
+      end: formatter.timeOfDay(
+        now.toLocal().copyWith(
+          hour: hours.dayEnd.hour,
+          minute: hours.dayEnd.minute,
+        ),
+      ),
+    );
+  }
+
+  static List<Task> _tasksLeftToday(List<DueSection> sections) => [
     for (final section in sections)
       if (section.group == DueGroup.overdue || section.group == DueGroup.today)
         for (final task in section.tasks)
           if (!task.done) task,
-  ].length;
+  ];
 }
 
 class _TaskSections extends StatelessWidget {
@@ -200,6 +251,7 @@ class _TaskSections extends StatelessWidget {
     required this.minimumPriority,
     required this.offline,
     required this.header,
+    required this.orderSwitch,
     required this.notice,
     required this.offersNewTask,
     required this.onDoneChanged,
@@ -221,6 +273,9 @@ class _TaskSections extends StatelessWidget {
 
   /// The search bar and the greeting, above the notes.
   final Widget header;
+
+  /// Between Focus and the sections by date, right above them.
+  final Widget orderSwitch;
   final Widget? notice;
   final bool offersNewTask;
   final void Function(Task task, {required bool done}) onDoneChanged;
@@ -263,6 +318,7 @@ class _TaskSections extends StatelessWidget {
       children: [
         this.header,
         if (notes != null) ...[const SizedBox(height: 16), notes],
+        if (sections.isNotEmpty) ...[const SizedBox(height: 16), orderSwitch],
       ],
     );
     return DueSectionsList(

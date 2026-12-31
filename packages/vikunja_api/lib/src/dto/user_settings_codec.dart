@@ -104,7 +104,31 @@ UserSettings userSettingsFrom(
     final bool keep => keep,
     _ => null,
   },
+  planner: _planner(frontend['planner']),
 );
+
+PlannerSettings _planner(Object? value) {
+  const defaults = PlannerSettings();
+  if (value is! Map<String, Object?>) return defaults;
+  final start = ClockTime.tryParse(value['day_start']) ?? defaults.dayStart;
+  final end = ClockTime.tryParse(value['day_end']) ?? defaults.dayEnd;
+  final hoursValid =
+      end.hour * 60 + end.minute > start.hour * 60 + start.minute;
+  return PlannerSettings(
+    dayStart: hoursValid ? start : defaults.dayStart,
+    dayEnd: hoursValid ? end : defaults.dayEnd,
+    slot: _plannerMinutes(value['slot_minutes']) ?? defaults.slot,
+    defaultDuration:
+        _plannerMinutes(value['default_duration_minutes']) ??
+        defaults.defaultDuration,
+    showDone: value['show_done'] == true,
+  );
+}
+
+Duration? _plannerMinutes(Object? value) =>
+    value is int && value >= 1 && value <= 24 * 60
+    ? Duration(minutes: value)
+    : null;
 
 /// The four characters, each its own and none that a title is full of.
 QuickAddCustomPrefixes? _customPrefixes(Object? value) {

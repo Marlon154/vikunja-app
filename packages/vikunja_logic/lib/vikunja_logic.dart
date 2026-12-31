@@ -17,6 +17,8 @@ export 'src/links/link_share_url.dart';
 export 'src/links/task_links.dart';
 export 'src/links/task_reference.dart';
 export 'src/links/typed_link_address.dart';
+export 'src/lists/day_load.dart';
+export 'src/lists/importance.dart';
 export 'src/lists/table_sort.dart';
 export 'src/lists/task_day.dart';
 export 'src/lists/task_list_sort.dart';

@@ -11,11 +11,16 @@ final class FakeListPreferences implements ListPreferences {
   final Map<int, int> lastViews = {};
   bool newTaskKeepOpen = false;
   UpcomingPreferences upcoming = const UpcomingPreferences();
+
+  /// By date as in the app this fork is of, whose tests look for the
+  /// sections of that list.
+  OverviewOrder overviewOrder = OverviewOrder.date;
   ProjectTreePreferences projectTree = const ProjectTreePreferences();
   Set<TableColumn> tableColumns = TableColumn.defaults;
 
   /// Every save, in order: `view <listKey>`, `lastView <projectId>`,
-  /// `newTaskKeepOpen`, `upcoming`, `projectTree` or `tableColumns`.
+  /// `newTaskKeepOpen`, `upcoming`, `overviewOrder`, `projectTree` or
+  /// `tableColumns`.
   final List<String> saves = [];
 
   final _changes = StreamController<void>.broadcast();
@@ -106,6 +111,16 @@ final class FakeListPreferences implements ListPreferences {
       onCancel: () => subscription?.cancel(),
     );
     return controller.stream;
+  }
+
+  @override
+  Stream<OverviewOrder> watchOverviewOrder() => _watch(() => overviewOrder);
+
+  @override
+  Future<void> saveOverviewOrder(OverviewOrder order) async {
+    saves.add('overviewOrder');
+    overviewOrder = order;
+    _changes.add(null);
   }
 
   @override

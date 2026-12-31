@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:vikunja_domain/src/account/planner_settings.dart';
 import 'package:vikunja_domain/src/project/project_view.dart';
 import 'package:vikunja_domain/src/task/task_relation_kind.dart';
 
@@ -164,6 +165,7 @@ final class UserSettings {
     this.defaultTaskRelationType = TaskRelationKind.related,
     this.workDays,
     this.keepSubtasksOnRepeat,
+    this.planner = const PlannerSettings(),
   });
 
   static const defaultOverdueTasksRemindersTime = ClockTime(9, 0);
@@ -243,6 +245,9 @@ final class UserSettings {
   /// subtasks done. Null from a server without the setting.
   final bool? keepSubtasksOnRepeat;
 
+  /// Set on the web only.
+  final PlannerSettings planner;
+
   /// The lowest priority a task row shows; the web reads an unset value
   /// as medium.
   int get effectiveMinimumPriority => minimumPriority > 0 ? minimumPriority : 2;
@@ -277,6 +282,7 @@ final class UserSettings {
     TaskRelationKind? defaultTaskRelationType,
     int? workDays,
     bool? keepSubtasksOnRepeat,
+    PlannerSettings? planner,
   }) => UserSettings(
     name: name ?? this.name,
     emailRemindersEnabled: emailRemindersEnabled ?? this.emailRemindersEnabled,
@@ -312,6 +318,7 @@ final class UserSettings {
         defaultTaskRelationType ?? this.defaultTaskRelationType,
     workDays: workDays ?? this.workDays,
     keepSubtasksOnRepeat: keepSubtasksOnRepeat ?? this.keepSubtasksOnRepeat,
+    planner: planner ?? this.planner,
   );
 
   static T? _or<T>(Object? given, T? current) =>
@@ -348,7 +355,8 @@ final class UserSettings {
       other.defaultDueTime == defaultDueTime &&
       other.defaultTaskRelationType == defaultTaskRelationType &&
       other.workDays == workDays &&
-      other.keepSubtasksOnRepeat == keepSubtasksOnRepeat;
+      other.keepSubtasksOnRepeat == keepSubtasksOnRepeat &&
+      other.planner == planner;
 
   @override
   int get hashCode => Object.hashAll([
@@ -378,6 +386,7 @@ final class UserSettings {
     defaultTaskRelationType,
     workDays,
     keepSubtasksOnRepeat,
+    planner,
   ]);
 
   static bool _sameDurations(List<Duration> a, List<Duration> b) {

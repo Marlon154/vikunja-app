@@ -11686,5 +11686,68 @@
   "forkPositionSettings": "Open settings",
   "@forkPositionSettings": {
     "description": "Button to the app's page in the system settings."
+  },
+  "forkOverviewFocus": "Focus",
+  "@forkOverviewFocus": {
+    "description": "Overview: the choice that lists the tasks by what matters most now, beside forkOverviewByDate."
+  },
+  "forkOverviewByDate": "By date",
+  "@forkOverviewByDate": {
+    "description": "Overview: the choice that lists the tasks by their dates, beside forkOverviewFocus."
+  },
+  "forkOverviewOrder": "Order of the tasks",
+  "@forkOverviewOrder": {
+    "description": "Read by screen readers before forkOverviewFocus and forkOverviewByDate."
+  },
+  "forkFocusNow": "Needs you now",
+  "@forkFocusNow": {
+    "description": "Heading of the first section of Focus: tasks that are overdue, due or planned today, or have the priority DO NOW."
+  },
+  "forkFocusSoon": "Coming up",
+  "@forkFocusSoon": {
+    "description": "Heading of the second section of Focus: tasks due within a week, and urgent ones."
+  },
+  "forkFocusWaiting": "Waiting for another task",
+  "@forkFocusWaiting": {
+    "description": "Heading of the last section of Focus: tasks that cannot start before another one is done."
+  },
+  "forkWorkLeft": "{work} of work",
+  "@forkWorkLeft": {
+    "description": "Overview: how long the open tasks of today take together, such as \"2 h 30 min\".",
+    "placeholders": {
+      "work": {
+        "type": "String"
+      }
+    }
+  },
+  "forkWorkLeftFits": "{work} of work, {spare} to spare until {end}",
+  "@forkWorkLeftFits": {
+    "description": "Overview: as forkWorkLeft, with the time that stays free until the working day ends at {end}, such as \"6:00 PM\".",
+    "placeholders": {
+      "work": {
+        "type": "String"
+      },
+      "spare": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "forkWorkLeftOver": "{work} of work, {over} more than fits until {end}",
+  "@forkWorkLeftOver": {
+    "description": "Overview: as forkWorkLeft, when it takes longer than the working day still lasts.",
+    "placeholders": {
+      "work": {
+        "type": "String"
+      },
+      "over": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
   }
 }

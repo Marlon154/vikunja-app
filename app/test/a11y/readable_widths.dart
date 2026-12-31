@@ -36,7 +36,8 @@ enum ReadableClass {
 /// starts at the project tree's divider beside its column; the tree's own
 /// band is its column.
 const readableWidths = <String, ReadableClass>{
-  '/home/overview': ReadableClass.list840,
+  '/home/overview [by date]': ReadableClass.list840,
+  '/home/overview [focus]': ReadableClass.list840,
   '/home/upcoming': ReadableClass.list840,
   '/home/projects': ReadableClass.list840,
   '/home/account': ReadableClass.form640,

@@ -10,6 +10,8 @@ const routeExemptions = <String, String>{
 /// The routes that build different screens for different data, with the
 /// variants each must be swept in.
 const requiredVariants = <String, Set<String>>{
+  // Its two orders.
+  '/home/overview': {'focus', 'by date'},
   '/home/projects/:id': {
     'list',
     'kanban',

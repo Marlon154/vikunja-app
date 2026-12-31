@@ -2,7 +2,18 @@ import 'package:flutter/foundation.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_logic/vikunja_logic.dart';
 
-enum DueGroup { overdue, today, nextSevenDays, later, noDate }
+enum DueGroup {
+  overdue,
+  today,
+  nextSevenDays,
+  later,
+  noDate,
+
+  // The sections of Focus.
+  needsYou,
+  comingUp,
+  waiting,
+}
 
 @immutable
 final class DueSection {
@@ -53,6 +64,26 @@ List<DueSection> groupTasksByDate(
   return [
     for (final MapEntry(key: group, value: entries) in groups.entries)
       if (entries.isNotEmpty) DueSection(group, tasksOf(entries)),
+  ];
+}
+
+/// Splits the open tasks into the sections of Focus, each in the order of
+/// [groupByImportance]: what needs the user today, what the next days bring,
+/// the rest, and what waits for another task.
+List<DueSection> groupTasksForFocus(List<Task> tasks, DateTime now) {
+  final sections = <DueGroup, List<Task>>{};
+  for (final (:importance, :tasks) in groupByImportance(tasks, now)) {
+    final group = switch (importance) {
+      .doNow || .overdue || .today => DueGroup.needsYou,
+      .soon || .urgent || .thisWeek => DueGroup.comingUp,
+      .later => DueGroup.later,
+      null => DueGroup.waiting,
+    };
+    (sections[group] ??= []).addAll(tasks);
+  }
+  return [
+    for (final MapEntry(key: group, value: tasks) in sections.entries)
+      DueSection(group, tasks),
   ];
 }
 

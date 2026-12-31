@@ -25,6 +25,10 @@ abstract interface class ListPreferences {
   Stream<UpcomingPreferences> watchUpcoming();
   Future<void> saveUpcoming(UpcomingPreferences preferences);
 
+  /// How the Overview orders its tasks.
+  Stream<OverviewOrder> watchOverviewOrder();
+  Future<void> saveOverviewOrder(OverviewOrder order);
+
   /// The Projects tab: whether archived projects and saved filters show and
   /// which projects are collapsed.
   Stream<ProjectTreePreferences> watchProjectTree();
@@ -36,6 +40,12 @@ abstract interface class ListPreferences {
 
   /// An empty [columns] stands for the defaults: one column at least stays.
   Future<void> saveTableColumns(Set<TableColumn> columns);
+}
+
+enum OverviewOrder {
+  /// By what matters most now.
+  focus,
+  date,
 }
 
 @immutable

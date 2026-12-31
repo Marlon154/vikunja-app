@@ -572,6 +572,37 @@ void main() {
     });
   });
 
+  group('the Overview', () {
+    test('shows Focus until the order by date is picked', () async {
+      final seen = <OverviewOrder>[];
+      final subscription = preferences.watchOverviewOrder().listen(seen.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+
+      await preferences.saveOverviewOrder(OverviewOrder.date);
+      await pumpEventQueue();
+      await preferences.saveOverviewOrder(OverviewOrder.focus);
+      await pumpEventQueue();
+
+      expect(seen, [
+        OverviewOrder.focus,
+        OverviewOrder.date,
+        OverviewOrder.focus,
+      ]);
+    });
+
+    test('an unreadable value shows Focus', () async {
+      for (final stored in ['{"order":"size"}', '[true]', 'not json']) {
+        await db.listPreferencesDao.write('overview', stored);
+        expect(
+          await preferences.watchOverviewOrder().first,
+          OverviewOrder.focus,
+          reason: stored,
+        );
+      }
+    });
+  });
+
   group('the new-task sheet', () {
     test('closes after adding until kept open, which is streamed', () async {
       final seen = <bool>[];

@@ -617,7 +617,7 @@ void main() {
     useAccessibilityExtremes(tester);
     await pumpOverview(tester);
 
-    expect(find.byType(TaskRow), findsNWidgets(3));
+    expect(find.byType(TaskRow), findsNWidgets(2));
     // The Overdue heading's Reschedule takes a line of its own here.
     expect(
       tester.getTopLeft(find.text(en.overdueReschedule)).dy,
@@ -625,6 +625,9 @@ void main() {
         tester.getBottomLeft(find.text(en.sectionOverdue)).dy,
       ),
     );
+    // The choice between Focus and the order by date leaves the last row
+    // below the screen.
+    await tester.scrollUntilVisible(find.text('Write report'), 100);
     await tester.ensureVisible(markDone('Write report'));
     await tester.pumpAndSettle();
     await tester.tap(markDone('Write report'));

@@ -35,7 +35,20 @@ String encodeUserSettings(UserSettings settings) => jsonEncode({
   'default_task_relation_type': settings.defaultTaskRelationType.wireName,
   'work_days': ?settings.workDays,
   'keep_subtasks_on_repeat': ?settings.keepSubtasksOnRepeat,
+  'planner': ?_plannerJson(settings.planner),
 });
+
+/// Null for the defaults, which reading falls back to.
+Map<String, Object>? _plannerJson(PlannerSettings planner) =>
+    planner == const PlannerSettings()
+    ? null
+    : {
+        'day_start': planner.dayStart.wireName,
+        'day_end': planner.dayEnd.wireName,
+        'slot_minutes': planner.slot.inMinutes,
+        'default_duration_minutes': planner.defaultDuration.inMinutes,
+        'show_done': planner.showDone,
+      };
 
 Map<String, String>? _prefixesJson(QuickAddCustomPrefixes? prefixes) =>
     switch (prefixes) {

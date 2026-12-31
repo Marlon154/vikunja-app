@@ -36,6 +36,13 @@ void main() {
       defaultTaskRelationType: TaskRelationKind.blocking,
       workDays: 62,
       keepSubtasksOnRepeat: false,
+      planner: PlannerSettings(
+        dayStart: ClockTime(7, 30),
+        dayEnd: ClockTime(16, 0),
+        slot: Duration(minutes: 15),
+        defaultDuration: Duration(minutes: 45),
+        showDone: true,
+      ),
     );
 
     expect(decodeUserSettings(encodeUserSettings(settings)), settings);

@@ -18,6 +18,7 @@ final class LocalListPreferences implements ListPreferences {
   static String lastViewKey(int projectId) => 'last_view:$projectId';
   static const newTaskKey = 'new_task';
   static const upcomingKey = 'upcoming';
+  static const overviewKey = 'overview';
   static const projectTreeKey = 'projects';
   static const tableColumnsKey = 'table_columns';
 
@@ -99,6 +100,20 @@ final class LocalListPreferences implements ListPreferences {
   Future<void> saveUpcoming(UpcomingPreferences preferences) => _db
       .listPreferencesDao
       .write(upcomingKey, encodeUpcomingPreferences(preferences));
+
+  @override
+  Stream<OverviewOrder> watchOverviewOrder() => _db.listPreferencesDao
+      .watchValue(overviewKey)
+      .map(
+        (stored) => _decode(stored)['order'] == OverviewOrder.date.name
+            ? OverviewOrder.date
+            : OverviewOrder.focus,
+      )
+      .distinct();
+
+  @override
+  Future<void> saveOverviewOrder(OverviewOrder order) => _db.listPreferencesDao
+      .write(overviewKey, jsonEncode({'order': order.name}));
 
   @override
   Stream<ProjectTreePreferences> watchProjectTree() => _db.listPreferencesDao

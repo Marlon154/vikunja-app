@@ -18,6 +18,42 @@ void main() {
     }
   });
 
+  test("reads the fork's planner settings, each with its default", () {
+    PlannerSettings of(Object? planner) => parseUserSettings({
+      'frontend_settings': {'planner': planner},
+    }).planner;
+
+    expect(
+      of(const {
+        'day_start': '07:30',
+        'day_end': '16:00',
+        'slot_minutes': 15,
+        'default_duration_minutes': 45,
+        'show_done': true,
+        'week_shape': 'work_week',
+      }),
+      const PlannerSettings(
+        dayStart: ClockTime(7, 30),
+        dayEnd: ClockTime(16, 0),
+        slot: Duration(minutes: 15),
+        defaultDuration: Duration(minutes: 45),
+        showDone: true,
+      ),
+    );
+    expect(parseUserSettings(const {}).planner, const PlannerSettings());
+    for (final wrong in [
+      null,
+      'day',
+      {'slot_minutes': 0, 'default_duration_minutes': 2000, 'show_done': 1},
+      {'day_start': 'soon', 'day_end': '25:00'},
+      // The end is no later than the start.
+      {'day_start': '18:00', 'day_end': '09:00'},
+      {'day_start': '19:00'},
+    ]) {
+      expect(of(wrong), const PlannerSettings(), reason: '$wrong');
+    }
+  });
+
   test("reads the fork's quick add settings, null without them", () {
     UserSettings of(Map<String, Object?> frontend) =>
         parseUserSettings({'frontend_settings': frontend});

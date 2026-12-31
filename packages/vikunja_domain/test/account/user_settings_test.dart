@@ -258,6 +258,9 @@ void main() {
         TaskRelationKind.precedes,
       );
       expect(full.copyWith(workDays: 30).workDays, 30);
+      const planner = PlannerSettings(slot: Duration(minutes: 15));
+      expect(full.copyWith(planner: planner).planner, planner);
+      expect(full.copyWith(planner: planner).copyWith().planner, planner);
       expect(
         full.copyWith(keepSubtasksOnRepeat: true).keepSubtasksOnRepeat,
         isTrue,
@@ -298,6 +301,8 @@ void main() {
         UserSettings(defaultTaskRelationType: TaskRelationKind.subtask),
         UserSettings(workDays: 62),
         UserSettings(keepSubtasksOnRepeat: false),
+        UserSettings(planner: PlannerSettings(dayEnd: ClockTime(17, 0))),
+        UserSettings(planner: PlannerSettings(showDone: true)),
       ]) {
         expect(changed, isNot(plain));
         expect(changed.hashCode, isNot(plain.hashCode));

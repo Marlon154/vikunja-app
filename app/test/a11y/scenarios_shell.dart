@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
 import 'package:vikunja_mobile/core/auth/auth_providers.dart';
+import 'package:vikunja_mobile/core/repositories/list_preferences.dart';
 import 'package:vikunja_mobile/core/sync/sync_status.dart';
 import 'package:vikunja_mobile/features/common/presentation/data_failure_card.dart';
 import 'package:vikunja_mobile/features/common/presentation/loading_placeholder.dart';
@@ -34,6 +36,21 @@ const _tabs = <(String, Type)>[
   (AppRoutes.projects, ProjectsScreen),
   (AppRoutes.account, AccountTab),
 ];
+
+SweepScenario _overview(
+  String variant,
+  OverviewOrder order,
+  String Function(AppLocalizations l10n) section,
+) => SweepScenario.route(
+  AppRoutes.overview,
+  variant: variant,
+  setUp: (tester, _) => pumpSweepApp(
+    tester,
+    data: sweepData()..listPreferences.overviewOrder = order,
+  ),
+  navigate: (tester, _) async => goTo(tester, AppRoutes.overview),
+  expectScreen: (l10n) => find.text(section(l10n)),
+);
 
 SweepScenario _projectView(
   String variant, {
@@ -66,12 +83,15 @@ SweepScenario _smartList(String variant, int pseudoProjectId) =>
 /// The four tabs and a project's list in every view.
 final List<SweepScenario> shellRouteScenarios = [
   for (final (route, screen) in _tabs)
-    SweepScenario.route(
-      route,
-      setUp: (tester, _) => pumpSweepApp(tester),
-      navigate: (tester, _) async => goTo(tester, route),
-      expectScreen: (_) => find.byType(screen),
-    ),
+    if (route != AppRoutes.overview)
+      SweepScenario.route(
+        route,
+        setUp: (tester, _) => pumpSweepApp(tester),
+        navigate: (tester, _) async => goTo(tester, route),
+        expectScreen: (_) => find.byType(screen),
+      ),
+  _overview('focus', OverviewOrder.focus, (l10n) => l10n.forkFocusNow),
+  _overview('by date', OverviewOrder.date, (l10n) => l10n.sectionToday),
   _projectView(
     'list',
     viewId: listViewId,

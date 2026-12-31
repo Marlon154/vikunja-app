@@ -72,6 +72,7 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | A new start date moves the end date along, and an end before the start is refused | `task_draft.dart`, `date_field.dart`, `shift_wall_clock.dart` | One deadline, one plan: the same rule as in the fork's web app. From `fix/start-moves-end` and `fix/end-before-start`, both based on `main`, so that upstream could take them |
 | A planned task is listed on the day of its plan, and moving it moves the plan along | `task_day.dart`, `move_task.dart`, `due_date_groups.dart`, `upcoming_selection.dart`, `move_dates.dart`, `plan_text.dart`, `widget_snapshot_builder.dart` | [Planned tasks](#planned-tasks) |
 | The Overview puts tasks that wait for another one last and names it. After a done, the notice offers the task that waited for it | `task_waiting.dart`, `next_task.dart`, `task_summary.dart`, `task_write_feedback.dart` | [Waiting tasks](#waiting-tasks) |
+| The Overview opens on Focus, which lists the tasks by what matters most now, and compares the work left today with the working hours | `importance.dart`, `day_load.dart`, `due_date_groups.dart`, `overview_screen.dart`, `choice_bar.dart`, `planner_settings.dart` | [Focus](#focus) |
 | Quick add reads German besides English, repeats by the calendar, durations, and the user's own prefixes | `vikunja_logic/lib/src/quick_add/fork/`, `quick_add_grammar.dart`, `quick_add_syntax_provider.dart`, `quick_add_help_sheet.dart` | [Quick add](#quick-add) |
 | Rows and cards count a task's subtasks, and a card can hide those in its column | `task_meta.dart`, `board_subtasks.dart`, `board_card.dart`, `project_board.dart` | As in the fork's web app. The board and the project's first list view share what is collapsed |
 | A task shows its places and opens them in the map app. Places have pages of their own, and "Near me" lists the open tasks for where the user is | `features/places/`, `place_repository.dart`, `coordinates.dart`, `nearby.dart` | [Places](#places) |
@@ -118,6 +119,26 @@ Moving a task to another day (`moveTask`) moves both dates by the same number of
 A task waits for the open tasks it is blocked by or follows. Only the Overview sorts by this: lists and boards have an order of their own.
 
 A task's relations come without relations of their own. So before the notice after a done says "Next: …", the app loads the task that waited and checks that it waits for nothing else.
+
+### Focus
+
+The Overview has two orders, "Focus" and "By date". The app remembers the last choice per account on the device. "By date" is upstream's list. Focus works with any server.
+
+| Rank | Task | Section |
+|---|---|---|
+| 1 | Priority "Do now" | Needs you now |
+| 2 | The deadline has passed | Needs you now |
+| 3 | Due today, planned today, or planned for a day that has passed | Needs you now |
+| 4 | Due tomorrow or the day after | Coming up |
+| 5 | Priority "Urgent" | Coming up |
+| 6 | Due within a week | Coming up |
+| 7 | The rest | Later |
+
+Within a rank the higher priority comes first, and no priority counts as medium. Then the earlier deadline, or the planned start of a task without one, then the newer task. Tasks that wait for another one have a section of their own at the end. The row itself says why a task is where it is: its priority, its deadline and its plan.
+
+The order is the one of the web's Focus, with two differences that follow from [Planned tasks](#planned-tasks): a missed plan doesn't make a task overdue, and a plan for the whole day counts as planned today. `focus_order.json` holds lists with the order the web gives them.
+
+The line below the greeting adds up the durations of the tasks left for today. It compares them with the working hours still to come, which come from the web's planner settings (`frontend_settings.planner`) and the account's work days. The app reads the planner settings and offers no way to change them.
 
 ### Quick add
 

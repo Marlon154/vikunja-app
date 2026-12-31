@@ -15,18 +15,20 @@ import 'package:vikunja_mobile/features/inbox/presentation/inbox_button.dart';
 
 /// The top of the Overview in place of an app bar: the search bar with the
 /// account button, then the date, a greeting, how many tasks are left for
-/// today ([tasksLeft], left out while unknown) and the inbox's bell, which
-/// a link-share guest has not.
+/// today ([tasksLeft], left out while unknown), how much work that is
+/// ([workLeft]) and the inbox's bell, which a link-share guest has not.
 class OverviewHeader extends StatelessWidget {
   const new({
     required this.now,
     required this.tasksLeft,
     required this.onRefresh,
+    this.workLeft,
     super.key,
   });
 
   final DateTime now;
   final int? tasksLeft;
+  final String? workLeft;
 
   /// For screen readers, which cannot pull the list; null while a refresh
   /// runs.
@@ -42,7 +44,12 @@ class OverviewHeader extends StatelessWidget {
         trailing: const AccountSwitcherButton(),
       ),
       const SizedBox(height: 20),
-      _Greeting(now: now, tasksLeft: tasksLeft, onRefresh: onRefresh),
+      _Greeting(
+        now: now,
+        tasksLeft: tasksLeft,
+        workLeft: workLeft,
+        onRefresh: onRefresh,
+      ),
     ],
   );
 }
@@ -51,11 +58,13 @@ class _Greeting extends ConsumerWidget {
   const new({
     required this.now,
     required this.tasksLeft,
+    required this.workLeft,
     required this.onRefresh,
   });
 
   final DateTime now;
   final int? tasksLeft;
+  final String? workLeft;
   final VoidCallback? onRefresh;
 
   @override
@@ -122,6 +131,8 @@ class _Greeting extends ConsumerWidget {
                         l10n.overviewTasksLeftToday(tasksLeft),
                         style: muted,
                       ),
+                    if (workLeft case final workLeft?)
+                      Text(workLeft, style: muted),
                   ],
                 ),
               ),
