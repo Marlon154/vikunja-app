@@ -337,14 +337,15 @@ final class AuthFakes {
 
   /// The folder of the accounts' images on disk. By default one that never
   /// exists: a sign-out has nothing to delete, and no screen test waits on
-  /// real file system calls.
+  /// real file system calls. Below a file, so not even root, as in a
+  /// container, can create it.
   Future<Directory> Function() imageCacheRoot = () async =>
-      Directory('/no-cache/images');
+      Directory('/dev/null/images');
 
   /// share_plus's folder of shared copies; like [imageCacheRoot], by default
   /// one that never exists.
   Future<Directory> Function() shareCopiesFolder = () async =>
-      Directory('/no-cache/share_plus');
+      Directory('/dev/null/share_plus');
 
   late final tokenStore = TokenStore(secureStore);
   late final registry = AccountRegistry(preferences);
