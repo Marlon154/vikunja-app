@@ -24,6 +24,8 @@ Map<String, Object?> newTaskToJson(NewTask task) => {
   'hex_color': task.hexColor,
   'repeat_after': task.repeatAfter.inSeconds,
   'repeat_mode': task.repeatMode.value,
+  'calendar_repeat': ?task.calendarRepeat?.toWire(),
+  if (task.duration > Duration.zero) 'duration': task.duration.inSeconds,
   'is_favorite': task.isFavorite,
   if (task.reminders.isNotEmpty) 'reminders': remindersToJson(task.reminders),
 };
@@ -40,6 +42,8 @@ NewTask newTaskFromJson(Map<String, Object?> json) => NewTask(
   hexColor: json['hex_color'] as String? ?? '',
   repeatAfter: Duration(seconds: json['repeat_after'] as int? ?? 0),
   repeatMode: RepeatMode.fromValue(json['repeat_mode'] as int? ?? 0),
+  calendarRepeat: calendarRepeatFromJson(json['calendar_repeat']),
+  duration: Duration(seconds: json['duration'] as int? ?? 0),
   isFavorite: json['is_favorite'] as bool? ?? false,
   reminders: switch (json['reminders']) {
     final List<Object?> list => remindersFromJson(list),

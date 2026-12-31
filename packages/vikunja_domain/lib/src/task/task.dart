@@ -65,6 +65,7 @@ final class Task {
     this.repeatAfter = Duration.zero,
     this.repeatMode = RepeatMode.afterAmount,
     this.calendarRepeat,
+    this.duration = Duration.zero,
     this.relatedTasks = const {},
     this.bucketId = 0,
     this.createdBy,
@@ -121,6 +122,12 @@ final class Task {
 
   /// The exact rule, where the server sends one.
   final CalendarRepeat? calendarRepeat;
+
+  /// How long the task is planned to take, zero when nobody said. Only a
+  /// server with task durations has one; it keeps it apart from [startDate]
+  /// and [endDate], and the client that changes one of them changes the
+  /// others with it.
+  final Duration duration;
 
   /// Only the related tasks the user can access; nested tasks carry no
   /// relations of their own.
@@ -184,6 +191,7 @@ final class Task {
     Duration? repeatAfter,
     RepeatMode? repeatMode,
     CalendarRepeat? calendarRepeat,
+    Duration? duration,
     Map<TaskRelationKind, List<Task>>? relatedTasks,
     int? bucketId,
     Object? createdBy = _unset,
@@ -218,6 +226,7 @@ final class Task {
         (repeatAfter == null && repeatMode == null
             ? this.calendarRepeat
             : null),
+    duration: duration ?? this.duration,
     relatedTasks: relatedTasks ?? this.relatedTasks,
     bucketId: bucketId ?? this.bucketId,
     createdBy: _or(createdBy, this.createdBy),
@@ -280,6 +289,7 @@ bool deepTaskEquals(Task a, Task b) =>
     a.repeatAfter == b.repeatAfter &&
     a.repeatMode == b.repeatMode &&
     a.calendarRepeat == b.calendarRepeat &&
+    a.duration == b.duration &&
     a.bucketId == b.bucketId &&
     a.createdBy == b.createdBy &&
     a.created == b.created &&

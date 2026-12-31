@@ -546,6 +546,76 @@ void main() {
       });
     }
 
+    testWidgets('the time for dates without one: a fixed time, and back to '
+        'the next slot', (tester) async {
+      await pumpPage(
+        tester,
+        state: fakeAccountSettingsState(
+          settings: const UserSettings(defaultDueTime: ClockTime(17, 45)),
+        ),
+      );
+
+      await tapRow(tester, en.forkSettingsDueTime);
+      await choose(tester, en.forkSettingsDueTimeFixed);
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(repository().changes, isEmpty);
+
+      await tapRow(tester, en.forkSettingsDueTime);
+      await choose(tester, en.forkSettingsDueTimeNext);
+      expect(repository().changes, [
+        const UserSettingsChanges(defaultDueTime: SettingChange.clear()),
+      ]);
+    });
+
+    testWidgets('work days, at least one', (tester) async {
+      await pumpPage(
+        tester,
+        state: fakeAccountSettingsState(
+          settings: const UserSettings(workDays: 2),
+        ),
+      );
+
+      await tapRow(tester, en.forkSettingsWorkDays);
+      TextButton ok() => tester.widget(find.widgetWithText(TextButton, 'OK'));
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Monday'));
+      await tester.pump();
+      expect(ok().onPressed, isNull);
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Tuesday'));
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Sunday'));
+      await tester.pump();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(repository().changes, [const UserSettingsChanges(workDays: 5)]);
+    });
+
+    testWidgets('keeping subtasks done', (tester) async {
+      await pumpPage(
+        tester,
+        state: fakeAccountSettingsState(
+          settings: const UserSettings(keepSubtasksOnRepeat: false),
+        ),
+      );
+
+      await tapRow(tester, en.forkSettingsKeepSubtasks);
+
+      expect(repository().changes, [
+        const UserSettingsChanges(keepSubtasksOnRepeat: true),
+      ]);
+    });
+
+    testWidgets("a server without the fork's settings shows neither", (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await scrollTo(tester, find.text(en.forkSettingsDueTime));
+
+      expect(find.text(en.forkSettingsWorkDays), findsNothing);
+      expect(find.text(en.forkSettingsKeepSubtasks), findsNothing);
+    });
+
     testWidgets('the same choice again sends nothing', (tester) async {
       await pumpPage(tester);
 

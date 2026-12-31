@@ -10,6 +10,7 @@ import 'schema_v2.dart' as v2;
 import 'schema_v3.dart' as v3;
 import 'schema_v4.dart' as v4;
 import 'schema_v1000.dart' as v1000;
+import 'schema_v1001.dart' as v1001;
 
 class GeneratedHelper implements SchemaInstantiationHelper {
   @override
@@ -25,10 +26,12 @@ class GeneratedHelper implements SchemaInstantiationHelper {
         return v4.DatabaseAtV4(db);
       case 1000:
         return v1000.DatabaseAtV1000(db);
+      case 1001:
+        return v1001.DatabaseAtV1001(db);
       default:
         throw MissingSchemaException(version, versions);
     }
   }
 
-  static const versions = const [1, 2, 3, 4, 1000];
+  static const versions = const [1, 2, 3, 4, 1000, 1001];
 }

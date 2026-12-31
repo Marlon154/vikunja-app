@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:vikunja_domain/src/kanban/bucket_placement.dart';
+import 'package:vikunja_domain/src/task/calendar_repeat.dart';
 import 'package:vikunja_domain/src/task/checklist_toggle.dart';
 import 'package:vikunja_domain/src/task/id_set_change.dart';
 import 'package:vikunja_domain/src/task/relation_change.dart';
@@ -91,6 +92,8 @@ final class TaskChanges {
     this.endDate,
     this.repeatAfter,
     this.repeatMode,
+    this.calendarRepeat,
+    this.duration,
     this.projectId,
     this.projectBase,
     this.labels,
@@ -129,6 +132,16 @@ final class TaskChanges {
   /// `Duration.zero` with [RepeatMode.afterAmount] removes the repeat.
   final Duration? repeatAfter;
   final RepeatMode? repeatMode;
+
+  /// The exact rule that [repeatAfter] and [repeatMode] approximate. The
+  /// three are set together: a server with calendar repeats gets only the
+  /// rule, any other only its approximation. Null with one of those two set
+  /// is a repeat they say in full.
+  final CalendarRepeat? calendarRepeat;
+
+  /// `Duration.zero` removes it. Left out for a server without task
+  /// durations.
+  final Duration? duration;
 
   /// Moves the task; the server reassigns `index` and `identifier`.
   final int? projectId;
@@ -188,6 +201,7 @@ final class TaskChanges {
       endDate == null &&
       repeatAfter == null &&
       repeatMode == null &&
+      duration == null &&
       projectId == null &&
       (labels?.isEmpty ?? true) &&
       (assignees?.isEmpty ?? true) &&
@@ -234,6 +248,10 @@ final class TaskChanges {
     endDate: later.endDate ?? endDate,
     repeatAfter: later.repeatAfter ?? repeatAfter,
     repeatMode: later.repeatMode ?? repeatMode,
+    calendarRepeat: later.repeatAfter == null && later.repeatMode == null
+        ? calendarRepeat
+        : later.calendarRepeat,
+    duration: later.duration ?? duration,
     projectId: later.projectId ?? projectId,
     projectBase: projectId != null ? projectBase : later.projectBase,
     labels: _mergeSets(labels, later.labels),
@@ -312,6 +330,8 @@ final class TaskChanges {
       other.endDate == endDate &&
       other.repeatAfter == repeatAfter &&
       other.repeatMode == repeatMode &&
+      other.calendarRepeat == calendarRepeat &&
+      other.duration == duration &&
       other.projectId == projectId &&
       other.projectBase == projectBase &&
       other.labels == labels &&
@@ -365,8 +385,8 @@ final class TaskChanges {
     dueDate,
     startDate,
     endDate,
-    repeatAfter,
-    repeatMode,
+    Object.hash(repeatAfter, repeatMode, calendarRepeat),
+    duration,
     Object.hash(projectId, projectBase),
     labels,
     assignees,
@@ -402,6 +422,8 @@ final class TaskChanges {
       if (endDate != null) 'endDate',
       if (repeatAfter != null) 'repeatAfter: $repeatAfter',
       if (repeatMode != null) 'repeatMode: ${repeatMode!.name}',
+      if (calendarRepeat != null) 'calendarRepeat: $calendarRepeat',
+      if (duration != null) 'duration: $duration',
       if (projectId != null) 'projectId: $projectId',
       if (projectBase != null) 'projectBase: $projectBase',
       if (labels != null) 'labels: $labels',

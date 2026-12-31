@@ -578,6 +578,8 @@ class _Settings extends ConsumerWidget {
         editing: editing,
         projects: projects,
         savedFilters: savedFilters,
+        formatter: formatter,
+        display: display,
       ),
       timeAndLanguageSection(
         context: context,

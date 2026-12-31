@@ -57,6 +57,19 @@ String formatPeriod(AppLocalizations l10n, Duration period) =>
       (_PeriodUnit.seconds, final count) => l10n.periodSeconds(count),
     };
 
+/// "1 h 30 min", in whole minutes: how long a task takes.
+String formatDuration(AppLocalizations l10n, Duration duration) {
+  final minutes = (duration.inSeconds / Duration.secondsPerMinute).ceil();
+  return switch ((minutes ~/ 60, minutes % 60)) {
+    (0, final minutes) => l10n.forkDurationMinutes(minutes),
+    (final hours, 0) => l10n.forkDurationHours(hours),
+    (final hours, final minutes) => l10n.forkDurationHoursMinutes(
+      hours,
+      minutes,
+    ),
+  };
+}
+
 /// "Every day", "Every 2 weeks": one phrase per unit, so that German can
 /// decline it. A single unit has its own phrase, since some languages use a
 /// plural's one form for 21 or 31 too.

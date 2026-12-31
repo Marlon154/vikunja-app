@@ -20,6 +20,7 @@ import 'package:vikunja_mobile/features/account_settings/presentation/avatar_lab
 import 'package:vikunja_mobile/features/account_settings/presentation/default_project_picker.dart';
 import 'package:vikunja_mobile/features/account_settings/presentation/searchable_option_sheet.dart';
 import 'package:vikunja_mobile/features/account_settings/presentation/web_password_note.dart';
+import 'package:vikunja_mobile/features/account_settings/presentation/work_days_dialog.dart';
 import 'package:vikunja_mobile/features/common/presentation/form_parts.dart';
 import 'package:vikunja_mobile/features/common/presentation/option_sheet.dart';
 import 'package:vikunja_mobile/features/common/presentation/settings_section.dart';
@@ -242,8 +243,11 @@ Widget defaultsSection({
   required SettingsEditing editing,
   required List<Project> projects,
   required List<SavedFilterRef> savedFilters,
+  required MomentFormatter formatter,
+  required DisplaySettings display,
 }) {
-  final SettingsEditing(:settings, :errors, :onSave, :onChoose) = editing;
+  final SettingsEditing(:settings, :errors, :canChange, :onSave, :onChoose) =
+      editing;
   String weekdayName(int day) =>
       intl.DateFormat.EEEE(l10n.localeName).format(DateTime(2023, 1, 1 + day));
 
@@ -406,8 +410,100 @@ Widget defaultsSection({
           ),
         ),
       ),
+      SettingChoiceTile(
+        leading: const Icon(Icons.more_time_outlined),
+        title: l10n.forkSettingsDueTime,
+        value: switch (settings.defaultDueTime) {
+          null => l10n.forkSettingsDueTimeNext,
+          final time => formatter.timeOfDay(
+            DateTime(2000, 1, 1, time.hour, time.minute),
+          ),
+        },
+        help: l10n.forkSettingsDueTimeHelp,
+        error: errors[AccountSettingsField.defaultDueTime],
+        onTap: editing.whenChangeable(() async {
+          final change = await _pickDefaultDueTime(
+            context,
+            current: settings.defaultDueTime,
+            display: display,
+          );
+          if (change == null || change.value == settings.defaultDueTime) return;
+          onSave(
+            AccountSettingsField.defaultDueTime,
+            UserSettingsChanges(defaultDueTime: change),
+          );
+        }),
+      ),
+      if (settings.workDays case final workDays?)
+        SettingChoiceTile(
+          leading: const Icon(Icons.work_outline),
+          title: l10n.forkSettingsWorkDays,
+          value: workDaysLabel(l10n, workDays),
+          help: l10n.forkSettingsWorkDaysHelp,
+          error: errors[AccountSettingsField.workDays],
+          onTap: editing.whenChangeable(() async {
+            final picked = await pickWorkDays(context, workDays);
+            if (picked == null || picked == workDays) return;
+            onSave(
+              AccountSettingsField.workDays,
+              UserSettingsChanges(workDays: picked),
+            );
+          }),
+        ),
+      if (settings.keepSubtasksOnRepeat case final keep?)
+        SettingSwitch(
+          icon: Icons.repeat_outlined,
+          title: l10n.forkSettingsKeepSubtasks,
+          subtitle: l10n.forkSettingsKeepSubtasksHelp,
+          value: keep,
+          error: errors[AccountSettingsField.keepSubtasks],
+          onChanged: canChange
+              ? (value) => onSave(
+                  AccountSettingsField.keepSubtasks,
+                  UserSettingsChanges(keepSubtasksOnRepeat: value),
+                )
+              : null,
+        ),
     ],
   );
+}
+
+/// The time a date gets on its own: the next time slot, or one the user
+/// picks. Null when dismissed.
+Future<SettingChange<ClockTime>?> _pickDefaultDueTime(
+  BuildContext context, {
+  required ClockTime? current,
+  required DisplaySettings display,
+}) async {
+  final l10n = context.l10n;
+  final fixed = await showOptionSheet<bool>(
+    context,
+    title: l10n.forkSettingsDueTime,
+    options: [
+      SheetOption(
+        value: false,
+        label: l10n.forkSettingsDueTimeNext,
+        selected: current == null,
+      ),
+      SheetOption(
+        value: true,
+        label: l10n.forkSettingsDueTimeFixed,
+        selected: current != null,
+      ),
+    ],
+  );
+  if (fixed == null) return null;
+  if (!fixed) return const SettingChange.clear();
+  if (!context.mounted) return null;
+  final picked = await pickTimeOfDay(
+    context,
+    initial: TimeOfDay(hour: current?.hour ?? 12, minute: current?.minute ?? 0),
+    display: display,
+    title: l10n.forkSettingsDueTime,
+  );
+  return picked == null
+      ? null
+      : SettingChange.set(ClockTime(picked.hour, picked.minute));
 }
 
 Widget timeAndLanguageSection({

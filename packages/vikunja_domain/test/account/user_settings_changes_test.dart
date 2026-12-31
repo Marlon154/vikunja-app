@@ -13,6 +13,9 @@ const _stored = UserSettings(
   timeFormat: TimeFormat.twelveHour,
   colorSchema: ColorSchema.dark,
   defaultViewKind: ProjectViewKind.kanban,
+  defaultDueTime: ClockTime(17, 45),
+  workDays: 62,
+  keepSubtasksOnRepeat: false,
 );
 
 void main() {
@@ -50,6 +53,9 @@ void main() {
         dateDisplay: SettingChange.set(DateDisplay.relative),
         timeFormat: SettingChange.set(TimeFormat.twentyFourHour),
         defaultViewKind: SettingChange.set(ProjectViewKind.list),
+        defaultDueTime: SettingChange.set(ClockTime(8, 0)),
+        workDays: 30,
+        keepSubtasksOnRepeat: true,
       );
 
       expect(
@@ -74,6 +80,9 @@ void main() {
           timeFormat: TimeFormat.twentyFourHour,
           colorSchema: ColorSchema.dark,
           defaultViewKind: ProjectViewKind.list,
+          defaultDueTime: ClockTime(8, 0),
+          workDays: 30,
+          keepSubtasksOnRepeat: true,
         ),
       );
     });
@@ -85,6 +94,7 @@ void main() {
         dateDisplay: SettingChange.clear(),
         timeFormat: SettingChange.clear(),
         defaultViewKind: SettingChange.clear(),
+        defaultDueTime: SettingChange.clear(),
       );
 
       final applied = changes.applyTo(_stored);
@@ -94,6 +104,9 @@ void main() {
       expect(applied.dateDisplay, isNull);
       expect(applied.timeFormat, isNull);
       expect(applied.defaultViewKind, isNull);
+      expect(applied.defaultDueTime, isNull);
+      expect(applied.workDays, 62);
+      expect(applied.keepSubtasksOnRepeat, isFalse);
       expect(applied.name, 'Dora');
       expect(applied.weekStart, 1);
       expect(applied.quickAddDefaultReminders, [const Duration(minutes: -15)]);
@@ -161,6 +174,9 @@ void main() {
       weekStart: 1,
       overdueTasksRemindersTime: ClockTime(9, 0),
       dateDisplay: SettingChange.clear(),
+      defaultDueTime: SettingChange.set(ClockTime(8, 0)),
+      workDays: 62,
+      keepSubtasksOnRepeat: true,
     );
 
     final text = changes.toString();
@@ -171,7 +187,8 @@ void main() {
     expect(
       text,
       'UserSettingsChanges(name, overdueTasksRemindersTime: 09:00, '
-      'weekStart: 1, timezone, language, dateDisplay: clear)',
+      'weekStart: 1, timezone, language, dateDisplay: clear, '
+      'defaultDueTime: 08:00, workDays: 62, keepSubtasksOnRepeat: true)',
     );
   });
 }

@@ -98,6 +98,12 @@ const overlayInventory = <String, OverlayCoverage>{
     "a session's details as text rows over an End button; opened at 200 % "
     'in test/app/accessibility_smoke_test.dart',
   ),
+  'features/account_settings/presentation/work_days_dialog.dart '
+      'pickWorkDays showDialog': Exempt(
+    'an AlertDialog with a title, a labelled CheckboxListTile per day and '
+    'two text buttons; opened at 200 % in '
+    'test/app/accessibility_smoke_test.dart',
+  ),
   'features/accounts/presentation/account_switcher_sheet.dart '
       'showAccountSwitcher showReadableCupertinoSheet': Swept(
     'account switcher',
@@ -390,6 +396,12 @@ const overlayInventory = <String, OverlayCoverage>{
     'field for another; '
     'opened at 200 % in '
     'test/app/accessibility_smoke_test.dart',
+  ),
+  'features/tasks/presentation/edit/duration_field.dart '
+      'DurationField._pickOther showDialog': Exempt(
+    'an AlertDialog with a title, two labelled number fields and two text '
+    'buttons; opened at 200 % in '
+    'test/features/tasks/calendar_repeat_section_test.dart',
   ),
   'features/tasks/presentation/open/account_picker.dart '
       'pickAccount showReadableCupertinoSheet': Exempt(

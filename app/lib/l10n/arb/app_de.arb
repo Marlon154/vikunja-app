@@ -11053,5 +11053,143 @@
   "forkRepeatKeep": "Wiederholung behalten",
   "@forkRepeatKeep": {
     "description": "Edit page, button that takes back Remove repeat before saving."
+  },
+  "forkRepeatUnitSeconds": "Sekunden",
+  "@forkRepeatUnitSeconds": {
+    "description": "Repeat editor: a unit of time, shown only for a repeat set elsewhere."
+  },
+  "forkRepeatUnitMinutes": "Minuten",
+  "@forkRepeatUnitMinutes": {
+    "description": "Repeat editor: a unit of time, shown only for a repeat set elsewhere."
+  },
+  "forkRepeatUnitMonths": "Monate",
+  "@forkRepeatUnitMonths": {
+    "description": "Repeat editor: a unit of time."
+  },
+  "forkRepeatUnitYears": "Jahre",
+  "@forkRepeatUnitYears": {
+    "description": "Repeat editor: a unit of time."
+  },
+  "forkRepeatWorkdaysChip": "Arbeitstage",
+  "@forkRepeatWorkdaysChip": {
+    "description": "Repeat editor, beside the days of the week: repeats on the work days from the settings."
+  },
+  "forkRepeatWorkdaysHint": "An den Arbeitstagen aus den Einstellungen der Person, die die Aufgabe erstellt hat.",
+  "@forkRepeatWorkdaysHint": {
+    "description": "Repeat editor, under the days of the week when Workdays is chosen."
+  },
+  "forkRepeatNoDayHint": "Kein Tag gewählt: Sie wiederholt sich am Wochentag ihres Datums.",
+  "@forkRepeatNoDayHint": {
+    "description": "Repeat editor, under the days of the week when none is chosen. It is the task that repeats."
+  },
+  "forkRepeatSubtasks": "Unteraufgaben beim Wiederholen",
+  "@forkRepeatSubtasks": {
+    "description": "Repeat editor, heading over what happens to the subtasks when the task repeats."
+  },
+  "forkRepeatSubtasksDefault": "Wie in den Einstellungen",
+  "@forkRepeatSubtasksDefault": {
+    "description": "Repeat editor: the subtasks follow the setting."
+  },
+  "forkRepeatSubtasksReopen": "Wieder öffnen",
+  "@forkRepeatSubtasksReopen": {
+    "description": "Repeat editor: done subtasks open again when the task repeats."
+  },
+  "forkRepeatSubtasksKeep": "So lassen",
+  "@forkRepeatSubtasksKeep": {
+    "description": "Repeat editor: done subtasks stay done when the task repeats."
+  },
+  "forkDuration": "Dauer",
+  "@forkDuration": {
+    "description": "How long a task is planned to take. Heading on the edit page, name on the detail page, title of the dialog."
+  },
+  "forkDurationOther": "Andere…",
+  "@forkDurationOther": {
+    "description": "Edit page, chip that opens a dialog for another duration."
+  },
+  "forkDurationHoursLabel": "Stunden",
+  "@forkDurationHoursLabel": {
+    "description": "Duration dialog, name of the field for the hours."
+  },
+  "forkDurationMinutesLabel": "Minuten",
+  "@forkDurationMinutesLabel": {
+    "description": "Duration dialog, name of the field for the minutes."
+  },
+  "forkDurationHours": "{hours} Std.",
+  "@forkDurationHours": {
+    "description": "A duration in whole hours, short.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "forkDurationMinutes": "{minutes} Min.",
+  "@forkDurationMinutes": {
+    "description": "A duration under an hour, short.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "45"
+      }
+    }
+  },
+  "forkDurationHoursMinutes": "{hours} Std. {minutes} Min.",
+  "@forkDurationHoursMinutes": {
+    "description": "A duration of hours and minutes, short.",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "example": "1"
+      },
+      "minutes": {
+        "type": "int",
+        "example": "30"
+      }
+    }
+  },
+  "forkDurationChange": "Dauer ändern",
+  "@forkDurationChange": {
+    "description": "Read by screen readers as what a tap on the duration does."
+  },
+  "forkSettingsDueTime": "Uhrzeit für Termine ohne Uhrzeit",
+  "@forkSettingsDueTime": {
+    "description": "Row in Account settings, title of its sheet and of its time picker: the time a date gets when the user picks a day but no time."
+  },
+  "forkSettingsDueTimeNext": "Die nächste von 9, 12, 15, 18 oder 21 Uhr",
+  "@forkSettingsDueTimeNext": {
+    "description": "Value of the Time for dates without one row when no fixed time is set: the app takes the next of a few fixed times of the day, such as 12:00 or 15:00."
+  },
+  "forkSettingsDueTimeFixed": "Immer dieselbe Uhrzeit …",
+  "@forkSettingsDueTimeFixed": {
+    "description": "Option in the sheet of the Time for dates without one row; opens a time picker."
+  },
+  "forkSettingsDueTimeHelp": "Gilt, wenn du einen Tag ohne Uhrzeit wählst, hier und im Web.",
+  "@forkSettingsDueTimeHelp": {
+    "description": "Help line under the Time for dates without one row in Account settings."
+  },
+  "forkSettingsWorkDays": "Arbeitstage",
+  "@forkSettingsWorkDays": {
+    "description": "Row in Account settings and title of its dialog: the days of the week the user works."
+  },
+  "forkSettingsWorkDaysHelp": "Aufgaben, die du anlegst und die an Arbeitstagen wiederholt werden, fallen auf diese Tage.",
+  "@forkSettingsWorkDaysHelp": {
+    "description": "Help line under the Work days row in Account settings."
+  },
+  "forkSettingsKeepSubtasks": "Unteraufgaben erledigt lassen",
+  "@forkSettingsKeepSubtasks": {
+    "description": "Switch in Account settings: when a repeating task repeats, its subtasks stay done instead of opening again."
+  },
+  "forkSettingsKeepSubtasksHelp": "Wenn eine von dir angelegte Aufgabe wiederholt wird, bleiben ihre Unteraufgaben, wie sie sind, statt wieder geöffnet zu werden. Jede Aufgabe kann das für sich festlegen.",
+  "@forkSettingsKeepSubtasksHelp": {
+    "description": "Help line under the Keep subtasks done switch in Account settings."
+  },
+  "forkSyncProblemRepeatRule": "Dein Server akzeptiert diese Wiederholung nicht.",
+  "@forkSyncProblemRepeatRule": {
+    "description": "Reason in a sync problem: the server refused the repeat rule of a task. Follows a sentence such as: The changes to the task could not be saved."
+  },
+  "forkDurationNone": "Keine Dauer",
+  "@forkDurationNone": {
+    "description": "In a sync problem's list of held back changes: the duration of the task was removed."
   }
 }

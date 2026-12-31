@@ -77,10 +77,10 @@ void main() {
       [...tables, ..._storedDetailsTables, 'label_id_remaps']..sort(),
     );
     expect(schema.rawDatabase.userVersion, 2);
-    // The current tables read the fork's column, which version 1000 adds.
-    schema.rawDatabase.execute(
-      'ALTER TABLE tasks ADD COLUMN calendar_repeat TEXT',
-    );
+    // The current tables read the fork's columns, which later versions add.
+    schema.rawDatabase
+      ..execute('ALTER TABLE tasks ADD COLUMN calendar_repeat TEXT')
+      ..execute('ALTER TABLE tasks ADD COLUMN duration INTEGER');
     final queued = await db.labelOpsDao.queueCreate(
       const NewLabel(title: 'Garden'),
       now: DateTime.utc(2026, 11, 19, 8),
@@ -245,8 +245,8 @@ void main() {
     });
   }
 
-  for (final from in [1, 2, 3, 4]) {
-    test('a version $from database upgrades to version 1000 of the fork with '
+  for (final from in [1, 2, 3, 4, 1000]) {
+    test('a version $from database upgrades to version 1001 of the fork with '
         'every row kept and the next sync a full one', () async {
       final schema = await verifier.schemaAt(from);
       _fillVersion1(
@@ -262,11 +262,12 @@ void main() {
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
 
-      await verifier.migrateAndValidate(db, 1000);
+      await verifier.migrateAndValidate(db, 1001);
 
       expect(rowsOf(schema.rawDatabase, ['tasks', 'sync_state']), {
         'tasks': [
-          for (final row in before['tasks']!) {...row, 'calendar_repeat': null},
+          for (final row in before['tasks']!)
+            {...row, 'calendar_repeat': null, 'duration': null},
         ],
         'sync_state': [
           for (final row in before['sync_state']!)
@@ -276,19 +277,21 @@ void main() {
       final state = await db.syncStateDao.readAll();
       expect(state, isNot(contains(SyncStateKeys.lastFullSyncAt)));
       expect(state[SyncStateKeys.lastSyncedAt], '2026-12-28T08:00:00.000Z');
-      expect((await db.tasksDao.find(70))!.calendarRepeat, isNull);
+      final task = (await db.tasksDao.find(70))!;
+      expect(task.calendarRepeat, isNull);
+      expect(task.duration, Duration.zero);
     });
   }
 
   test('a database a later version left behind opens with its tables as '
       'they are', () async {
-    final schema = await verifier.schemaAt(1000);
+    final schema = await verifier.schemaAt(1001);
     schema.rawDatabase
       ..execute(
         'INSERT INTO sync_state (key, value) '
         "VALUES ('last_synced_at', '2026-11-09T12:00:00.000Z')",
       )
-      ..userVersion = 1001;
+      ..userVersion = 1002;
     final tables = schemaOf(schema.rawDatabase);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);

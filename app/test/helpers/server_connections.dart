@@ -15,6 +15,7 @@ ServerInfo _info({
   bool registration = true,
   bool userDeletion = true,
   Uri? frontendUrl,
+  Set<String> forkFeatures = const {},
 }) => ServerInfo(
   version: ServerVersion.tryParse(version),
   rawVersion: version,
@@ -42,6 +43,7 @@ ServerInfo _info({
   webhooksEnabled: true,
   publicTeamsEnabled: publicTeams,
   enabledProFeatures: proFeatures,
+  forkFeatures: forkFeatures,
 );
 
 ServerConnection _connect(
@@ -108,6 +110,20 @@ ServerConnection fullServer280({
 ServerConnection fullServer291({
   String root = 'https://tasks.example.org/vikunja',
 }) => _fullServer(root, version: 'v2.9.1', demoMode: false, userDeletion: true);
+
+/// The fork's own server with everything it lists in `/info`.
+ServerConnection forkServer({
+  String root = 'https://tasks.example.org/vikunja',
+  Set<String> features = const {
+    'calendar_repeats',
+    'task_duration',
+    'planner_views',
+    'places',
+  },
+}) => _connect(root, _info(version: 'v2.9.1-prod.4', forkFeatures: features), {
+  ApiVersion.v1,
+  ApiVersion.v2,
+});
 
 /// Its legal links by default: the imprint, a privacy policy that is not a
 /// web link, which the UI must not offer, and terms of service.

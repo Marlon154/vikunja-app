@@ -52,6 +52,19 @@ bool activeServerHasFollowOptOuts(Ref ref) => ref.watch(
   ),
 );
 
+/// Whether the active account's server has [capability], such as one of the
+/// fork's.
+@riverpod
+bool activeServerHas(Ref ref, Capability capability) => ref.watch(
+  accountsProvider.select(
+    (accounts) =>
+        accounts.value?.activeAccount?.connection.capabilities.has(
+          capability,
+        ) ??
+        false,
+  ),
+);
+
 /// Whether the active account's server has comments switched on.
 @riverpod
 bool activeServerOffersComments(Ref ref) => ref.watch(

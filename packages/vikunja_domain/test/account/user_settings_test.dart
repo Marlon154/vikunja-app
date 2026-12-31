@@ -172,6 +172,8 @@ void main() {
       defaultViewKind: ProjectViewKind.kanban,
       defaultDueTime: ClockTime(17, 45),
       defaultTaskRelationType: TaskRelationKind.blocking,
+      workDays: 62,
+      keepSubtasksOnRepeat: false,
     );
 
     test('without arguments keeps every field', () {
@@ -255,6 +257,11 @@ void main() {
             .defaultTaskRelationType,
         TaskRelationKind.precedes,
       );
+      expect(full.copyWith(workDays: 30).workDays, 30);
+      expect(
+        full.copyWith(keepSubtasksOnRepeat: true).keepSubtasksOnRepeat,
+        isTrue,
+      );
     });
 
     test('null unsets the nullable fields', () {
@@ -289,6 +296,8 @@ void main() {
         UserSettings(overdueTasksRemindersTime: ClockTime(10, 0)),
         UserSettings(defaultDueTime: ClockTime(9, 0)),
         UserSettings(defaultTaskRelationType: TaskRelationKind.subtask),
+        UserSettings(workDays: 62),
+        UserSettings(keepSubtasksOnRepeat: false),
       ]) {
         expect(changed, isNot(plain));
         expect(changed.hashCode, isNot(plain.hashCode));

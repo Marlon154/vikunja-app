@@ -121,7 +121,8 @@ void main() {
               .first,
         )
         .position;
-    for (var i = 0; i < 80 && position.extentAfter > 0; i++) {
+    // The account settings run to about 25,000 px at 200 % text in German.
+    for (var i = 0; i < 160 && position.extentAfter > 0; i++) {
       await tester.drag(scrollView, const Offset(0, -300));
       await tester.pumpAndSettle();
     }
@@ -3037,7 +3038,6 @@ void main() {
           .position
           .jumpTo(0);
       await tester.pump();
-      // The page runs to about 20,000 px at 200 % text in German.
       for (var i = 0; i < 160 && row.evaluate().isEmpty; i++) {
         await tester.drag(settingsList(), const Offset(0, -200));
         await tester.pump();
@@ -3069,6 +3069,9 @@ void main() {
           dateDisplay: DateDisplay.weekdayDayMonthYear,
           timeFormat: TimeFormat.twelveHour,
           filterIdUsedOnOverview: -2,
+          defaultDueTime: ClockTime(17, 45),
+          workDays: 127,
+          keepSubtasksOnRepeat: true,
         ),
         pendingEmail: 'maximiliane.musterfrau-beispielhausen@example.org',
       );
@@ -3088,6 +3091,12 @@ void main() {
       await scrollToEnd(tester, find.byType(BottomSheet));
       expect(tester.takeException(), isNull);
       await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await openSettingsRow(tester, l10n.forkSettingsWorkDays);
+      expect(find.byType(CheckboxListTile), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byType(TextButton).first);
       await tester.pumpAndSettle();
 
       await openSettingsRow(tester, l10n.accountSettingsLanguage);

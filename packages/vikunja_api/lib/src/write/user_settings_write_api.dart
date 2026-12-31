@@ -218,6 +218,8 @@ final class UserSettingsWriteApi implements UserSettingsWritePort {
     'week_start': ?changes.weekStart,
     'timezone': ?changes.timezone,
     'language': ?changes.language,
+    'work_days': ?changes.workDays,
+    'keep_subtasks_on_repeat': ?changes.keepSubtasksOnRepeat,
   };
 
   /// A null value removes the key, as the merge-patch's `null` does.
@@ -238,5 +240,7 @@ final class UserSettingsWriteApi implements UserSettingsWritePort {
       'time_format': change.value?.wireName,
     if (changes.defaultViewKind case final change?)
       'default_view': change.value?.wireName,
+    if (changes.defaultDueTime case final change?)
+      'default_due_time': change.value?.wireName,
   };
 }

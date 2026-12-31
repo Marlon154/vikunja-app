@@ -30,6 +30,8 @@ String encodeUserSettings(UserSettings settings) => jsonEncode({
   'default_view': ?settings.defaultViewKind?.wireName,
   'default_due_time': ?settings.defaultDueTime?.wireName,
   'default_task_relation_type': settings.defaultTaskRelationType.wireName,
+  'work_days': ?settings.workDays,
+  'keep_subtasks_on_repeat': ?settings.keepSubtasksOnRepeat,
 });
 
 UserSettings decodeUserSettings(String? stored) {

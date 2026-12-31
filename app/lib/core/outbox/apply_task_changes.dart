@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/core/db/app_database.dart';
+import 'package:vikunja_mobile/core/db/mappers/task_mappers.dart';
 import 'package:vikunja_mobile/core/time/moments.dart';
 
 /// [row] with [changes] applied, as the server would store them: marking
@@ -28,10 +29,14 @@ TaskRow applyTaskChanges(
   endDate: _date(changes.endDate),
   repeatAfter: changes.repeatAfter?.inSeconds,
   repeatMode: changes.repeatMode?.value,
-  // The server takes them as the new rule.
+  // Without a rule beside them, the server takes the two as the new one.
   calendarRepeat: changes.repeatAfter == null && changes.repeatMode == null
       ? const Value.absent()
-      : const Value(null),
+      : Value(calendarRepeatColumn(changes.calendarRepeat)),
+  duration: switch (changes.duration) {
+    final duration? => Value(durationColumn(duration)),
+    null => const Value.absent(),
+  },
   projectId: changes.projectId,
 );
 
@@ -54,6 +59,10 @@ NewTask applyChangesToNewTask(NewTask task, TaskChanges changes) => NewTask(
   hexColor: changes.hexColor ?? task.hexColor,
   repeatAfter: changes.repeatAfter ?? task.repeatAfter,
   repeatMode: changes.repeatMode ?? task.repeatMode,
+  calendarRepeat: changes.repeatAfter == null && changes.repeatMode == null
+      ? task.calendarRepeat
+      : changes.calendarRepeat,
+  duration: changes.duration ?? task.duration,
   isFavorite: changes.isFavorite ?? task.isFavorite,
   reminders: changes.reminders ?? task.reminders,
 );
@@ -117,6 +126,7 @@ TaskChanges scheduleOf(TaskChanges changes) => TaskChanges(
   endDate: changes.endDate,
   repeatAfter: changes.repeatAfter,
   repeatMode: changes.repeatMode,
+  calendarRepeat: changes.calendarRepeat,
   reminders: changes.reminders,
 );
 
@@ -177,6 +187,9 @@ TaskChanges unmatchedBody(
   T? unmatched<T>(T? change, bool Function(T) same) =>
       change == null || same(change) ? null : change;
 
+  // An exact rule landed or didn't, together with its approximation.
+  final rule = changes.calendarRepeat;
+  final sameRule = rule != null && _isRuleOf(current, rule);
   return TaskChanges(
     title: unmatched(changes.title, (title) => title == current.title),
     description: changes.descriptionBase != null
@@ -203,11 +216,18 @@ TaskChanges unmatchedBody(
     ),
     repeatAfter: unmatched(
       changes.repeatAfter,
-      (after) => after.inSeconds == current.repeatAfter.inSeconds,
+      (after) => rule == null
+          ? after.inSeconds == current.repeatAfter.inSeconds
+          : sameRule,
     ),
     repeatMode: unmatched(
       changes.repeatMode,
-      (mode) => mode == current.repeatMode,
+      (mode) => rule == null ? mode == current.repeatMode : sameRule,
+    ),
+    calendarRepeat: unmatched(rule, (_) => sameRule),
+    duration: unmatched(
+      changes.duration,
+      (duration) => duration == current.duration,
     ),
     projectId: unmatched(
       changes.projectId,
@@ -219,6 +239,22 @@ TaskChanges unmatchedBody(
     ),
   );
 }
+
+/// Whether [task] repeats by [rule]. One that leaves the subtasks to the
+/// settings changes nothing about an earlier choice.
+bool _isRuleOf(Task task, CalendarRepeat rule) => switch (task.calendarRepeat) {
+  // A server without calendar repeats got only the approximation.
+  null =>
+    task.repeatMode == rule.approximateMode &&
+        task.repeatAfter == rule.approximateAfter,
+  final current =>
+    current.unit == rule.unit &&
+        current.interval == rule.interval &&
+        current.weekdays == rule.weekdays &&
+        current.fromCompletion == rule.fromCompletion &&
+        (rule.subtasks == RepeatSubtasks.byDefault ||
+            rule.subtasks == current.subtasks),
+};
 
 /// The server's values in [current], when a notice is made, of the fields
 /// [held] holds back, so "Keep my version" can tell what changed since.
@@ -237,6 +273,10 @@ TaskChanges heldBaseOf(
     hexColor: base(held.hexColor, current.hexColor),
     repeatAfter: base(held.repeatAfter, current.repeatAfter),
     repeatMode: base(held.repeatMode, current.repeatMode),
+    calendarRepeat: held.repeatAfter == null && held.repeatMode == null
+        ? null
+        : current.calendarRepeat,
+    duration: base(held.duration, current.duration),
     projectId: base(held.projectId, current.projectId),
     coverImageAttachmentId: held.coverImageAttachmentId == null
         ? null
@@ -255,6 +295,8 @@ TaskChanges heldBody(TaskChanges held) => TaskChanges(
   hexColor: held.hexColor,
   repeatAfter: held.repeatAfter,
   repeatMode: held.repeatMode,
+  calendarRepeat: held.calendarRepeat,
+  duration: held.duration,
   projectId: held.projectId,
   coverImageAttachmentId: held.coverImageAttachmentId,
 );
@@ -277,6 +319,12 @@ TaskChanges stillApplicable(
   );
   T? keep<T>(T? value, Object? baseValue, Object? changedValue) =>
       baseValue != null && changedValue == null ? value : null;
+  // Half of a rule is another rule.
+  final wholeRepeat = body.calendarRepeat != null;
+  final repeatChanged =
+      changed.repeatAfter != null ||
+      changed.repeatMode != null ||
+      changed.calendarRepeat != null;
   final description = keep(
     body.description,
     base.description,
@@ -290,8 +338,16 @@ TaskChanges stillApplicable(
     priority: keep(body.priority, base.priority, changed.priority),
     percentDone: keep(body.percentDone, base.percentDone, changed.percentDone),
     hexColor: keep(body.hexColor, base.hexColor, changed.hexColor),
-    repeatAfter: keep(body.repeatAfter, base.repeatAfter, changed.repeatAfter),
-    repeatMode: keep(body.repeatMode, base.repeatMode, changed.repeatMode),
+    repeatAfter: wholeRepeat && repeatChanged
+        ? null
+        : keep(body.repeatAfter, base.repeatAfter, changed.repeatAfter),
+    repeatMode: wholeRepeat && repeatChanged
+        ? null
+        : keep(body.repeatMode, base.repeatMode, changed.repeatMode),
+    calendarRepeat: base.repeatAfter == null || repeatChanged
+        ? null
+        : body.calendarRepeat,
+    duration: keep(body.duration, base.duration, changed.duration),
     projectId: keep(body.projectId, base.projectId, changed.projectId),
     coverImageAttachmentId: keep(
       body.coverImageAttachmentId,
@@ -543,6 +599,8 @@ TaskChanges _rebuilt(
   endDate: dropSchedule ? null : changes.endDate,
   repeatAfter: dropRepeat || dropBody ? null : changes.repeatAfter,
   repeatMode: dropRepeat || dropBody ? null : changes.repeatMode,
+  calendarRepeat: dropRepeat || dropBody ? null : changes.calendarRepeat,
+  duration: dropBody ? null : changes.duration,
   projectId: dropBody ? null : changes.projectId,
   projectBase: dropBody ? null : projectBase ?? changes.projectBase,
   labels: labels,

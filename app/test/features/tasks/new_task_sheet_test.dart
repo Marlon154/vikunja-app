@@ -19,6 +19,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_detail_sheet.dar
 
 import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
+import '../../helpers/server_connections.dart';
 import '../quick_add/presentation/composer_harness.dart';
 
 void main() {
@@ -1935,5 +1936,29 @@ void main() {
 
     expect(harness.service.submits.single.text, 'Big text');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on the fork a new task takes a calendar rule and a length', (
+    tester,
+  ) async {
+    harness.connection = forkServer();
+    await harness.open(tester);
+    await typeLine(tester, 'Water plants');
+    await tapInSheet(tester, en.newTaskMoreOptions);
+    await tapInSheet(tester, en.forkRepeatUnitYears);
+    await tapInSheet(tester, '30 min');
+    await tester.ensureVisible(addButton());
+    await tester.pumpAndSettle();
+    await tester.tap(addButton());
+    await tester.pumpAndSettle();
+
+    expect(
+      harness.service.submits.single.extras,
+      const QuickAddExtras(
+        repeatAfter: Duration(days: 365),
+        calendarRepeat: CalendarRepeat(unit: .year),
+        duration: Duration(minutes: 30),
+      ),
+    );
   });
 }

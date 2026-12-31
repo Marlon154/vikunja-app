@@ -32,6 +32,7 @@ Task parseTask(Object? json) {
     repeatAfter: Duration(seconds: intOr(map, 'repeat_after', 0)),
     repeatMode: RepeatMode.fromValue(intOr(map, 'repeat_mode', 0)),
     calendarRepeat: CalendarRepeat.fromWire(map),
+    duration: Duration(seconds: intOr(map, 'duration', 0)),
     relatedTasks: _relatedTasksOf(map['related_tasks']),
     bucketId: intOr(map, 'bucket_id', 0),
     createdBy: parseUser(map['created_by']),
@@ -47,7 +48,13 @@ const mergePatchContentType = 'application/merge-patch+json';
 /// The set fields of [changes] under their wire names: a v2 merge-patch, or
 /// the overlay for a v1 full replace. The zero date clears a date. Labels
 /// and assignees are not body fields; they have their own endpoints.
-Map<String, Object?> encodeTaskChanges(TaskChanges changes) => {
+/// [calendarRepeats] and [durations] are for a server that has them; any
+/// other refuses their fields.
+Map<String, Object?> encodeTaskChanges(
+  TaskChanges changes, {
+  bool calendarRepeats = false,
+  bool durations = false,
+}) => {
   'title': ?changes.title,
   'description': ?changes.description,
   'done': ?changes.done,
@@ -62,8 +69,13 @@ Map<String, Object?> encodeTaskChanges(TaskChanges changes) => {
     'start_date': _encodeDateChange(startDate),
   if (changes.endDate case final endDate?)
     'end_date': _encodeDateChange(endDate),
-  'repeat_after': ?changes.repeatAfter?.inSeconds,
-  'repeat_mode': ?changes.repeatMode?.value,
+  if (changes.calendarRepeat case final rule? when calendarRepeats)
+    ...rule.toWire()
+  else ...{
+    'repeat_after': ?changes.repeatAfter?.inSeconds,
+    'repeat_mode': ?changes.repeatMode?.value,
+  },
+  if (durations) 'duration': ?changes.duration?.inSeconds,
   'project_id': ?changes.projectId,
   if (changes.reminders case final reminders?)
     'reminders': [for (final reminder in reminders) _encodeReminder(reminder)],
@@ -73,7 +85,12 @@ Map<String, Object?> encodeTaskChanges(TaskChanges changes) => {
 /// The create body for both versions. The project is only in the path: a
 /// `project_id` in a v1 body overrides the path (v2 ignores it). Unset
 /// dates are omitted; the server stores the zero date for them.
-Map<String, Object?> encodeNewTask(NewTask task) => {
+/// [calendarRepeats] and [durations] as in [encodeTaskChanges].
+Map<String, Object?> encodeNewTask(
+  NewTask task, {
+  bool calendarRepeats = false,
+  bool durations = false,
+}) => {
   'title': task.title,
   'description': task.description,
   if (task.dueDate case final dueDate?) 'due_date': encodeDate(dueDate),
@@ -82,8 +99,14 @@ Map<String, Object?> encodeNewTask(NewTask task) => {
   'priority': task.priority.value,
   'percent_done': task.percentDone,
   'hex_color': hexColorWire(task.hexColor),
-  'repeat_after': task.repeatAfter.inSeconds,
-  'repeat_mode': task.repeatMode.value,
+  if (task.calendarRepeat case final rule? when calendarRepeats)
+    ...rule.toWire()
+  else ...{
+    'repeat_after': task.repeatAfter.inSeconds,
+    'repeat_mode': task.repeatMode.value,
+  },
+  if (durations && task.duration > Duration.zero)
+    'duration': task.duration.inSeconds,
   'is_favorite': task.isFavorite,
   if (task.reminders.isNotEmpty)
     'reminders': [

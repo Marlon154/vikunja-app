@@ -91,6 +91,8 @@ final class QuickAddExtras {
     this.reminders = const [],
     this.repeatAfter = Duration.zero,
     this.repeatMode = RepeatMode.afterAmount,
+    this.calendarRepeat,
+    this.duration = Duration.zero,
   });
 
   /// HTML, or empty.
@@ -103,6 +105,10 @@ final class QuickAddExtras {
   final Duration repeatAfter;
   final RepeatMode repeatMode;
 
+  /// The exact rule the two above approximate, on a server that has them.
+  final CalendarRepeat? calendarRepeat;
+  final Duration duration;
+
   @override
   bool operator ==(Object other) =>
       other is QuickAddExtras &&
@@ -111,7 +117,9 @@ final class QuickAddExtras {
       listEquals(other.newLabels, newLabels) &&
       listEquals(other.reminders, reminders) &&
       other.repeatAfter == repeatAfter &&
-      other.repeatMode == repeatMode;
+      other.repeatMode == repeatMode &&
+      other.calendarRepeat == calendarRepeat &&
+      other.duration == duration;
 
   @override
   int get hashCode => Object.hash(
@@ -121,6 +129,8 @@ final class QuickAddExtras {
     Object.hashAll(reminders),
     repeatAfter,
     repeatMode,
+    calendarRepeat,
+    duration,
   );
 }
 

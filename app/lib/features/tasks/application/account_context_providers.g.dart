@@ -207,6 +207,97 @@ final class ActiveServerHasFollowOptOutsProvider
 String _$activeServerHasFollowOptOutsHash() =>
     r'50e73a5b4a11c789105aaa5aec30955706f92a09';
 
+/// Whether the active account's server has [capability], such as one of the
+/// fork's.
+
+@ProviderFor(activeServerHas)
+final activeServerHasProvider = ActiveServerHasFamily._();
+
+/// Whether the active account's server has [capability], such as one of the
+/// fork's.
+
+final class ActiveServerHasProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the active account's server has [capability], such as one of the
+  /// fork's.
+  ActiveServerHasProvider._({
+    required ActiveServerHasFamily super.from,
+    required Capability super.argument,
+  }) : super(
+         retry: null,
+         name: r'activeServerHasProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$activeServerHasHash();
+
+  @override
+  String toString() {
+    return r'activeServerHasProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    final argument = this.argument as Capability;
+    return activeServerHas(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ActiveServerHasProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$activeServerHasHash() => r'e308cd90e9ec7894ba5b771bf721a640b7bb512e';
+
+/// Whether the active account's server has [capability], such as one of the
+/// fork's.
+
+final class ActiveServerHasFamily extends $Family
+    with $FunctionalFamilyOverride<bool, Capability> {
+  ActiveServerHasFamily._()
+    : super(
+        retry: null,
+        name: r'activeServerHasProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Whether the active account's server has [capability], such as one of the
+  /// fork's.
+
+  ActiveServerHasProvider call(Capability capability) =>
+      ActiveServerHasProvider._(argument: capability, from: this);
+
+  @override
+  String toString() => r'activeServerHasProvider';
+}
+
 /// Whether the active account's server has comments switched on.
 
 @ProviderFor(activeServerOffersComments)

@@ -876,7 +876,11 @@ final class _TasksWriteApi implements TasksWritePort {
     final response = await _transport.send(
       _transport.createMethod,
       '/projects/${task.projectId}/tasks',
-      body: encodeNewTask(task),
+      body: encodeNewTask(
+        task,
+        calendarRepeats: _transport.takesCalendarRepeats,
+        durations: _transport.takesDurations,
+      ),
     );
     return _transport.decode<Task>(response, parseTask);
   }
@@ -889,7 +893,11 @@ final class _TasksWriteApi implements TasksWritePort {
   }) async {
     final relations = changes.relations;
     if (relations != null) _checkServerIds(relations);
-    final body = encodeTaskChanges(changes);
+    final body = encodeTaskChanges(
+      changes,
+      calendarRepeats: _transport.takesCalendarRepeats,
+      durations: _transport.takesDurations,
+    );
     final rebase = changes.description == null ? null : rebaseDescription;
     final answer = body.isEmpty
         ? await _read(id)

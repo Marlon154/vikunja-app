@@ -89,4 +89,99 @@ void main() {
       isFalse,
     );
   });
+
+  test('what happens to the subtasks goes along only when it was chosen', () {
+    const rule = CalendarRepeat(unit: .month, subtasks: .keep);
+
+    expect(rule.toWire()['repeat_subtasks'], 'keep');
+    expect(CalendarRepeat.fromWire(rule.toWire()), rule);
+    expect(
+      const CalendarRepeat(unit: .month).toWire(),
+      isNot(contains('repeat_subtasks')),
+    );
+    expect(RepeatSubtasks.fromWire('burn'), RepeatSubtasks.byDefault);
+  });
+
+  test('approximates a rule as the server does for older clients', () {
+    (int, int) pair(CalendarRepeat rule) =>
+        (rule.approximateAfter.inSeconds, rule.approximateMode.value);
+    const day = 86400;
+
+    expect(pair(const CalendarRepeat(unit: .month)), (0, 1));
+    expect(pair(const CalendarRepeat(unit: .month, interval: 3)), (
+      90 * day,
+      0,
+    ));
+    expect(pair(const CalendarRepeat(unit: .month, fromCompletion: true)), (
+      30 * day,
+      2,
+    ));
+    expect(pair(const CalendarRepeat(unit: .year, interval: 2)), (
+      730 * day,
+      0,
+    ));
+    expect(pair(const CalendarRepeat(unit: .weekday, interval: 2)), (day, 0));
+    expect(
+      pair(const CalendarRepeat(unit: .weekday, interval: 2, weekdays: 0x2a)),
+      (day, 0),
+    );
+    expect(
+      pair(const CalendarRepeat(unit: .weekday, interval: 2, weekdays: 0x20)),
+      (14 * day, 0),
+    );
+  });
+
+  test('ten years are the longest repeat in every unit', () {
+    expect(
+      {
+        for (final unit in CalendarRepeatUnit.values)
+          unit: CalendarRepeat.maxInterval(unit),
+      },
+      {
+        CalendarRepeatUnit.second: 315360000,
+        CalendarRepeatUnit.minute: 5256000,
+        CalendarRepeatUnit.hour: 87600,
+        CalendarRepeatUnit.day: 3650,
+        CalendarRepeatUnit.week: 521,
+        CalendarRepeatUnit.month: 121,
+        CalendarRepeatUnit.year: 10,
+        CalendarRepeatUnit.weekday: 521,
+      },
+    );
+  });
+
+  test('a later repeat replaces a whole rule, another change keeps it', () {
+    const yearly = TaskChanges(
+      repeatAfter: Duration(days: 365),
+      repeatMode: RepeatMode.afterAmount,
+      calendarRepeat: CalendarRepeat(unit: .year),
+      duration: Duration(hours: 1),
+    );
+
+    expect(
+      yearly.merge(const TaskChanges(title: 'b')),
+      const TaskChanges(
+        title: 'b',
+        repeatAfter: Duration(days: 365),
+        repeatMode: RepeatMode.afterAmount,
+        calendarRepeat: CalendarRepeat(unit: .year),
+        duration: Duration(hours: 1),
+      ),
+    );
+    expect(
+      yearly.merge(
+        const TaskChanges(
+          repeatAfter: Duration.zero,
+          repeatMode: RepeatMode.afterAmount,
+          duration: Duration.zero,
+        ),
+      ),
+      const TaskChanges(
+        repeatAfter: Duration.zero,
+        repeatMode: RepeatMode.afterAmount,
+        duration: Duration.zero,
+      ),
+    );
+    expect(const TaskChanges(duration: Duration.zero).isEmpty, isFalse);
+  });
 }

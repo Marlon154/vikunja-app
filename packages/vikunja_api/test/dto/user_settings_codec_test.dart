@@ -3,6 +3,21 @@ import 'package:vikunja_api/src/dto/user_settings_codec.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 
 void main() {
+  test("reads the fork's work days and subtask setting, null without them", () {
+    final settings = parseUserSettings({
+      'work_days': 62,
+      'keep_subtasks_on_repeat': false,
+    });
+    expect(settings.workDays, 62);
+    expect(settings.keepSubtasksOnRepeat, isFalse);
+
+    expect(parseUserSettings(const {}).workDays, isNull);
+    expect(parseUserSettings(const {}).keepSubtasksOnRepeat, isNull);
+    for (final wrong in [0, 128, '62', null]) {
+      expect(parseUserSettings({'work_days': wrong}).workDays, isNull);
+    }
+  });
+
   test('reads the fields the app uses', () {
     final settings = parseUserSettings({
       'name': '',

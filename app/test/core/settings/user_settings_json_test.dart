@@ -26,6 +26,8 @@ void main() {
       defaultViewKind: ProjectViewKind.table,
       defaultDueTime: ClockTime(17, 45),
       defaultTaskRelationType: TaskRelationKind.blocking,
+      workDays: 62,
+      keepSubtasksOnRepeat: false,
     );
 
     expect(decodeUserSettings(encodeUserSettings(settings)), settings);

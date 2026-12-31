@@ -7,6 +7,7 @@ import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/core/attachments/pending_upload.dart';
 import 'package:vikunja_mobile/core/db/app_database.dart';
 import 'package:vikunja_mobile/core/db/epoch_millis.dart';
+import 'package:vikunja_mobile/core/db/mappers/task_mappers.dart';
 import 'package:vikunja_mobile/core/db/tables/labels.dart';
 import 'package:vikunja_mobile/core/db/tables/outbox.dart';
 import 'package:vikunja_mobile/core/db/tables/sync_state.dart';
@@ -141,6 +142,8 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
           position: 0,
           repeatAfter: task.repeatAfter.inSeconds,
           repeatMode: task.repeatMode.value,
+          calendarRepeat: calendarRepeatColumn(task.calendarRepeat),
+          duration: durationColumn(task.duration),
           bucketId: 0,
           created: now.toUtc(),
           commentCount: 0,

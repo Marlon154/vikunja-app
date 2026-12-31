@@ -9,7 +9,7 @@ final class SettingChange<T extends Object> {
   const new set(T this.value);
 
   /// Back to unset: no default project, no saved filter on the Overview,
-  /// the app's own date and time formats, the first view.
+  /// the app's own date and time formats, the first view, no default time.
   const new clear() : value = null;
 
   final T? value;
@@ -50,6 +50,9 @@ final class UserSettingsChanges {
     this.dateDisplay,
     this.timeFormat,
     this.defaultViewKind,
+    this.defaultDueTime,
+    this.workDays,
+    this.keepSubtasksOnRepeat,
   });
 
   /// Not checked by the server; an OIDC or LDAP sign-in overwrites it.
@@ -86,6 +89,14 @@ final class UserSettingsChanges {
   final SettingChange<DateDisplay>? dateDisplay;
   final SettingChange<TimeFormat>? timeFormat;
   final SettingChange<ProjectViewKind>? defaultViewKind;
+  final SettingChange<ClockTime>? defaultDueTime;
+
+  /// Only for a server that has the setting, as [UserSettings.workDays];
+  /// the server reads 0 as unchanged.
+  final int? workDays;
+
+  /// Only for a server that has the setting.
+  final bool? keepSubtasksOnRepeat;
 
   bool get isEmpty => this == const UserSettingsChanges();
 
@@ -125,6 +136,12 @@ final class UserSettingsChanges {
       null => settings.defaultViewKind,
       final change => change.value,
     },
+    defaultDueTime: switch (defaultDueTime) {
+      null => settings.defaultDueTime,
+      final change => change.value,
+    },
+    workDays: workDays,
+    keepSubtasksOnRepeat: keepSubtasksOnRepeat,
   );
 
   @override
@@ -147,7 +164,10 @@ final class UserSettingsChanges {
       other.commentSortOrder == commentSortOrder &&
       other.dateDisplay == dateDisplay &&
       other.timeFormat == timeFormat &&
-      other.defaultViewKind == defaultViewKind;
+      other.defaultViewKind == defaultViewKind &&
+      other.defaultDueTime == defaultDueTime &&
+      other.workDays == workDays &&
+      other.keepSubtasksOnRepeat == keepSubtasksOnRepeat;
 
   @override
   int get hashCode => Object.hashAll([
@@ -172,6 +192,9 @@ final class UserSettingsChanges {
     dateDisplay,
     timeFormat,
     defaultViewKind,
+    defaultDueTime,
+    workDays,
+    keepSubtasksOnRepeat,
   ]);
 
   bool _sameReminders(List<Duration>? other) {
@@ -211,6 +234,11 @@ final class UserSettingsChanges {
       if (dateDisplay != null) 'dateDisplay: $dateDisplay',
       if (timeFormat != null) 'timeFormat: $timeFormat',
       if (defaultViewKind != null) 'defaultViewKind: $defaultViewKind',
+      if (defaultDueTime case final change?)
+        'defaultDueTime: ${change.value?.wireName ?? 'clear'}',
+      if (workDays != null) 'workDays: $workDays',
+      if (keepSubtasksOnRepeat != null)
+        'keepSubtasksOnRepeat: $keepSubtasksOnRepeat',
     ];
     return 'UserSettingsChanges(${fields.join(', ')})';
   }

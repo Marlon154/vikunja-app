@@ -33,6 +33,8 @@ import 'package:vikunja_mobile/features/quick_add/presentation/magic_tokens.dart
 import 'package:vikunja_mobile/features/quick_add/presentation/quick_add_help_sheet.dart';
 import 'package:vikunja_mobile/features/quick_add/presentation/quick_add_preview.dart';
 import 'package:vikunja_mobile/features/share/application/share_text.dart';
+import 'package:vikunja_mobile/features/tasks/application/account_context_providers.dart';
+import 'package:vikunja_mobile/features/tasks/application/calendar_repeat_editor.dart';
 import 'package:vikunja_mobile/features/tasks/application/date_shortcuts.dart';
 import 'package:vikunja_mobile/features/tasks/application/default_project.dart';
 import 'package:vikunja_mobile/features/tasks/application/display_settings.dart';
@@ -40,6 +42,8 @@ import 'package:vikunja_mobile/features/tasks/application/new_task_keep_open_pro
 import 'package:vikunja_mobile/features/tasks/application/reminder_editing.dart';
 import 'package:vikunja_mobile/features/tasks/application/repeat_editor.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/create/project_field.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/edit/calendar_repeat_section.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/edit/duration_field.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/labels_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/reminders_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/repeat_section.dart';
@@ -225,6 +229,10 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
   List<Label> _labels = const [];
   List<TaskReminder> _reminders = const [];
   RepeatSetting _repeat = RepeatSetting.none;
+
+  /// Stands for [_repeat] on a server with calendar repeats.
+  CalendarRepeatSetting _calendarRepeat = CalendarRepeatSetting.never;
+  Duration _duration = Duration.zero;
   bool _adding = false;
   bool _addingBatch = false;
   String? _error;
@@ -618,6 +626,12 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     ..addPostFrameCallback((_) => callback())
     ..ensureVisualUpdate();
 
+  bool get _calendarRepeats =>
+      ref.read(activeServerHasProvider(Capability.calendarRepeats));
+
+  bool get _repeatIsValid =>
+      _calendarRepeats ? _calendarRepeat.isValid : _repeat.isValid;
+
   /// Shows the invalid repeat that keeps the tasks from being added.
   void _revealInvalidRepeat() {
     final error = context.l10n.repeatAmountInvalid;
@@ -635,20 +649,25 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     );
   }
 
-  QuickAddExtras get _extras => QuickAddExtras(
-    description: sharedTextHtml(_description.text),
-    labels: [
-      for (final label in _labels)
-        if (!isLabelToCreate(label)) label,
-    ],
-    newLabels: [
-      for (final label in _labels)
-        if (isLabelToCreate(label)) label.title,
-    ],
-    reminders: _reminders,
-    repeatAfter: _repeat.repeatAfter,
-    repeatMode: _repeat.repeatMode,
-  );
+  QuickAddExtras get _extras {
+    final rule = _calendarRepeats ? _calendarRepeat.rule : null;
+    return QuickAddExtras(
+      description: sharedTextHtml(_description.text),
+      labels: [
+        for (final label in _labels)
+          if (!isLabelToCreate(label)) label,
+      ],
+      newLabels: [
+        for (final label in _labels)
+          if (isLabelToCreate(label)) label.title,
+      ],
+      reminders: _reminders,
+      repeatAfter: rule?.approximateAfter ?? _repeat.repeatAfter,
+      repeatMode: rule?.approximateMode ?? _repeat.repeatMode,
+      calendarRepeat: rule,
+      duration: _duration,
+    );
+  }
 
   Future<void> _add() async {
     final service = _service;
@@ -656,7 +675,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     final description = _description.text;
     final lines = splitQuickAddLines(text, mode: _mode);
     if (_adding || service == null || lines.isEmpty) return;
-    if (!_repeat.isValid) {
+    if (!_repeatIsValid) {
       _revealInvalidRepeat();
       return;
     }
@@ -929,6 +948,12 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
       displaySettingsProvider.select((display) => display.defaultDueTime),
     );
     _datePreset(now, defaultDueTime);
+    final calendarRepeats = ref.watch(
+      activeServerHasProvider(Capability.calendarRepeats),
+    );
+    final durations = ref.watch(
+      activeServerHasProvider(Capability.taskDuration),
+    );
     final service = ref.watch(quickAddServiceProvider);
     final settings =
         ref.watch(userSettingsProvider).value ?? const UserSettings();
@@ -998,7 +1023,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
         taskCount > 0 &&
         !_adding &&
         (plan?.project ?? project) != null &&
-        (_repeat.isValid || !_moreOptions);
+        (_repeatIsValid || !_moreOptions);
     final noProject = projectsValue.hasValue && project == null;
     final guest = ref.watch(activeAccountIsGuestProvider);
     final errorText =
@@ -1285,12 +1310,31 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
           TaskFormHeading(icon: Icons.repeat, text: l10n.taskEditRepeat),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: RepeatSection(
-              amountKey: _repeatAmountKey,
-              value: _repeat,
-              onChanged: (change) => setState(() => _repeat = change(_repeat)),
-            ),
+            child: calendarRepeats
+                ? CalendarRepeatSection(
+                    amountKey: _repeatAmountKey,
+                    value: _calendarRepeat,
+                    onChanged: (change) => setState(
+                      () => _calendarRepeat = change(_calendarRepeat),
+                    ),
+                  )
+                : RepeatSection(
+                    amountKey: _repeatAmountKey,
+                    value: _repeat,
+                    onChanged: (change) =>
+                        setState(() => _repeat = change(_repeat)),
+                  ),
           ),
+          if (durations) ...[
+            TaskFormHeading(icon: Icons.timelapse, text: l10n.forkDuration),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: DurationField(
+                value: _duration,
+                onChanged: (value) => setState(() => _duration = value),
+              ),
+            ),
+          ],
         ],
         const SizedBox(height: 8),
       ],

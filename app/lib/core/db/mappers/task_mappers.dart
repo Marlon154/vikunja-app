@@ -3,6 +3,12 @@ import 'dart:convert';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/core/db/app_database.dart';
 
+String? calendarRepeatColumn(CalendarRepeat? rule) =>
+    rule == null ? null : jsonEncode(rule.toWire());
+
+int? durationColumn(Duration duration) =>
+    duration > Duration.zero ? duration.inSeconds : null;
+
 /// Without queued changes; `upsertAll` keeps a row's own.
 TaskRow taskRow(Task task, {String? syncRunId}) => TaskRow(
   id: task.id,
@@ -23,10 +29,8 @@ TaskRow taskRow(Task task, {String? syncRunId}) => TaskRow(
   position: task.position,
   repeatAfter: task.repeatAfter.inSeconds,
   repeatMode: task.repeatMode.value,
-  calendarRepeat: switch (task.calendarRepeat) {
-    final rule? => jsonEncode(rule.toWire()),
-    null => null,
-  },
+  calendarRepeat: calendarRepeatColumn(task.calendarRepeat),
+  duration: durationColumn(task.duration),
   bucketId: task.bucketId,
   createdById: task.createdBy?.id,
   created: task.created,
@@ -109,6 +113,7 @@ Task taskFromRow(
     ),
     null => null,
   },
+  duration: Duration(seconds: row.duration ?? 0),
   relatedTasks: relatedTasks,
   bucketId: row.bucketId,
   createdBy: createdBy,

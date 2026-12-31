@@ -147,6 +147,8 @@ final class UserSettings {
     this.defaultViewKind,
     this.defaultDueTime,
     this.defaultTaskRelationType = TaskRelationKind.related,
+    this.workDays,
+    this.keepSubtasksOnRepeat,
   });
 
   static const defaultOverdueTasksRemindersTime = ClockTime(9, 0);
@@ -205,6 +207,14 @@ final class UserSettings {
   /// relation starts at.
   final TaskRelationKind defaultTaskRelationType;
 
+  /// The fork's `work_days`: a bit per day, Sunday the lowest. Null from a
+  /// server without the setting.
+  final int? workDays;
+
+  /// The fork's `keep_subtasks_on_repeat`: a repeating task leaves its
+  /// subtasks done. Null from a server without the setting.
+  final bool? keepSubtasksOnRepeat;
+
   /// The lowest priority a task row shows; the web reads an unset value
   /// as medium.
   int get effectiveMinimumPriority => minimumPriority > 0 ? minimumPriority : 2;
@@ -234,6 +244,8 @@ final class UserSettings {
     Object? defaultViewKind = _unset,
     Object? defaultDueTime = _unset,
     TaskRelationKind? defaultTaskRelationType,
+    int? workDays,
+    bool? keepSubtasksOnRepeat,
   }) => UserSettings(
     name: name ?? this.name,
     emailRemindersEnabled: emailRemindersEnabled ?? this.emailRemindersEnabled,
@@ -263,6 +275,8 @@ final class UserSettings {
     defaultDueTime: _or(defaultDueTime, this.defaultDueTime),
     defaultTaskRelationType:
         defaultTaskRelationType ?? this.defaultTaskRelationType,
+    workDays: workDays ?? this.workDays,
+    keepSubtasksOnRepeat: keepSubtasksOnRepeat ?? this.keepSubtasksOnRepeat,
   );
 
   static T? _or<T>(Object? given, T? current) =>
@@ -294,7 +308,9 @@ final class UserSettings {
       other.colorSchema == colorSchema &&
       other.defaultViewKind == defaultViewKind &&
       other.defaultDueTime == defaultDueTime &&
-      other.defaultTaskRelationType == defaultTaskRelationType;
+      other.defaultTaskRelationType == defaultTaskRelationType &&
+      other.workDays == workDays &&
+      other.keepSubtasksOnRepeat == keepSubtasksOnRepeat;
 
   @override
   int get hashCode => Object.hashAll([
@@ -319,6 +335,8 @@ final class UserSettings {
     defaultViewKind,
     defaultDueTime,
     defaultTaskRelationType,
+    workDays,
+    keepSubtasksOnRepeat,
   ]);
 
   static bool _sameDurations(List<Duration> a, List<Duration> b) {

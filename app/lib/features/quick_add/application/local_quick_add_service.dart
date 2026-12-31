@@ -275,6 +275,8 @@ final class LocalQuickAddService implements QuickAddService {
             priority: TaskPriority.fromValue(plan.priority ?? 0),
             repeatAfter: repeat?.repeatAfter ?? extras.repeatAfter,
             repeatMode: repeat?.mode ?? extras.repeatMode,
+            calendarRepeat: repeat == null ? extras.calendarRepeat : null,
+            duration: extras.duration,
             reminders: [
               ...extras.reminders,
               for (final reminder in plan.reminders)

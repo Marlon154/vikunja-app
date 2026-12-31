@@ -104,6 +104,14 @@ List<Widget> attributeSection(
         onTap: edit(TaskEditField.endDate),
         tapHint: l10n.taskDetailChangeEndDate,
       ),
+    if (task.duration > Duration.zero)
+      _Attribute.text(
+        icon: Icons.timelapse,
+        label: l10n.forkDuration,
+        text: formatDuration(l10n, task.duration),
+        onTap: edit(TaskEditField.duration),
+        tapHint: l10n.forkDurationChange,
+      ),
     if (task.priority != TaskPriority.unset)
       _Attribute(
         icon: Icons.flag_outlined,

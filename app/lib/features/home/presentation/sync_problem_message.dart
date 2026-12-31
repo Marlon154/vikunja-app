@@ -77,6 +77,7 @@ String describeSyncProblem(
     DomainError(code: 4023) => l10n.syncProblemRelationCycle,
     DomainError(code: 4010) => l10n.syncProblemRelationToItself,
     DomainError(code: 4029) => l10n.syncProblemRepeatTooLong,
+    DomainError(code: 4046 || 4047) => l10n.forkSyncProblemRepeatRule,
     DomainError(code: 4007) => l10n.syncProblemRejected,
     DomainError(accountUnavailable: true) =>
       l10n.actionFailureAccountUnavailable,
@@ -121,6 +122,14 @@ List<String> _heldValues(
   if (changes.isFavorite == false) l10n.taskRemoveFavourite,
   if (changes.repeatAfter != null || changes.repeatMode != null)
     l10n.taskEditRepeat,
+  if (changes.duration case final duration?)
+    if (duration == Duration.zero)
+      l10n.forkDurationNone
+    else
+      l10n.syncProblemHeldValue(
+        l10n.forkDuration,
+        formatDuration(l10n, duration),
+      ),
   if (changes.coverImageAttachmentId != null) l10n.taskDetailCoverImage,
 ];
 

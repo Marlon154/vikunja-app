@@ -28,6 +28,7 @@ import 'package:vikunja_mobile/features/projects/application/project_tree.dart';
 import 'package:vikunja_mobile/features/projects/application/projects_provider.dart';
 import 'package:vikunja_mobile/features/quick_add/application/project_references.dart';
 import 'package:vikunja_mobile/features/tasks/application/account_context_providers.dart';
+import 'package:vikunja_mobile/features/tasks/application/calendar_repeat_editor.dart';
 import 'package:vikunja_mobile/features/tasks/application/date_shortcuts.dart';
 import 'package:vikunja_mobile/features/tasks/application/label_providers.dart';
 import 'package:vikunja_mobile/features/tasks/application/reminder_editing.dart';
@@ -36,8 +37,10 @@ import 'package:vikunja_mobile/features/tasks/application/task_providers.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/create/project_field.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/details/attribute_editors.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/assignees_section.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/edit/calendar_repeat_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/color_row.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/date_field.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/edit/duration_field.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/labels_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/locked_repeat_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/priority_chips.dart';
@@ -54,7 +57,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/rich_text/rich_html.d
 const _counterFrom = 50;
 
 /// A field the edit page can open at, from the task sheet's row for it.
-enum TaskEditField { startDate, endDate, progress, repeat, assignees }
+enum TaskEditField { startDate, endDate, duration, progress, repeat, assignees }
 
 /// Edits the core properties of one task, laid out as the New task sheet
 /// lays out the same fields. The draft starts from the row as it was when
@@ -416,6 +419,12 @@ class _Form extends ConsumerWidget {
       for (final option in buildDateShortcuts(now))
         if (dueDateShortcuts.contains(option.shortcut)) option,
     ];
+    final calendarRepeats = ref.watch(
+      activeServerHasProvider(Capability.calendarRepeats),
+    );
+    final durations = ref.watch(
+      activeServerHasProvider(Capability.taskDuration),
+    );
     final percent = (draft.percentDone * 100).round();
     final descriptionText = switch (htmlToPlainText(description)) {
       ''
@@ -593,6 +602,20 @@ class _Form extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: switch (original) {
+                      final task? when calendarRepeats => CalendarRepeatSection(
+                        value:
+                            draft.calendarRepeat ??
+                            CalendarRepeatSetting.fromTask(task),
+                        hasSubtasks: task.subtasks.isNotEmpty,
+                        onChanged: (change) => onChanged(
+                          (draft) => draft.copyWith(
+                            calendarRepeat: change(
+                              draft.calendarRepeat ??
+                                  CalendarRepeatSetting.fromTask(task),
+                            ),
+                          ),
+                        ),
+                      ),
                       final task? when LockedRepeatSection.locks(task) =>
                         LockedRepeatSection(
                           task: task,
@@ -617,8 +640,11 @@ class _Form extends ConsumerWidget {
                     icon: Icons.play_arrow_outlined,
                     value: draft.startDate,
                     shortcuts: shortcuts,
-                    onChanged: (value) =>
-                        onChanged((draft) => draft.withStartDate(value)),
+                    onChanged: (value) => onChanged(
+                      (draft) => durations
+                          ? draft.withStartAndDuration(value)
+                          : draft.withStartDate(value),
+                    ),
                   ),
                   DateField(
                     key: fieldKeys[TaskEditField.endDate],
@@ -628,9 +654,28 @@ class _Form extends ConsumerWidget {
                     value: draft.endDate,
                     error: endsBeforeStart ? l10n.taskEditEndBeforeStart : null,
                     shortcuts: shortcuts,
-                    onChanged: (value) =>
-                        onChanged((draft) => draft.copyWith(endDate: value)),
+                    onChanged: (value) => onChanged((draft) {
+                      final changed = draft.copyWith(endDate: value);
+                      return durations
+                          ? changed.withDurationOfDates()
+                          : changed;
+                    }),
                   ),
+                  if (durations) ...[
+                    TaskFormHeading(
+                      key: fieldKeys[TaskEditField.duration],
+                      icon: Icons.timelapse,
+                      text: l10n.forkDuration,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: DurationField(
+                        value: draft.duration,
+                        onChanged: (value) =>
+                            onChanged((draft) => draft.withDuration(value)),
+                      ),
+                    ),
+                  ],
                   TaskFormHeading(
                     key: fieldKeys[TaskEditField.progress],
                     icon: Icons.percent,

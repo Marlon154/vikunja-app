@@ -271,6 +271,9 @@ void main() {
           dateDisplay: SettingChange.set(DateDisplay.weekdayDayMonthYear),
           timeFormat: SettingChange.set(TimeFormat.twentyFourHour),
           defaultViewKind: SettingChange.set(ProjectViewKind.table),
+          defaultDueTime: SettingChange.set(ClockTime(8, 30)),
+          workDays: 62,
+          keepSubtasksOnRepeat: false,
         ),
       );
 
@@ -285,6 +288,8 @@ void main() {
         'week_start': 6,
         'timezone': '',
         'language': 'de-DE',
+        'work_days': 62,
+        'keep_subtasks_on_repeat': false,
         'frontend_settings': {
           'quick_add_magic_mode': 'disabled',
           'quick_add_default_reminders': [
@@ -297,6 +302,7 @@ void main() {
           'date_display': 'weekdayDayMonthYear',
           'time_format': '24h',
           'default_view': 'table',
+          'default_due_time': '08:30',
         },
       });
     });
@@ -315,6 +321,7 @@ void main() {
           dateDisplay: SettingChange.clear(),
           timeFormat: SettingChange.clear(),
           defaultViewKind: SettingChange.clear(),
+          defaultDueTime: SettingChange.clear(),
         ),
       );
 
@@ -325,6 +332,7 @@ void main() {
           'date_display': null,
           'time_format': null,
           'default_view': null,
+          'default_due_time': null,
         },
       });
     });

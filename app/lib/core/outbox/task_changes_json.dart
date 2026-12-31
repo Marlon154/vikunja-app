@@ -8,8 +8,9 @@ import 'package:vikunja_domain/vikunja_domain.dart';
 /// relation deltas as `{"added": [{"kind", "other"}], "removed": [...]}`,
 /// kanban placements as `{"<view id>": {"bucket_id", "position"}}`
 /// (`position` absent to keep the server's), list positions as
-/// `{"<view id>": <position>}`, the views an Undo puts back as
-/// `restored_views`, the description's base and checkbox
+/// `{"<view id>": <position>}`, an exact repeat rule beside its
+/// approximation as `calendar_repeat` (`CalendarRepeat.toWire`), the views
+/// an Undo puts back as `restored_views`, the description's base and checkbox
 /// taps as `description_base` and `checklist_toggles`
 /// (`[{"item_id", "checked"}]` or `[{"ordinal", "text", "checked"}]`),
 /// and a repeating task's done base as
@@ -39,6 +40,8 @@ Map<String, Object?> taskChangesToJson(TaskChanges changes) => {
   if (changes.endDate case final date?) 'end_date': _dateJson(date),
   'repeat_after': ?changes.repeatAfter?.inSeconds,
   'repeat_mode': ?changes.repeatMode?.value,
+  'calendar_repeat': ?changes.calendarRepeat?.toWire(),
+  'duration': ?changes.duration?.inSeconds,
   'project_id': ?changes.projectId,
   'project_base': ?changes.projectBase,
   if (changes.labels case final labels?) 'labels': _idSetJson(labels),
@@ -78,6 +81,11 @@ TaskChanges taskChangesFromJson(Map<String, Object?> json) => TaskChanges(
     final int value => RepeatMode.fromValue(value),
     _ => null,
   },
+  calendarRepeat: calendarRepeatFromJson(json['calendar_repeat']),
+  duration: switch (json['duration']) {
+    final int seconds => Duration(seconds: seconds),
+    _ => null,
+  },
   projectId: json['project_id'] as int?,
   projectBase: json['project_base'] as int?,
   labels: _idSetChange(json['labels']),
@@ -96,6 +104,12 @@ TaskChanges taskChangesFromJson(Map<String, Object?> json) => TaskChanges(
   coverImageAttachmentId: json['cover_image_attachment_id'] as int?,
   doneBase: _doneBase(json['done_base']),
 );
+
+/// Absent in what an earlier version stored.
+CalendarRepeat? calendarRepeatFromJson(Object? value) => switch (value) {
+  final Map<String, Object?> rule => CalendarRepeat.fromWire(rule),
+  _ => null,
+};
 
 /// Instants in UTC; `reminder` is absent while a relative one has none.
 List<Map<String, Object?>> remindersToJson(List<TaskReminder> reminders) => [

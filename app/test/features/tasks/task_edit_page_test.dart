@@ -20,6 +20,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_detail_sheet.dar
 import '../../helpers/editor_bridge_fakes.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
+import '../../helpers/server_connections.dart';
 import '../../helpers/sync_fakes.dart';
 
 void main() {
@@ -56,9 +57,13 @@ void main() {
   /// What the page popped with, once it did.
   late Future<bool?> popped;
 
-  Future<void> openEditPage(WidgetTester tester, int id) async {
+  Future<void> openEditPage(
+    WidgetTester tester,
+    int id, {
+    ServerConnection? connection,
+  }) async {
     usePhoneSurface(tester, logicalSize: const Size(360, 2200));
-    await pumpSignedInApp(tester, sync: data, now: now);
+    await pumpSignedInApp(tester, sync: data, now: now, connection: connection);
     popped = routerOf(tester).push<bool>(AppRoutes.taskEdit(id));
     await tester.pumpAndSettle();
   }
@@ -1158,6 +1163,44 @@ void main() {
         data.tasks.updates.last.$2,
         const TaskChanges(repeatAfter: Duration.zero),
       );
+    });
+
+    testWidgets('on the fork a calendar rule is edited as such, and a length '
+        'plans the end', (tester) async {
+      final start = now.add(const Duration(days: 1));
+      data.tasks.all = [
+        sampleTask(
+          id: 1,
+          title: 'Gym',
+          start: start,
+          repeatAfter: const Duration(days: 1),
+        ).copyWith(
+          calendarRepeat: const CalendarRepeat(unit: .weekday, weekdays: 0x2a),
+        ),
+      ];
+      await openEditPage(tester, 1, connection: forkServer());
+      expect(find.text(en.forkRepeatLockedHint), findsNothing);
+
+      await tapVisible(tester, find.text('Wed'));
+      await tapVisible(tester, find.text('1 h'));
+      await save(tester);
+
+      expect(
+        data.tasks.updates.single.$2,
+        TaskChanges(
+          endDate: DateChange.set(start.add(const Duration(hours: 1)).toUtc()),
+          duration: const Duration(hours: 1),
+          repeatAfter: const Duration(days: 1),
+          repeatMode: RepeatMode.afterAmount,
+          calendarRepeat: const CalendarRepeat(unit: .weekday, weekdays: 0x22),
+        ),
+      );
+    });
+
+    testWidgets('another server is not asked for a length', (tester) async {
+      await openEditPage(tester, 1);
+      expect(find.text(en.forkDuration), findsNothing);
+      expect(find.text(en.forkRepeatUnitMonths), findsNothing);
     });
 
     testWidgets('a preset sets the repeat, Never removes it', (tester) async {

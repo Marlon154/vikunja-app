@@ -12,6 +12,27 @@ enum CalendarRepeatUnit {
   weekday,
 }
 
+/// What happens to a task's subtasks when it repeats.
+enum RepeatSubtasks {
+  /// As the settings of the task's creator say. The server keeps another
+  /// choice once made: none goes back to this one.
+  byDefault(''),
+
+  /// They open again, and their dates move along.
+  reopen('reopen'),
+
+  /// They stay as they are.
+  keep('keep');
+
+  new(this.wireName);
+
+  final String wireName;
+
+  static RepeatSubtasks fromWire(Object? value) =>
+      values.where((choice) => choice.wireName == value).firstOrNull ??
+      byDefault;
+}
+
 /// The exact rule a server with calendar repeats sends beside
 /// [Task.repeatAfter] and [Task.repeatMode], which only approximate it: a
 /// task repeating on Mondays and Fridays arrives there as "every day". Such a
@@ -24,6 +45,7 @@ final class CalendarRepeat {
     this.interval = 1,
     this.weekdays = 0,
     this.fromCompletion = false,
+    this.subtasks = RepeatSubtasks.byDefault,
   });
 
   /// From the task's own fields, or null where it has no such rule: on a
@@ -39,6 +61,7 @@ final class CalendarRepeat {
       interval: interval is int && interval > 0 ? interval : 1,
       weekdays: weekdays is int ? weekdays & everyWeekday : 0,
       fromCompletion: json['repeat_from_completion'] == true,
+      subtasks: RepeatSubtasks.fromWire(json['repeat_subtasks']),
     );
   }
 
@@ -47,6 +70,8 @@ final class CalendarRepeat {
     'repeat_interval': interval,
     'repeat_weekdays': weekdays,
     'repeat_from_completion': fromCompletion,
+    if (subtasks != RepeatSubtasks.byDefault)
+      'repeat_subtasks': subtasks.wireName,
   };
 
   static const everyWeekday = 0x7f;
@@ -62,6 +87,40 @@ final class CalendarRepeat {
 
   /// Counted from when the task is marked done.
   final bool fromCompletion;
+
+  final RepeatSubtasks subtasks;
+
+  /// About how long one [interval] of [unit] is, which is what the server
+  /// limits to [Task.maxRepeatAfter].
+  static Duration approximateLength(CalendarRepeatUnit unit) => switch (unit) {
+    .second => const Duration(seconds: 1),
+    .minute => const Duration(minutes: 1),
+    .hour => const Duration(hours: 1),
+    .day => const Duration(days: 1),
+    .week || .weekday => const Duration(days: 7),
+    .month => const Duration(days: 30),
+    .year => const Duration(days: 365),
+  };
+
+  /// The most [interval] the server takes for [unit].
+  static int maxInterval(CalendarRepeatUnit unit) =>
+      Task.maxRepeatAfter.inSeconds ~/ approximateLength(unit).inSeconds;
+
+  /// [Task.repeatMode] and [Task.repeatAfter] for this rule, as the server
+  /// fills them for clients that know only those.
+  RepeatMode get approximateMode => fromCompletion
+      ? RepeatMode.fromCurrentDate
+      : unit == CalendarRepeatUnit.month && interval == 1
+      ? RepeatMode.monthly
+      : RepeatMode.afterAmount;
+
+  Duration get approximateAfter => switch (unit) {
+    _ when approximateMode == RepeatMode.monthly => Duration.zero,
+    .weekday when !_onOneDay => const Duration(days: 1),
+    _ => approximateLength(unit) * interval,
+  };
+
+  bool get _onOneDay => weekdays != 0 && weekdays & (weekdays - 1) == 0;
 
   bool repeatsOn(int weekday) => weekdays & (1 << (weekday % 7)) != 0;
 
@@ -79,10 +138,12 @@ final class CalendarRepeat {
       other.unit == unit &&
       other.interval == interval &&
       other.weekdays == weekdays &&
-      other.fromCompletion == fromCompletion;
+      other.fromCompletion == fromCompletion &&
+      other.subtasks == subtasks;
 
   @override
-  int get hashCode => Object.hash(unit, interval, weekdays, fromCompletion);
+  int get hashCode =>
+      Object.hash(unit, interval, weekdays, fromCompletion, subtasks);
 
   @override
   String toString() => 'CalendarRepeat(${toWire()})';

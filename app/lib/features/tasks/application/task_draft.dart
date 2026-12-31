@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_logic/vikunja_logic.dart' show shiftWallClock;
+import 'package:vikunja_mobile/features/tasks/application/calendar_repeat_editor.dart';
+import 'package:vikunja_mobile/features/tasks/application/planned_duration.dart';
 import 'package:vikunja_mobile/features/tasks/application/reminder_editing.dart';
 import 'package:vikunja_mobile/features/tasks/application/repeat_editor.dart';
 
@@ -21,6 +23,8 @@ final class TaskDraft {
     required this.labels,
     required this.assignees,
     required this.reminders,
+    this.calendarRepeat,
+    this.duration = Duration.zero,
   });
 
   factory fromTask(Task task) => TaskDraft(
@@ -43,6 +47,7 @@ final class TaskDraft {
           relativeTo: reminder.relativeTo,
         ),
     ],
+    duration: task.duration,
   );
 
   final String title;
@@ -62,12 +67,19 @@ final class TaskDraft {
   final List<User> assignees;
   final List<TaskReminder> reminders;
 
+  /// Set once the user changes the repeat on a server with calendar repeats;
+  /// it then stands for [repeat].
+  final CalendarRepeatSetting? calendarRepeat;
+
+  /// How long the task takes, zero for no answer.
+  final Duration duration;
+
   ReminderDates get reminderDates =>
       (due: dueDate, start: startDate, end: endDate);
 
   bool get hasTitle => title.trim().isNotEmpty;
 
-  bool get isValid => hasTitle && repeat.isValid;
+  bool get isValid => hasTitle && (calendarRepeat?.isValid ?? repeat.isValid);
 
   /// Whether the server takes the title [diff] sends against [original]:
   /// it checks the limit only on a title that changes, so a stored longer
@@ -102,6 +114,8 @@ final class TaskDraft {
     List<Label>? labels,
     List<User>? assignees,
     List<TaskReminder>? reminders,
+    CalendarRepeatSetting? calendarRepeat,
+    Duration? duration,
   }) => TaskDraft(
     title: title ?? this.title,
     projectId: projectId ?? this.projectId,
@@ -115,6 +129,8 @@ final class TaskDraft {
     labels: labels ?? this.labels,
     assignees: assignees ?? this.assignees,
     reminders: reminders ?? this.reminders,
+    calendarRepeat: calendarRepeat ?? this.calendarRepeat,
+    duration: duration ?? this.duration,
   );
 
   /// With another start. The end moves along, so the task takes as long as
@@ -130,6 +146,26 @@ final class TaskDraft {
           ? end
           : shiftWallClock(end, from: start, to: value),
     );
+  }
+
+  /// With another length: the end of a time slot follows, and a start time
+  /// without an end gets one.
+  TaskDraft withDuration(Duration value) => copyWith(
+    duration: value,
+    endDate: endForDuration(startDate, endDate, value),
+  );
+
+  /// With the length its dates now say, after a change of them.
+  TaskDraft withDurationOfDates() =>
+      copyWith(duration: durationForDates(startDate, endDate, duration));
+
+  /// With another start on a server with task durations: a start time
+  /// without an end gets the one its length gives it.
+  TaskDraft withStartAndDuration(DateTime? value) {
+    final moved = withStartDate(value);
+    return moved.endDate == null && moved.duration > Duration.zero
+        ? moved.withDuration(moved.duration)
+        : moved.withDurationOfDates();
   }
 
   static List<T> _distinctById<T>(List<T> items, int Function(T item) id) {
@@ -164,19 +200,28 @@ final class TaskDraft {
   /// repeat sends the seconds and the mode that differ from the task's
   /// own, so removing a repeat is `0` and mode `0`. A calendar rule they only
   /// approximate can be removed, never changed: the server would take the
-  /// approximation as the new rule. Labels and assignees
-  /// go as the ids added and removed, a label created here compared by the
-  /// server id [labelRemaps] has for its temporary one; reminders as the
-  /// whole list, once it holds other reminders than the task's in any
-  /// order.
+  /// approximation as the new rule. A [calendarRepeat] goes as a whole rule
+  /// instead, with its approximation. Labels and assignees go as the ids
+  /// added and removed, a label created here compared by the server id
+  /// [labelRemaps] has for its temporary one; reminders as the whole list,
+  /// once it holds other reminders than the task's in any order.
   TaskChanges diff(Task original, {Map<int, int> labelRemaps = const {}}) {
     final base = TaskDraft.fromTask(original);
     final repeatChanged =
+        calendarRepeat == null &&
         repeat != base.repeat &&
         (repeat.mode == RepeatEditorMode.none ||
             (original.calendarRepeat?.fitsRepeatFields ?? true));
-    final repeatAfter = repeat.repeatAfter;
-    final repeatMode = repeat.repeatMode;
+    final setting = calendarRepeat;
+    final rule = setting?.rule;
+    final ruleChanged =
+        setting != null &&
+        rule != CalendarRepeatSetting.fromTask(original).rule;
+    final (repeatAfter, repeatMode) = switch (rule) {
+      _ when setting == null => (repeat.repeatAfter, repeat.repeatMode),
+      final rule? => (rule.approximateAfter, rule.approximateMode),
+      null => (Duration.zero, RepeatMode.afterAmount),
+    };
     return TaskChanges(
       title: _sentTitle(original),
       projectId: projectId != base.projectId ? projectId : null,
@@ -186,12 +231,16 @@ final class TaskDraft {
       priority: priority != base.priority ? priority.value : null,
       percentDone: percentDone != base.percentDone ? percentDone : null,
       hexColor: hexColor != base.hexColor ? hexColor : null,
-      repeatAfter: repeatChanged && repeatAfter != original.repeatAfter
+      repeatAfter:
+          ruleChanged || repeatChanged && repeatAfter != original.repeatAfter
           ? repeatAfter
           : null,
-      repeatMode: repeatChanged && repeatMode != original.repeatMode
+      repeatMode:
+          ruleChanged || repeatChanged && repeatMode != original.repeatMode
           ? repeatMode
           : null,
+      calendarRepeat: ruleChanged ? rule : null,
+      duration: duration != base.duration ? duration : null,
       labels: _idSetChange(
         [for (final label in labels) labelRemaps[label.id] ?? label.id],
         [
@@ -236,7 +285,9 @@ final class TaskDraft {
       other.repeat == repeat &&
       listEquals(other.labels, labels) &&
       listEquals(other.assignees, assignees) &&
-      listEquals(other.reminders, reminders);
+      listEquals(other.reminders, reminders) &&
+      other.calendarRepeat == calendarRepeat &&
+      other.duration == duration;
 
   @override
   int get hashCode => Object.hash(
@@ -252,5 +303,7 @@ final class TaskDraft {
     Object.hashAll(labels),
     Object.hashAll(assignees),
     Object.hashAll(reminders),
+    calendarRepeat,
+    duration,
   );
 }

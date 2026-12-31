@@ -33,6 +33,9 @@ class Tasks extends Table {
 
   /// The fork's: `CalendarRepeat.toWire` as JSON, null without such a rule.
   TextColumn get calendarRepeat => text().nullable()();
+
+  /// The fork's: the planned length in seconds, null for none.
+  IntColumn get duration => integer().nullable()();
   IntColumn get bucketId => integer()();
   IntColumn get createdById => integer().nullable()();
   IntColumn get created => integer().map(const EpochMillis()).nullable()();

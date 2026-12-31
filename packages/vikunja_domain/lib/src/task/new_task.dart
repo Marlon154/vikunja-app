@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:vikunja_domain/src/task/calendar_repeat.dart';
 import 'package:vikunja_domain/src/task/task.dart';
 import 'package:vikunja_domain/src/task/task_reminder.dart';
 
@@ -18,6 +19,8 @@ final class NewTask {
     this.hexColor = '',
     this.repeatAfter = Duration.zero,
     this.repeatMode = RepeatMode.afterAmount,
+    this.calendarRepeat,
+    this.duration = Duration.zero,
     this.isFavorite = false,
     this.reminders = const [],
   });
@@ -35,6 +38,13 @@ final class NewTask {
   final String hexColor;
   final Duration repeatAfter;
   final RepeatMode repeatMode;
+
+  /// The exact rule that [repeatAfter] and [repeatMode] approximate, sent in
+  /// their place to a server with calendar repeats.
+  final CalendarRepeat? calendarRepeat;
+
+  /// Left out for a server without task durations.
+  final Duration duration;
   final bool isFavorite;
 
   /// Sent with the create on both API versions. Labels and assignees are
@@ -56,6 +66,8 @@ final class NewTask {
       other.hexColor == hexColor &&
       other.repeatAfter == repeatAfter &&
       other.repeatMode == repeatMode &&
+      other.calendarRepeat == calendarRepeat &&
+      other.duration == duration &&
       other.isFavorite == isFavorite &&
       _sameReminders(other.reminders, reminders);
 
@@ -80,6 +92,8 @@ final class NewTask {
     hexColor,
     repeatAfter,
     repeatMode,
+    calendarRepeat,
+    duration,
     isFavorite,
     Object.hashAll(reminders),
   );

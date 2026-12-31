@@ -53,6 +53,51 @@ void main() {
       expect(decodeTaskChanges(json), changes);
     });
 
+    test('an exact repeat rule stands beside its approximation, a duration '
+        'in seconds, and both are absent in an older payload', () {
+      const changes = TaskChanges(
+        repeatAfter: Duration(days: 1),
+        repeatMode: RepeatMode.afterAmount,
+        calendarRepeat: CalendarRepeat(
+          unit: .weekday,
+          weekdays: 0x2a,
+          subtasks: .reopen,
+        ),
+        duration: Duration(minutes: 90),
+      );
+
+      final json = encodeTaskChanges(changes);
+
+      expect(jsonDecode(json), {
+        'repeat_after': 86400,
+        'repeat_mode': 0,
+        'calendar_repeat': {
+          'repeat_unit': 'weekday',
+          'repeat_interval': 1,
+          'repeat_weekdays': 0x2a,
+          'repeat_from_completion': false,
+          'repeat_subtasks': 'reopen',
+        },
+        'duration': 5400,
+      });
+      expect(decodeTaskChanges(json), changes);
+      expect(
+        decodeTaskChanges('{"repeat_after":86400,"repeat_mode":0}'),
+        const TaskChanges(
+          repeatAfter: Duration(days: 1),
+          repeatMode: RepeatMode.afterAmount,
+        ),
+      );
+      const task = NewTask(
+        projectId: 1,
+        title: 'Gym',
+        repeatAfter: Duration(days: 1),
+        calendarRepeat: CalendarRepeat(unit: .weekday, weekdays: 0x2a),
+        duration: Duration(minutes: 90),
+      );
+      expect(decodeNewTask(encodeNewTask(task)), task);
+    });
+
     test('a removed repeat is zero seconds in the default mode', () {
       const removed = TaskChanges(
         repeatAfter: Duration.zero,

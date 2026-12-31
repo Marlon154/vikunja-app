@@ -21,6 +21,12 @@ final class WriteTransport {
       _takesAccessRemovalChoice =
           connection.preferredApiVersion == ApiVersion.v2 &&
           connection.capabilities.has(Capability.accessRemovalChoice),
+      takesCalendarRepeats =
+          connection.preferredApiVersion == ApiVersion.v2 &&
+          connection.capabilities.has(Capability.calendarRepeats),
+      takesDurations =
+          connection.preferredApiVersion == ApiVersion.v2 &&
+          connection.capabilities.has(Capability.taskDuration),
       _base = connection.apiBaseUri(connection.preferredApiVersion);
 
   final Dio _dio;
@@ -46,6 +52,11 @@ final class WriteTransport {
 
   /// Checked against the API in use as well, as [asksBeforeAccessLoss] is.
   final bool _takesAccessRemovalChoice;
+
+  /// The fork's fields of a task, which any other server refuses (422).
+  /// Checked against the API in use as well, as [asksBeforeAccessLoss] is.
+  final bool takesCalendarRepeats;
+  final bool takesDurations;
   final Uri _base;
 
   String get createMethod => switch (version) {

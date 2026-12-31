@@ -87,6 +87,14 @@ UserSettings userSettingsFrom(
       TaskRelationKind.fromWire(kind) ?? TaskRelationKind.related,
     _ => TaskRelationKind.related,
   },
+  workDays: switch (top['work_days']) {
+    final int days when days >= 1 && days <= 127 => days,
+    _ => null,
+  },
+  keepSubtasksOnRepeat: switch (top['keep_subtasks_on_repeat']) {
+    final bool keep => keep,
+    _ => null,
+  },
 );
 
 // The web's getDateWithTime takes only two-digit hours, where the server's

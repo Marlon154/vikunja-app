@@ -82,7 +82,7 @@ final class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   @override
-  int get schemaVersion => 1000;
+  int get schemaVersion => 1001;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -124,11 +124,20 @@ final class AppDatabase extends _$AppDatabase {
           await m.addColumn(scheduledNotifications, column);
         }
       }
-      if (to >= 1000 &&
-          !await _hasColumn(tasks.actualTableName, tasks.calendarRepeat.name)) {
-        await m.addColumn(tasks, tasks.calendarRepeat);
+      var hasNewTaskColumn = false;
+      for (final (version, column) in [
+        (1000, tasks.calendarRepeat),
+        (1001, tasks.duration),
+      ]) {
+        if (to >= version &&
+            !await _hasColumn(tasks.actualTableName, column.name)) {
+          await m.addColumn(tasks, column);
+          hasNewTaskColumn = true;
+        }
+      }
+      if (hasNewTaskColumn) {
         // A sync brings only tasks that changed. The next one is a full one,
-        // so that every task gets its rule before it can be edited.
+        // so that every task gets its value before it can be edited.
         await customStatement(
           "DELETE FROM sync_state WHERE key = 'last_full_sync_at'",
         );

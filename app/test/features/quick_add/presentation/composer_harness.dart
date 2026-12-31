@@ -101,6 +101,9 @@ final class ComposerHarness {
   );
   FakeAppShortcuts shortcuts = FakeAppShortcuts();
 
+  /// A 2.7 server unless given.
+  ServerConnection? connection;
+
   /// What the app's clock says; a test may move it while the app runs.
   DateTime now = composerNow;
 
@@ -155,6 +158,7 @@ final class ComposerHarness {
     await pumpSignedInApp(
       tester,
       sync: data,
+      connection: connection,
       overrides: [clockProvider.overrideWithValue(() => now), ...overrides],
     );
   }
