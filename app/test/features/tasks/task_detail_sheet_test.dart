@@ -179,6 +179,12 @@ void main() {
   testWidgets('opens over the tab bar, which it blocks', (tester) async {
     usePhoneSurface(tester);
     await pumpSignedInApp(tester, sync: data, now: now);
+    await tester.scrollUntilVisible(
+      find.text('Bare task'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bare task'));
     await tester.pumpAndSettle();
 
