@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/core/attachments/pending_upload.dart';
 import 'package:vikunja_mobile/core/db/app_database.dart';
 import 'package:vikunja_mobile/core/db/epoch_millis.dart';
@@ -22,6 +23,7 @@ import 'package:vikunja_mobile/core/outbox/sync_problem.dart';
 import 'package:vikunja_mobile/core/outbox/task_changes_json.dart';
 import 'package:vikunja_mobile/core/outbox/task_deletion.dart';
 import 'package:vikunja_mobile/core/outbox/upload_json.dart';
+import 'package:vikunja_mobile/core/repositories/task_lists.dart';
 
 part 'outbox_dao.g.dart';
 
@@ -275,32 +277,188 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
     return true;
   });
 
-  /// Queues the Undo of a Done as [queueUpdate] does, with [restored] the
-  /// dates and reminders from before the Done, which the server moves on a
-  /// repeating task's Done. None are restored while the Done has not left
-  /// the device (it moved nothing), nor one that an edit queued since has
-  /// set (it is what the user set last).
-  Future<bool> queueUndoDone(
+  /// [queueUpdate] for a change with which the server moves the task in its
+  /// views: where it was before, for the Undo ([queueUndoDone],
+  /// [queueUndoMove]). Null when nothing was changed.
+  Future<TaskPlaces?> queueMoving(
     int localOrServerId,
-    TaskChanges restored, {
+    TaskChanges changes, {
     required DateTime now,
   }) => transaction(() async {
     final taskId = await attachedDatabase.tasksDao.resolveId(localOrServerId);
+    final row = await _row(taskId);
+    if (row == null) return null;
+    final places = await _placesOf(row);
+    return await queueUpdate(taskId, changes, now: now) ? places : null;
+  });
+
+  Future<TaskPlaces> _placesOf(TaskRow row) async {
+    final pending = _pendingOf(row);
+    return (
+      stored: await attachedDatabase.listSnapshotsDao.placesOf(
+        row.id,
+        projectId: row.projectId,
+      ),
+      queued: TaskChanges(
+        kanban: pending.kanban,
+        positions: pending.positions,
+        restoredViews: pending.restoredViews,
+      ),
+    );
+  }
+
+  /// Queues the Undo of a Done as [queueUpdate] does, with what the server
+  /// changes with it as it was in [previous] and [places]: a repeating
+  /// task's dates and reminders, which it moves on, and its checklist, which
+  /// it clears, and the card's columns. While the Done has not left the
+  /// device it changed nothing there: only a card move goes back that was
+  /// queued before it, which it dropped ([TaskChanges.merge]). What an edit
+  /// queued since has set stays (it is what the user set last).
+  Future<bool> queueUndoDone(
+    Task previous,
+    TaskPlaces places, {
+    required DateTime now,
+  }) => transaction(() async {
+    final taskId = await attachedDatabase.tasksDao.resolveId(previous.id);
+    final row = await _row(taskId);
+    if (row == null) return false;
     final unsent = switch (await _unsentUpdate(taskId)) {
       final op? => decodeTaskChanges(op.payload),
       null => const TaskChanges(),
     };
-    final undo = unsent.done == true
-        ? const TaskChanges(done: false)
-        : TaskChanges(
+    final pending = _pendingOf(row);
+    final sent = unsent.done != true;
+    var undo = const TaskChanges(done: false);
+    if (sent && previous.repeats) {
+      undo = TaskChanges(
+        done: false,
+        dueDate: unsent.dueDate == null ? _setTo(previous.dueDate) : null,
+        startDate: unsent.startDate == null ? _setTo(previous.startDate) : null,
+        endDate: unsent.endDate == null ? _setTo(previous.endDate) : null,
+        reminders: unsent.reminders == null && previous.reminders.isNotEmpty
+            ? previous.reminders
+            : null,
+      );
+      if (unsent.description == null) {
+        undo = undo.merge(
+          _ticksRestored(
+            previous.description,
+            shown: row.description,
+            answered: pending.done != true,
+          ),
+        );
+      }
+    }
+    if (row.projectId == previous.projectId) {
+      if (sent) {
+        undo = undo.merge(
+          await _columnsBack(
+            places.stored,
             done: false,
-            dueDate: unsent.dueDate == null ? restored.dueDate : null,
-            startDate: unsent.startDate == null ? restored.startDate : null,
-            endDate: unsent.endDate == null ? restored.endDate : null,
-            reminders: unsent.reminders == null ? restored.reminders : null,
-          );
-    return await queueUpdate(localOrServerId, undo, now: now);
+            // Without such a column the Done left the card in its own.
+            on: (view) =>
+                (previous.repeats ? view.defaultBucketId : view.doneBucketId) !=
+                0,
+          ),
+        );
+      }
+      undo = undo
+          .merge(await _columnsBack(places.queued, done: false))
+          .merge(await _columnsBack(pending, done: false));
+    }
+    return await queueUpdate(taskId, undo, now: now);
   });
+
+  /// The columns of [places] on the boards the test [on] takes, without one
+  /// that contradicts [done]: a move there would change it.
+  Future<TaskChanges> _columnsBack(
+    TaskChanges places, {
+    required bool done,
+    bool Function(ProjectView view)? on,
+  }) async {
+    final columns = <int, BucketPlacement>{};
+    for (final MapEntry(key: viewId, value: placement)
+        in places.kanban?.entries ?? const <MapEntry<int, BucketPlacement>>[]) {
+      final view = await attachedDatabase.projectsDao.loadView(viewId);
+      if (view == null) continue;
+      final doneBucket = view.doneBucketId;
+      if (doneBucket != 0 && (placement.bucketId == doneBucket) != done) {
+        continue;
+      }
+      if (on == null || on(view)) columns[viewId] = placement;
+    }
+    return columns.isEmpty
+        ? const TaskChanges()
+        : TaskChanges(
+            kanban: columns,
+            restoredViews: _restoredOf(places, columns.keys),
+          );
+  }
+
+  static Set<int>? _restoredOf(TaskChanges places, Iterable<int> viewIds) {
+    final views = viewIds.toSet().intersection(places.restoredViews ?? {});
+    return views.isEmpty ? null : views;
+  }
+
+  /// Queues the way back to the project of [previous], and to its [places]
+  /// there: the server forgets them with the move, and a change of project
+  /// drops the queued ones ([TaskChanges.merge]).
+  Future<bool> queueUndoMove(
+    Task previous,
+    TaskPlaces places, {
+    required DateTime now,
+  }) => transaction(() async {
+    final taskId = await attachedDatabase.tasksDao.resolveId(previous.id);
+    final row = await _row(taskId);
+    if (row == null) return false;
+    final sent = switch (await _unsentUpdate(taskId)) {
+      final op? => decodeTaskChanges(op.payload).projectId == null,
+      null => true,
+    };
+    var undo = TaskChanges(projectId: previous.projectId);
+    for (final back in [if (sent) places.stored, places.queued]) {
+      undo = undo.merge(await _columnsBack(back, done: row.done));
+      if (back.positions case final positions?) {
+        undo = undo.merge(
+          TaskChanges(
+            positions: positions,
+            restoredViews: _restoredOf(back, positions.keys),
+          ),
+        );
+      }
+    }
+    return await queueUpdate(taskId, undo, now: now);
+  });
+
+  /// Only a date the task had: the server never moves an unset one.
+  static DateChange? _setTo(DateTime? date) =>
+      date == null ? null : DateChange.set(date);
+
+  /// The checklist ticks of [previous] put back. While the Done is not
+  /// [answered], the server's description is taken to be [previous] without
+  /// them, or [shown] when that is neither. Once it is, [shown] still being
+  /// [previous] means a server before 2.4, which keeps them.
+  static TaskChanges _ticksRestored(
+    String previous, {
+    required String shown,
+    required bool answered,
+  }) {
+    final ticks = checklistTicksOf(previous);
+    if (ticks.isEmpty || (answered && shown == previous)) {
+      return const TaskChanges();
+    }
+    final cleared = withoutChecklistTicks(previous);
+    final edited = shown != previous && shown != cleared;
+    final base = edited ? shown : cleared;
+    final restored = edited ? rebaseChecklistToggles(shown, ticks) : previous;
+    return restored == base
+        ? const TaskChanges()
+        : TaskChanges(
+            description: restored,
+            descriptionBase: base,
+            checklistToggles: ticks,
+          );
+  }
 
   /// A move carries the project the row shows as its base; merged into an
   /// unsent move it keeps that one's, so the sender can tell a move taken
@@ -893,10 +1051,17 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
     await apply();
   });
 
-  /// A claimed op that cannot go yet goes back to the queue as it was.
-  Future<void> unclaim(String id) =>
+  /// A claimed op that cannot go yet goes back to the queue as it was; with
+  /// [claimedAt], its `last_attempt_at`, only while no other sender has
+  /// claimed it since.
+  Future<void> unclaim(String id, {DateTime? claimedAt}) =>
       (update(outbox)..where(
-            (o) => o.id.equals(id) & o.state.equals(OutboxState.sending.name),
+            (o) =>
+                o.id.equals(id) &
+                o.state.equals(OutboxState.sending.name) &
+                (claimedAt == null
+                    ? const Constant(true)
+                    : o.lastAttemptAt.equalsValue(claimedAt)),
           ))
           .write(OutboxCompanion(state: Value(OutboxState.pending.name)));
 
@@ -957,6 +1122,54 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
     return true;
   });
 
+  /// The occurrence the Done of [op] is for, before its dates, reminders or
+  /// repeat go out ahead of it: without `sent_at`, as the Done itself has not
+  /// been sent and an edit may still join it.
+  Future<void> noteOccurrence(OutboxRow op, DoneBase base) =>
+      transaction(() async {
+        final stored = await find(op.id);
+        if (stored == null || !_sameClaim(stored, op)) return;
+        await _write(
+          op.id,
+          OutboxCompanion(
+            payload: Value(
+              encodeTaskChanges(
+                withDoneBase(decodeTaskChanges(stored.payload), base),
+              ),
+            ),
+          ),
+        );
+      });
+
+  static bool _sameClaim(OutboxRow stored, OutboxRow claimed) =>
+      stored.state == OutboxState.sending.name &&
+      stored.lastAttemptAt == claimed.lastAttemptAt;
+
+  /// The server took the first part of [op] as [current] shows; what is left
+  /// goes next, as [rest]. With a done base in it that is a repeating task's
+  /// first Done attempt, made at [sentAt] (see [markDoneAttempt]). False,
+  /// with nothing written, when the claim [op] no longer holds: an edit made
+  /// since may be in its payload.
+  Future<bool> settleSentPart(
+    OutboxRow op,
+    TaskChanges rest,
+    Task current, {
+    required DateTime sentAt,
+  }) => transaction(() async {
+    final stored = await find(op.id);
+    if (stored == null || !_sameClaim(stored, op)) return false;
+    await _write(
+      op.id,
+      OutboxCompanion(
+        payload: Value(encodeTaskChanges(rest)),
+        sentAt: Value(rest.doneBase == null ? null : sentAt.toUtc()),
+      ),
+    );
+    await _refreshPendingChanges(op.taskId);
+    await attachedDatabase.tasksDao.upsertAll([current]);
+    return true;
+  });
+
   /// The occurrence moved on. Retire its Done before sending [rest], so
   /// another failure (including a description conflict) never revives it.
   /// Keep [unmatched] separately, as a notice rather than a pending edit:
@@ -985,6 +1198,7 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
     }
     await _refreshPendingChanges(op.taskId);
     await attachedDatabase.tasksDao.upsertAll([current]);
+    await attachedDatabase.kanbanDao.followDone(current, done: true);
   });
 
   /// "Keep my version" for a repeating task's notice ([settleDone]): what
@@ -1095,6 +1309,25 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
         return true;
       });
 
+  /// The server refused the request of the task create or upload [claim],
+  /// which it therefore never made: a reset before the refusal is stored
+  /// sends the op again. Nothing for an op an earlier attempt may have made.
+  Future<void> forgetPosted(OutboxRow claim) => transaction(() async {
+    final op = await find(claim.id);
+    if (op == null ||
+        op.sentAt != null ||
+        op.state != OutboxState.sending.name ||
+        op.lastAttemptAt != claim.lastAttemptAt ||
+        (op.kind != OutboxOperationKind.createTask.name &&
+            op.kind != OutboxOperationKind.uploadAttachment.name)) {
+      return;
+    }
+    await _write(
+      op.id,
+      OutboxCompanion(payload: Value(withoutPostedAt(op.payload))),
+    );
+  });
+
   /// Whether the claim of the task create or upload [op] left `sending`
   /// may have reached the server: only once it reached [markPosted] or
   /// [markCreatePosted]. Before that it only read (the create's project, the
@@ -1158,6 +1391,9 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
         withoutRelatedTasks(decodeTaskChanges(payload), {otherTaskId}),
       );
     }
+    // Found before the body goes out, so the Done of this op is still here:
+    // an Undo must be able to take it back.
+    final neverSent = failure is DescriptionConflict;
     final newer = await _newerUnsent(op);
     if (op.kind == OutboxOperationKind.createTask.name) {
       if (await hasQueuedDelete(op.taskId)) {
@@ -1180,8 +1416,11 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
     }
     if (newer == null ||
         (newer.kind == OutboxOperationKind.updateTask.name &&
-            (op.sentAt != null || newer.sentAt != null))) {
-      await _write(id, failedWith(failure, payload: payload));
+            (op.sentAt != null && !neverSent || newer.sentAt != null))) {
+      await _write(
+        id,
+        failedWith(failure, payload: payload, forgetSentAt: neverSent),
+      );
       await _refreshPendingChanges(op.taskId);
       return;
     }
@@ -1572,6 +1811,51 @@ final class OutboxDao extends DatabaseAccessor<AppDatabase>
             .getSingleOrNull();
     return op != null;
   }
+
+  /// The tasks with a queued move, a refused one included, to a project
+  /// outside [projectIds]. Which project the server has them in, only the
+  /// server knows: an attempt without an answer or the web may have moved
+  /// them. It cannot be asked while a request of the task's is under way,
+  /// nor for a new task of [projectIds] before its create is through. Not
+  /// for a task whose delete is queued, nor for one whose refused or
+  /// unconfirmed create keeps it here.
+  Future<List<({int taskId, bool underWay})>> queuedMovesOutside(
+    Set<int> projectIds,
+  ) => transaction(() async {
+    final updates =
+        await (select(outbox)..where(
+              (o) =>
+                  o.kind.equals(OutboxOperationKind.updateTask.name) &
+                  _isNotScheduleNotice(o),
+            ))
+            .get();
+    final moved = <({int taskId, bool underWay})>[];
+    for (final taskId in {for (final op in updates) op.taskId}) {
+      final target = (await pendingChangesFor(taskId))?.projectId;
+      if (target == null ||
+          projectIds.contains(target) ||
+          await hasQueuedDelete(taskId)) {
+        continue;
+      }
+      if (taskId < 0) {
+        final create = await _createOf(taskId);
+        if (create == null ||
+            create.state == OutboxState.failed.name ||
+            !projectIds.contains(decodeNewTask(create.payload).projectId)) {
+          continue;
+        }
+        moved.add((taskId: taskId, underWay: true));
+        continue;
+      }
+      moved.add((
+        taskId: taskId,
+        underWay: updates.any(
+          (op) => op.taskId == taskId && op.state == OutboxState.sending.name,
+        ),
+      ));
+    }
+    return moved;
+  });
 
   Future<void> clearPendingDelete(int taskId) =>
       (update(tasks)..where((t) => t.id.equals(taskId))).write(

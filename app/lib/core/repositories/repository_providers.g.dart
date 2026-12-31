@@ -1279,7 +1279,7 @@ final class SyncEngineProvider
   }
 }
 
-String _$syncEngineHash() => r'c972a6af63de80ebab921c204ca603753ca26904';
+String _$syncEngineHash() => r'5fbd3bbef3642870081851648fae8ee4f35fe34a';
 
 /// One account's sync engine; disposed with its database on sign-out.
 
@@ -1383,7 +1383,7 @@ final class OutboxSenderProvider
   }
 }
 
-String _$outboxSenderHash() => r'146079f6c2441c30c8ed01c57f4fc30fdff0e85d';
+String _$outboxSenderHash() => r'63f01a7a7eed99c910192f256a4a1e9bbc337a77';
 
 /// One account's outbox sender; disposed with its database on sign-out.
 /// It drains when built (app start), when the app comes back to the front
@@ -1495,7 +1495,7 @@ final class AccountProjectRepositoryProvider
 }
 
 String _$accountProjectRepositoryHash() =>
-    r'b04f961551c184b0f60e2be3a5bd60106f94818a';
+    r'414eb245430581a5344643a042372bb1c1b73592';
 
 /// One account's repositories over its database. Kept alive by the
 /// active-account providers below, so they go when another account takes

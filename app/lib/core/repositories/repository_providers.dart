@@ -16,6 +16,7 @@ import 'package:vikunja_mobile/core/auth/auth_providers.dart';
 import 'package:vikunja_mobile/core/auth/deleted_account.dart';
 import 'package:vikunja_mobile/core/auth/link_share_providers.dart';
 import 'package:vikunja_mobile/core/auth/link_share_session.dart';
+import 'package:vikunja_mobile/core/auth/own_account_failure.dart';
 import 'package:vikunja_mobile/core/auth/session_manager.dart';
 import 'package:vikunja_mobile/core/avatar/avatar_providers.dart';
 import 'package:vikunja_mobile/core/db/account_database_files.dart';
@@ -38,6 +39,8 @@ import 'package:vikunja_mobile/core/sync/sync_engine_impl.dart';
 import 'package:vikunja_mobile/core/sync/sync_status.dart';
 import 'package:vikunja_mobile/core/time/clock_provider.dart';
 import 'package:vikunja_mobile/core/time/clock_tick_provider.dart';
+import 'package:vikunja_mobile/core/widgets/widget_host.dart';
+import 'package:vikunja_mobile/core/widgets/widget_providers.dart';
 
 part 'repository_providers.g.dart';
 
@@ -318,6 +321,7 @@ SyncEngine syncEngine(Ref ref, String accountId) {
   final sessions = ref.watch(sessionManagersProvider);
   final registry = ref.watch(accountRegistryProvider);
   final isGuest = _sharedProjectOf(ref, accountId) != null;
+  final widgets = ref.watch(widgetHostProvider);
   final engine = DefaultSyncEngine(
     db: ref.watch(appDatabaseProvider(accountId)),
     client: ref.watch(readClientProvider(accountId)),
@@ -357,6 +361,7 @@ SyncEngine syncEngine(Ref ref, String accountId) {
             }
             await registry.updateDisplayName(accountId, name);
           },
+    widgetFilters: () => filtersOnWidgets(widgets, accountId),
   );
   ref.onDispose(() => unawaited(engine.dispose()));
   return engine;
@@ -459,6 +464,17 @@ OutboxSender outboxSender(Ref ref, String accountId) {
         },
     serverClockOffset: () =>
         ref.read(serverClockOffsetsProvider).read(accountId),
+    ownAccountFailure: () async {
+      final entry = ref.read(accountsProvider).value?.find(accountId);
+      // A guest has no account of its own the server could refuse.
+      if (entry == null || entry.account.isLinkShare) return null;
+      final session = ref.read(sessionManagersProvider).forAccount(accountId);
+      final gateway = ref.read(accountGatewayProvider);
+      return await ownAccountFailure(
+        session,
+        () => gateway.currentUser(entry.connection, session),
+      );
+    },
   );
   final needsReauth = accountsProvider.select(
     (accounts) => accounts.value?.find(accountId)?.account.needsReauth,
@@ -510,6 +526,9 @@ ProjectRepository accountProjectRepository(Ref ref, String accountId) {
     ref.watch(writeClientProvider(accountId)),
     readProject: read.projects.read,
     readTask: read.tasks.read,
+    // Read when needed: the widget setup lists the projects of accounts
+    // whose sender it must not start.
+    sendQueue: () => ref.read(outboxSenderProvider(accountId)).sendQueueNow(),
     trash: ref.watch(trashPortProvider(accountId)),
     serverVersion: ref.watch(
       accountsProvider.select(

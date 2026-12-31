@@ -210,7 +210,7 @@ final class LocalTaskRepository
           );
         }
         return _db.tasksDao
-            .watchOpenTasksInList(overviewSnapshotKey(filter.projectId))
+            .watchOpenTasksInList(shownFilterSnapshotKey(filter.projectId))
             .map(
               (list) => OverviewTasks(
                 tasks: list.tasks,
@@ -391,9 +391,7 @@ final class LocalTaskRepository
   Stream<SavedFilterTasks> watchSavedFilterTasks(
     int pseudoProjectId,
   ) => switchLatest(
-    _savedFilterSelection(
-      (state) => _storedSavedFilter(state, pseudoProjectId),
-    ),
+    _savedFilterSelection((state) => savedFilterIn(state, pseudoProjectId)),
     (selection) {
       final includesDone = !listsOnlyOpenTasks(selection.filter?.definition);
       final local = switch (selection.filter) {
@@ -446,14 +444,6 @@ final class LocalTaskRepository
     ).map((matches) => matches.tasks),
   );
 
-  static SavedFilterRef? _storedSavedFilter(
-    Map<String, String> state,
-    int pseudoProjectId,
-  ) =>
-      decodeSavedFilters(state[SyncStateKeys.savedFilters])
-          .where((filter) => filter.projectId == pseudoProjectId)
-          .firstOrNull;
-
   /// The sync brings a changed definition; only a saved filter the device
   /// cannot evaluate is downloaded.
   @override
@@ -462,7 +452,7 @@ final class LocalTaskRepository
     bool inNewRun = false,
   }) async {
     await _syncNow(inNewRun: inNewRun);
-    final stored = _storedSavedFilter(
+    final stored = savedFilterIn(
       await _db.syncStateDao.readAll(),
       pseudoProjectId,
     );
@@ -556,31 +546,28 @@ final class LocalTaskRepository
   static final Uri _anyApiRoot = Uri.parse('https://task-items.invalid');
 
   @override
-  Future<bool> setDone(int taskId, {required bool done}) =>
-      _queue(taskId, TaskChanges(done: done));
+  Future<TaskPlaces?> setDone(int taskId, {required bool done}) =>
+      _queueMoving(taskId, TaskChanges(done: done));
 
-  /// Only the dates the task had are restored; the server never shifts an
-  /// unset one. On an open task the server does not shift again, so the
-  /// dates go with `done: false` whether the done is in flight or
-  /// answered; see `OutboxDao.queueUndoDone` for one still queued and for
-  /// edits made since. The server shifts a repeating task's reminders with
-  /// its dates, so they go back too.
+  /// On an open task the server does not move on again, so what it changed
+  /// goes back with `done: false` whether the done is in flight or answered;
+  /// see `OutboxDao.queueUndoDone`.
   @override
-  Future<void> undoDone(Task previous) async {
-    final queued = await _db.outboxDao.queueUndoDone(
-      previous.id,
-      TaskChanges(
-        done: false,
-        dueDate: _restore(previous.repeats ? previous.dueDate : null),
-        startDate: _restore(previous.repeats ? previous.startDate : null),
-        endDate: _restore(previous.repeats ? previous.endDate : null),
-        reminders: previous.repeats && previous.reminders.isNotEmpty
-            ? previous.reminders
-            : null,
-      ),
-      now: _now(),
-    );
-    if (queued) _drainQuietly();
+  Future<void> undoDone(Task previous, {required TaskPlaces places}) async {
+    if (await _db.outboxDao.queueUndoDone(previous, places, now: _now())) {
+      _drainQuietly();
+    }
+  }
+
+  @override
+  Future<TaskPlaces?> moveTask(int taskId, {required int projectId}) =>
+      _queueMoving(taskId, TaskChanges(projectId: projectId));
+
+  @override
+  Future<void> undoMove(Task previous, {required TaskPlaces places}) async {
+    if (await _db.outboxDao.queueUndoMove(previous, places, now: _now())) {
+      _drainQuietly();
+    }
   }
 
   @override
@@ -881,11 +868,18 @@ final class LocalTaskRepository
     return queued;
   }
 
+  Future<TaskPlaces?> _queueMoving(int taskId, TaskChanges changes) async {
+    final places = await _db.outboxDao.queueMoving(
+      taskId,
+      changes,
+      now: _now(),
+    );
+    if (places != null) _drainQuietly();
+    return places;
+  }
+
   VikunjaReadClient _readClient(String purpose) =>
       _read ?? (throw StateError('$purpose needs the read client'));
-
-  static DateChange? _restore(DateTime? date) =>
-      date == null ? null : DateChange.set(date);
 
   /// The write is done; the send reports through the outbox state and the
   /// sync problems.

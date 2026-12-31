@@ -6,6 +6,7 @@ import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/core/db/app_database.dart';
 import 'package:vikunja_mobile/core/outbox/outbox_sender.dart';
 import 'package:vikunja_mobile/core/outbox/sync_problem.dart';
+import 'package:vikunja_mobile/core/outbox/task_changes_json.dart';
 import 'package:vikunja_mobile/core/repositories/local/local_task_repository.dart';
 import 'package:vikunja_mobile/core/repositories/task_lists.dart';
 import 'package:vikunja_mobile/core/repositories/task_repository.dart';
@@ -136,7 +137,7 @@ void main() {
       final gate = RequestGate()..pattern = 'update';
       write.beforeRequest = gate.call;
 
-      expect(await repository.setDone(2, done: true), isTrue);
+      expect(await repository.setDone(2, done: true), isNotNull);
       await pumpEventQueue();
 
       expect(open.last.map((t) => t.id), [4, 1]);
@@ -166,6 +167,173 @@ void main() {
       expect(await db.outboxDao.count(), 0);
     });
 
+    group("undoing a repeating task's Done ticks its checklist again", () {
+      String item(String text, {required bool checked, String? id}) =>
+          '<li data-checked="$checked"'
+          '${id == null ? '' : ' data-task-id="$id"'}'
+          ' data-type="taskItem"><label><input type="checkbox"'
+          '${checked ? ' checked="checked"' : ''}><span></span></label>'
+          '<div><p>$text</p></div></li>';
+      String list(List<String> items) =>
+          '<ul data-type="taskList">${items.join()}</ul>';
+      final ticked = list([
+        item('Water', checked: true, id: 'a'),
+        item('Prune', checked: false, id: 'b'),
+        item('Feed', checked: true),
+      ]);
+      final cleared = list([
+        item('Water', checked: false, id: 'a'),
+        item('Prune', checked: false, id: 'b'),
+        item('Feed', checked: false),
+      ]);
+      late Task previous;
+
+      Future<void> start(String description) async {
+        previous = daily.copyWith(description: description);
+        await db.tasksDao.upsertAll([previous], syncRunId: 'run');
+        write.serverTasks[5] = previous;
+      }
+
+      test('that the server cleared', () async {
+        await start(ticked);
+        await repository.setDone(5, done: true);
+        await pumpEventQueue();
+        expect((await db.tasksDao.find(5))!.description, cleared);
+
+        await repository.undoDone(previous, places: unknownPlaces);
+        expect((await db.tasksDao.find(5))!.description, ticked);
+        await pumpEventQueue();
+
+        expect(write.serverTasks[5]!.description, ticked);
+        expect((await db.tasksDao.find(5))!.description, ticked);
+        expect((await db.tasksDao.find(5))!.dueDate, monday);
+        expect(await db.outboxDao.count(), 0);
+      });
+
+      test('while the Done is on its way', () async {
+        await start(ticked);
+        final reached = Completer<void>();
+        final held = Completer<void>();
+        write.beforeRequest = (_) async {
+          if (reached.isCompleted) return;
+          reached.complete();
+          await held.future;
+        };
+        await repository.setDone(5, done: true);
+        await reached.future;
+
+        await repository.undoDone(previous, places: unknownPlaces);
+        held.complete();
+        await pumpEventQueue();
+
+        expect(write.serverTasks[5]!.description, ticked);
+        expect((await db.tasksDao.find(5))!.description, ticked);
+        expect(await db.outboxDao.count(), 0);
+      });
+
+      test('on a server before 2.4, which leaves them', () async {
+        write.resetsChecklists = false;
+        await start(ticked);
+        await repository.setDone(5, done: true);
+        await pumpEventQueue();
+
+        await repository.undoDone(previous, places: unknownPlaces);
+        await pumpEventQueue();
+
+        expect(write.serverTasks[5]!.description, ticked);
+        expect(await db.outboxDao.count(), 0);
+        expect(await db.outboxDao.loadProblems(), isEmpty);
+      });
+
+      test('on such a server without a conflict when the text is edited '
+          'before the Undo goes out', () async {
+        write.resetsChecklists = false;
+        await start(ticked);
+        await repository.setDone(5, done: true);
+        await pumpEventQueue();
+        sender.pause();
+        await repository.undoDone(previous, places: unknownPlaces);
+        await repository.updateDescription(
+          5,
+          '<p>Here</p>$ticked',
+          base: ticked,
+        );
+        await sender.resume();
+        await pumpEventQueue();
+
+        expect(write.serverTasks[5]!.description, '<p>Here</p>$ticked');
+        expect(await db.outboxDao.loadProblems(), isEmpty);
+      });
+
+      test('in the text changed on the web since', () async {
+        await start(ticked);
+        await repository.setDone(5, done: true);
+        await pumpEventQueue();
+        write.serverTasks[5] = write.serverTasks[5]!.copyWith(
+          description: '<p>Web</p>$cleared',
+        );
+
+        await repository.undoDone(previous, places: unknownPlaces);
+        await pumpEventQueue();
+
+        expect(write.serverTasks[5]!.description, '<p>Web</p>$ticked');
+        expect(await db.outboxDao.loadProblems(), isEmpty);
+      });
+
+      test('in the text edited here and sent since', () async {
+        await start(ticked);
+        await repository.setDone(5, done: true);
+        await pumpEventQueue();
+        await repository.updateDescription(
+          5,
+          '<p>Here</p>$cleared',
+          base: cleared,
+        );
+        await pumpEventQueue();
+
+        await repository.undoDone(previous, places: unknownPlaces);
+        expect((await db.tasksDao.find(5))!.description, '<p>Here</p>$ticked');
+        await pumpEventQueue();
+
+        expect(write.serverTasks[5]!.description, '<p>Here</p>$ticked');
+        expect(await db.outboxDao.count(), 0);
+      });
+
+      test('but not over a description still queued', () async {
+        await start(ticked);
+        await repository.setDone(5, done: true);
+        await pumpEventQueue();
+        sender.pause();
+        const mine = '<p>Mine</p>';
+        await repository.updateDescription(5, mine, base: cleared);
+
+        await repository.undoDone(previous, places: unknownPlaces);
+
+        expect((await db.tasksDao.find(5))!.description, mine);
+      });
+
+      test('and sends no description without a tick, or while the Done has '
+          'not left the device', () async {
+        await start(cleared);
+        await repository.setDone(5, done: true);
+        await pumpEventQueue();
+        await repository.undoDone(previous, places: unknownPlaces);
+        await pumpEventQueue();
+        expect(write.updates.last.$2.description, isNull);
+
+        await start(ticked);
+        sender.pause();
+        await repository.setDone(5, done: true);
+        await repository.undoDone(previous, places: unknownPlaces);
+        final row = (await db.tasksDao.findRow(5))!;
+        expect(row.description, ticked);
+        final pending = decodeTaskChanges(row.pendingChanges!);
+        expect(pending.done, isFalse);
+        expect(pending.description, isNull);
+        expect(pending.dueDate, isNull);
+      });
+    });
+
     test('undoing a repeating task the server already moved on restores '
         'its dates', () async {
       await db.tasksDao.upsertAll([daily], syncRunId: 'run');
@@ -177,7 +345,7 @@ void main() {
       expect(shifted.done, isFalse);
       expect(shifted.dueDate, monday.add(const Duration(days: 1)));
 
-      await repository.undoDone(previous);
+      await repository.undoDone(previous, places: unknownPlaces);
       final restored = (await db.tasksDao.find(5))!;
       expect(restored.dueDate, monday);
       expect(restored.startDate, previous.startDate);
@@ -232,7 +400,7 @@ void main() {
         reminderAt.add(const Duration(days: 1)),
       );
 
-      await repository.undoDone(previous);
+      await repository.undoDone(previous, places: unknownPlaces);
       expect((await db.tasksDao.find(6))!.reminders, previous.reminders);
       await pumpEventQueue();
 
@@ -262,7 +430,7 @@ void main() {
         TaskChanges(dueDate: DateChange.set(friday)),
       );
 
-      await repository.undoDone(previous);
+      await repository.undoDone(previous, places: unknownPlaces);
       expect((await db.tasksDao.find(5))!.dueDate, friday);
       await sender.resume();
 
@@ -288,7 +456,7 @@ void main() {
         TaskChanges(dueDate: DateChange.set(friday)),
       );
 
-      await repository.undoDone(previous);
+      await repository.undoDone(previous, places: unknownPlaces);
       await sender.resume();
 
       expect(write.updates.last, (
@@ -307,7 +475,7 @@ void main() {
     test('undoing a task that does not repeat sends done only', () async {
       final previous = (await db.tasksDao.find(2))!;
       await repository.setDone(2, done: true);
-      await repository.undoDone(previous);
+      await repository.undoDone(previous, places: unknownPlaces);
       await pumpEventQueue();
 
       expect(write.updates.single, (2, const TaskChanges(done: false)));
@@ -328,7 +496,7 @@ void main() {
 
     test('a write for a task that is gone here, or queued for deletion, '
         'changes nothing and says so', () async {
-      expect(await repository.setDone(99, done: true), isFalse);
+      expect(await repository.setDone(99, done: true), isNull);
       expect(
         await repository.updateTask(99, const TaskChanges(priority: 3)),
         isFalse,
@@ -338,7 +506,7 @@ void main() {
       sender.pause();
       expect(await repository.deleteTask(4), TaskDeletion.queued);
       final deleting = await db.tasksDao.findRow(4);
-      expect(await repository.setDone(4, done: true), isFalse);
+      expect(await repository.setDone(4, done: true), isNull);
       expect(
         await repository.updateTask(4, const TaskChanges(title: 'Late')),
         isFalse,
