@@ -28,6 +28,7 @@ const _allowedUpward = <String, Map<String, String>>{
   'core/widgets/widget_texts.dart': {
     'features/tasks/application/display_settings.dart': _widgetsAsScreens,
     'features/tasks/presentation/moment_formatter.dart': _widgetsAsScreens,
+    'features/tasks/presentation/plan_text.dart': _widgetsAsScreens,
     'features/tasks/presentation/task_formatting.dart': _widgetsAsScreens,
     'features/tasks/presentation/task_meta.dart': _widgetsAsScreens,
   },
