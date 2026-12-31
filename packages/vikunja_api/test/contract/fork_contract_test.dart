@@ -4,6 +4,7 @@ library;
 
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vikunja_api/vikunja_api.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
@@ -25,12 +26,15 @@ void main() {
     late VikunjaWriteClient writes;
     late PlacesPort places;
     late int projectId;
+    late Dio dio;
+    late String jwt;
 
     setUpAll(() async {
-      final dio = contractDio();
+      dio = contractDio();
       connection = await DioServerConnector(dio)
           .connect('http://localhost:$contractPort');
       final user = await registerAndLogin(dio, connection);
+      jwt = user.jwt;
       final authenticated = createAuthenticatedDio(
         base: dio,
         connection: connection,
@@ -174,6 +178,40 @@ void main() {
       );
       expect(cleared.duration, Duration.zero);
       expect(cleared.startDate, start);
+    });
+
+    test('keeps planner views, also what a view shows of other projects '
+        'while the app renames it', () async {
+      Future<Map<String, Object?>> request(
+        String method,
+        String path, {
+        Object? data,
+      }) async => (await seedRequest<Map<String, Object?>>(
+        dio,
+        connection,
+        jwt,
+        method,
+        path,
+        data: data,
+        contentType: data == null ? null : 'application/merge-patch+json',
+      )).data!;
+
+      final view = await writes.views.create(
+        projectId,
+        const ViewDraft(title: 'My week', kind: ProjectViewKind.planner),
+      );
+      expect(view.kind, ProjectViewKind.planner);
+
+      final path = '/projects/$projectId/views/${view.id}';
+      await request('PATCH', path, data: {'planner_show_busy': true});
+      final renamed = await writes.views.update(
+        projectId,
+        view.id,
+        const ViewDraft(title: 'My days', kind: ProjectViewKind.planner),
+      );
+      expect(renamed.title, 'My days');
+      expect(renamed.kind, ProjectViewKind.planner);
+      expect((await request('GET', path))['planner_show_busy'], isTrue);
     });
 
     test('keeps places, and puts them on tasks and takes them off', () async {
