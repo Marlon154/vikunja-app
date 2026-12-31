@@ -132,6 +132,23 @@ class KeptEnginesTest {
     }
 
     @Test
+    fun `a permission request waits for the next activity or ends without a position`() {
+        val kept = RecordingResult()
+        val dropped = RecordingResult()
+        val state = EngineState()
+
+        state.position.start(kept)
+        state.position.release(keep = true)
+        assertFalse(kept.answered)
+        assertSame(kept, state.position.take())
+
+        state.position.start(dropped)
+        state.position.release(keep = false)
+        assertTrue(dropped.answered)
+        assertTrue(dropped.successes.isEmpty())
+    }
+
+    @Test
     fun `a call already answered is not answered again on detach`() {
         val result = RecordingResult()
         val state = EngineState()

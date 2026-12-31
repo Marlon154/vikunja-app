@@ -71,6 +71,7 @@ ServerInfo parseServerInfo(Map<String, Object?> json, {Uri? serverRoot}) {
       _ => null,
     },
     integrationsEnabled: _bool(json['integrations_enabled']),
+    placeSearchEnabled: _bool(_map(json['places'])['search_enabled']),
     forkFeatures: Set.unmodifiable(_strings(json['fork_features'])),
   );
 }

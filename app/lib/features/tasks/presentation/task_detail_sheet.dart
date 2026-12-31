@@ -18,6 +18,7 @@ import 'package:vikunja_mobile/core/attachments/attachment_image_providers.dart'
 import 'package:vikunja_mobile/core/auth/auth_providers.dart';
 import 'package:vikunja_mobile/core/notifications/subscriber_reminders.dart';
 import 'package:vikunja_mobile/core/platform/copy_confirmation.dart';
+import 'package:vikunja_mobile/core/repositories/place_repository_providers.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/repositories/task_details_repository.dart';
 import 'package:vikunja_mobile/core/repositories/task_details_repository_providers.dart';
@@ -33,6 +34,8 @@ import 'package:vikunja_mobile/features/common/presentation/local_change.dart';
 import 'package:vikunja_mobile/features/common/presentation/motion.dart';
 import 'package:vikunja_mobile/features/common/presentation/share_web_link.dart';
 import 'package:vikunja_mobile/features/description_editor/application/description_target.dart';
+import 'package:vikunja_mobile/features/places/presentation/place_picker.dart';
+import 'package:vikunja_mobile/features/places/presentation/place_sheet.dart';
 import 'package:vikunja_mobile/features/projects/application/board_moves.dart';
 import 'package:vikunja_mobile/features/projects/application/project_access.dart';
 import 'package:vikunja_mobile/features/projects/application/project_tree.dart';
@@ -1165,6 +1168,7 @@ class _TaskDetailSheetState extends ConsumerState<TaskDetailSheet> {
       ),
     );
     final linkBases = ref.watch(activeLinkBasesProvider);
+    final hasPlaces = ref.watch(placeRepositoryProvider) != null;
     final origin = widget.board;
     final boardSource = origin == null
         ? null
@@ -1435,6 +1439,15 @@ class _TaskDetailSheetState extends ConsumerState<TaskDetailSheet> {
                       showMessage: _showMessage,
                     ),
                   ),
+                  onOpenPlace: hasPlaces
+                      ? (place) => unawaited(
+                          _editInPlace(() => showPlaceSheet(context, place)),
+                        )
+                      : null,
+                  // Online only, and not before the server has the task.
+                  onChangePlaces: hasPlaces && task.id > 0
+                      ? inPlace((_) => editTaskPlaces(context, task))
+                      : null,
                   onEditField: changer == null
                       ? null
                       : (field) => unawaited(_edit(task, field: field)),

@@ -38,6 +38,9 @@ import 'package:vikunja_mobile/features/onboarding/application/previous_app.dart
 import 'package:vikunja_mobile/features/onboarding/presentation/connect/connect_server_screen.dart';
 import 'package:vikunja_mobile/features/onboarding/presentation/overview/server_overview_screen.dart';
 import 'package:vikunja_mobile/features/overview/presentation/overview_screen.dart';
+import 'package:vikunja_mobile/features/places/presentation/nearby_page.dart';
+import 'package:vikunja_mobile/features/places/presentation/place_form_page.dart';
+import 'package:vikunja_mobile/features/places/presentation/places_page.dart';
 import 'package:vikunja_mobile/features/privacy/presentation/privacy_page.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/project_edit_page.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/project_views_page.dart';
@@ -155,6 +158,13 @@ abstract final class AppRoutes {
   static const teams = '$home/teams';
   static String team(int teamId) => '$teams/$teamId';
   static String teamDescription(int teamId) => '$teams/$teamId/description';
+
+  /// The fork's, over the shell from the Account tab on servers with places:
+  /// the user's places, their form, and the tasks for the ones near.
+  static const places = '$home/places';
+  static const placeNew = '$places/new';
+  static const nearby = '$places/nearby';
+  static String placeEdit(int placeId) => '$places/$placeId';
 
   /// Over the shell, from the Account tab on servers with the bin (Vikunja
   /// 2.8.0 and later): the server's trash. Closed to guests, whom the
@@ -496,6 +506,23 @@ GoRouter appRouter(Ref ref) {
         ],
       ),
       overShell(AppRoutes.trash, (_) => const TrashPage()),
+      overShell(
+        AppRoutes.places,
+        (_) => const PlacesPage(),
+        routes: [
+          // Before ':id', which would take them for an id.
+          overShell('new', (_) => const PlaceFormPage()),
+          overShell('nearby', (_) => const NearbyPage()),
+          overShell(
+            ':id',
+            (state) => PlaceFormPage(
+              key: ValueKey(_idParam(state)),
+              placeId: _idParam(state),
+            ),
+            redirect: _needsId(AppRoutes.places),
+          ),
+        ],
+      ),
       overShell(AppRoutes.savedFilterNew, (_) => const SavedFilterFormPage()),
       overShell(
         '${AppRoutes.home}/filters/:id/edit',

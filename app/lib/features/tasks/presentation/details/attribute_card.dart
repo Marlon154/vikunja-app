@@ -20,7 +20,8 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_meta.dart';
 /// priority and reminder rows are buttons where their callback is set; the
 /// start and end date, progress, repeat and assignee rows open the edit
 /// page at their field through [onEditField]; the label pills open
-/// [onOpenLabel]. [remindersNote] goes under the reminders row.
+/// [onOpenLabel], the places [onOpenPlace]. [remindersNote] goes under the
+/// reminders row.
 List<Widget> attributeSection(
   BuildContext context, {
   required Task task,
@@ -32,6 +33,8 @@ List<Widget> attributeSection(
   required VoidCallback? onChangeReminders,
   required VoidCallback? onChangeLabels,
   required VoidCallback? onAddReminder,
+  ValueChanged<TaskPlace>? onOpenPlace,
+  VoidCallback? onChangePlaces,
   ValueChanged<TaskEditField>? onEditField,
   Widget? remindersNote,
 }) {
@@ -177,6 +180,33 @@ List<Widget> attributeSection(
           ],
         ),
       ),
+    if (task.places.isNotEmpty)
+      _Attribute(
+        icon: Icons.place_outlined,
+        label: l10n.forkTaskPlaces,
+        merge: false,
+        value: (alignment) => Wrap(
+          alignment: alignment,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          children: [
+            for (final place in task.places)
+              ActionChip(
+                label: Text(place.title),
+                onPressed: onOpenPlace == null
+                    ? null
+                    : () => onOpenPlace(place),
+              ),
+            // The chips show where the places are.
+            if (onChangePlaces != null)
+              IconButton(
+                onPressed: onChangePlaces,
+                tooltip: l10n.forkTaskChangePlaces,
+                icon: const Icon(Icons.edit_location_alt_outlined),
+              ),
+          ],
+        ),
+      ),
     if (task.assignees.isNotEmpty)
       _Attribute(
         icon: Icons.people_outline,
@@ -197,17 +227,20 @@ List<Widget> attributeSection(
       : null;
   final addFirstReminder = task.reminders.isEmpty ? onAddReminder : null;
   final addLabel = task.labels.isEmpty ? onChangeLabels : null;
+  final addPlace = task.places.isEmpty ? onChangePlaces : null;
   final footer =
       addDueDate == null &&
           addPriority == null &&
           addFirstReminder == null &&
-          addLabel == null
+          addLabel == null &&
+          addPlace == null
       ? null
       : AddAttributeLine(
           onDueDate: addDueDate,
           onPriority: addPriority,
           onReminder: addFirstReminder,
           onLabel: addLabel,
+          onPlace: addPlace,
         );
   if (attributes.isEmpty && footer == null) return const [];
   return [

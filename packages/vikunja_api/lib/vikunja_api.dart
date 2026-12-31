@@ -24,6 +24,7 @@ export 'src/negotiation/transport_failure.dart'
         ConnectTimedOut,
         mentionsClientCertificateRefusal,
         neverReachedServer;
+export 'src/places/places_port.dart';
 export 'src/read/read_ports.dart';
 export 'src/realtime/io_realtime_connector.dart';
 export 'src/realtime/realtime_message.dart';

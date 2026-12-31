@@ -682,6 +682,83 @@ final class TeamsPortFamily extends $Family
   String toString() => r'teamsPortProvider';
 }
 
+@ProviderFor(placesPort)
+final placesPortProvider = PlacesPortFamily._();
+
+final class PlacesPortProvider
+    extends $FunctionalProvider<PlacesPort, PlacesPort, PlacesPort>
+    with $Provider<PlacesPort> {
+  PlacesPortProvider._({
+    required PlacesPortFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'placesPortProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$placesPortHash();
+
+  @override
+  String toString() {
+    return r'placesPortProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<PlacesPort> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PlacesPort create(Ref ref) {
+    final argument = this.argument as String;
+    return placesPort(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PlacesPort value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PlacesPort>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PlacesPortProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$placesPortHash() => r'a1099d5d78705fed5fd2d7f4d60cf15212e8af05';
+
+final class PlacesPortFamily extends $Family
+    with $FunctionalFamilyOverride<PlacesPort, String> {
+  PlacesPortFamily._()
+    : super(
+        retry: null,
+        name: r'placesPortProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  PlacesPortProvider call(String accountId) =>
+      PlacesPortProvider._(argument: accountId, from: this);
+
+  @override
+  String toString() => r'placesPortProvider';
+}
+
 @ProviderFor(projectSharingPort)
 final projectSharingPortProvider = ProjectSharingPortFamily._();
 

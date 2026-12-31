@@ -591,6 +591,7 @@ class AddAttributeLine extends StatelessWidget {
     this.onPriority,
     this.onReminder,
     this.onLabel,
+    this.onPlace,
     super.key,
   });
 
@@ -598,6 +599,9 @@ class AddAttributeLine extends StatelessWidget {
   final VoidCallback? onPriority;
   final VoidCallback? onReminder;
   final VoidCallback? onLabel;
+
+  /// Only on the fork's server.
+  final VoidCallback? onPlace;
 
   @override
   Widget build(BuildContext context) {
@@ -621,6 +625,8 @@ class AddAttributeLine extends StatelessWidget {
         ),
       if (onLabel case final onPressed?)
         button(onPressed, l10n.taskDetailAddLineLabel, l10n.taskEditAddLabel),
+      if (onPlace case final onPressed?)
+        button(onPressed, l10n.forkTaskPlace, l10n.forkTaskAddPlace),
     ];
     if (buttons.isEmpty) return const SizedBox.shrink();
     // The buttons' own padding lines the first plus up with the card's

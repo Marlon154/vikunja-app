@@ -32,6 +32,7 @@ final class ServerInfo {
     this.enabledProFeatures = const {},
     this.concurrentWrites,
     this.integrationsEnabled = false,
+    this.placeSearchEnabled = false,
     this.forkFeatures = const {},
   });
 
@@ -75,6 +76,9 @@ final class ServerInfo {
 
   /// The fork's: projects can import tasks from GitHub and Gitea.
   final bool integrationsEnabled;
+
+  /// The fork's: the server searches addresses for places.
+  final bool placeSearchEnabled;
 
   /// What the fork's server has beyond upstream's: `calendar_repeats`,
   /// `places`, `planner_views`, `task_duration`. Empty on any other server.

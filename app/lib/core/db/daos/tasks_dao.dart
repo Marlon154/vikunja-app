@@ -183,6 +183,31 @@ final class TasksDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Stores what the server took or the list of places told: [change] gets
+  /// the places of the task [taskId], or of every task, and answers those
+  /// to store.
+  Future<void> changePlaces(
+    List<TaskPlace> Function(List<TaskPlace> places) change, {
+    int? taskId,
+  }) => transaction(() async {
+    final rows =
+        await (selectOnly(tasks)
+              ..addColumns([tasks.id, tasks.places])
+              ..where(
+                taskId == null
+                    ? tasks.places.isNotNull()
+                    : tasks.id.equals(taskId),
+              ))
+            .get();
+    for (final row in rows) {
+      final before = row.read(tasks.places);
+      final after = placesColumn(change(placesOfColumn(before)));
+      if (after == before) continue;
+      await (update(tasks)..where((t) => t.id.equals(row.read(tasks.id)!)))
+          .write(TasksCompanion(places: Value(after)));
+    }
+  });
+
   /// The open favourite tasks among [watchActiveOpenTasks], in its order.
   Stream<List<Task>> watchFavoriteTasks() =>
       watchTables({..._readTables, projects}, loadFavoriteTasks);

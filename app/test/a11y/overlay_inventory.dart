@@ -430,6 +430,22 @@ const overlayInventory = <String, OverlayCoverage>{
     'the Material time picker dialog of the time picker scenario, '
     'shown after the date',
   ),
+  'features/places/presentation/place_picker.dart '
+      'editTaskPlaces showPickerSheet': Exempt(
+    '$_pickerList; opened at 200 % in test/features/places/',
+  ),
+  'features/places/presentation/place_sheet.dart '
+      'showPlaceSheet showPickerSheet': Exempt(
+    '$_pickerList; opened at 200 % in test/features/places/',
+  ),
+  'features/places/presentation/places_page.dart '
+      '_PlaceRow.build PopupMenuButton': Exempt(
+    _menuOfTextItems,
+  ),
+  'features/places/presentation/spot_picker.dart '
+      'pickSpot showPickerSheet': Exempt(
+    '$_pickerForm; opened at 200 % in test/features/places/',
+  ),
   'features/tasks/presentation/pickers/label_picker.dart '
       'pickLabels showPickerSheet': Swept(
     'label picker',

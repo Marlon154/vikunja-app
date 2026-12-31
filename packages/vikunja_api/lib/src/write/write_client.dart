@@ -928,8 +928,10 @@ final class _TasksWriteApi implements TasksWritePort {
     // instant but answers with the list from before that: new reminders as
     // sent, and after a date change the relative ones it moved, which can
     // now coincide (all those of a cleared date fall on the zero instant).
+    // One with places answers without the task's.
     final readBack =
         sentAny ||
+        _transport.hasPlaces ||
         changes.projectId != null ||
         changes.reminders != null ||
         changes.dueDate != null ||

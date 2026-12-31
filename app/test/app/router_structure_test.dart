@@ -66,7 +66,7 @@ void main() {
     final routes = outsideTheShell(router);
 
     expect(routes.keys, containsAll(_startRoutes));
-    expect(routes.length - _startRoutes.length, 33);
+    expect(routes.length - _startRoutes.length, 37);
     for (final MapEntry(key: path, value: route) in routes.entries) {
       expect(
         route.parentNavigatorKey,

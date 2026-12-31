@@ -84,7 +84,10 @@ final class ServerCapabilities {
         Capability.calendarRepeats,
       if (hasV2 && fork.contains('task_duration')) Capability.taskDuration,
       if (hasV2 && fork.contains('planner_views')) Capability.plannerViews,
-      if (hasV2 && fork.contains('places')) Capability.places,
+      if (hasV2 && fork.contains('places')) ...[
+        Capability.places,
+        if (info.placeSearchEnabled) Capability.placeSearch,
+      ],
       if (info.integrationsEnabled) Capability.integrations,
     };
 

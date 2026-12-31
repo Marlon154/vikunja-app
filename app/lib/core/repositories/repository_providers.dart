@@ -140,6 +140,12 @@ TeamsPort teamsPort(Ref ref, String accountId) => createTeamsPort(
 );
 
 @riverpod
+PlacesPort placesPort(Ref ref, String accountId) => createPlacesPort(
+  dio: ref.watch(accountDioProvider(accountId)),
+  connection: _connectionOf(ref, accountId),
+);
+
+@riverpod
 ProjectSharingPort projectSharingPort(Ref ref, String accountId) =>
     createProjectSharingPort(
       dio: ref.watch(accountDioProvider(accountId)),

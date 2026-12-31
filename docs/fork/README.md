@@ -74,10 +74,12 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | The Overview puts tasks that wait for another one last and names it. After a done, the notice offers the task that waited for it | `task_waiting.dart`, `next_task.dart`, `task_summary.dart`, `task_write_feedback.dart` | [Waiting tasks](#waiting-tasks) |
 | Quick add reads German besides English, repeats by the calendar, durations, and the user's own prefixes | `vikunja_logic/lib/src/quick_add/fork/`, `quick_add_grammar.dart`, `quick_add_syntax_provider.dart`, `quick_add_help_sheet.dart` | [Quick add](#quick-add) |
 | Rows and cards count a task's subtasks, and a card can hide those in its column | `task_meta.dart`, `board_subtasks.dart`, `board_card.dart`, `project_board.dart` | As in the fork's web app. The board and the project's first list view share what is collapsed |
+| A task shows its places and opens them in the map app. Places have pages of their own, and "Near me" lists the open tasks for where the user is | `features/places/`, `place_repository.dart`, `coordinates.dart`, `nearby.dart` | [Places](#places) |
+| On Android the app may ask for the location | the manifest, `PositionChannel.kt`, `device_position.dart`, `check_exported_components.py` | [Places](#places). Upstream's store texts say that the app has no such permission: true for its app, not for this one |
 | The project menu opens the integrations on the web | `web_settings_pages.dart`, `project_tasks_screen.dart` | They need an access token of GitHub or Gitea, which the app doesn't handle. Shown when the server sends `integrations_enabled` and the user may write |
 | Filters know `duration`, `repeat_unit` and `places` | `filter_nodes.dart`, `filterable_task.dart`, `filter_syntax.dart` | The first two are evaluated on the device. For `places` the app asks the server, because the device doesn't know every task's places |
 | The app knows the fork's server by `fork_features` in `/info` | `server_info.dart`, `capability.dart`, `server_capabilities.dart` | An upstream server's `/api/v2` refuses fields it does not know, and the app then gives the change up. So a screen that sends one asks for its capability first |
-| Database version 1001 | `app_database.dart` | [The database](#the-database) |
+| Database version 1002 | `app_database.dart` | [The database](#the-database) |
 | The workflow "Fork APK" | `fork-apk.yaml`, `tool/ci/fork_apk.sh`, `tool/ci/test_fork_apk.py` | [The build](#the-build) |
 
 Left as upstream has them:
@@ -129,6 +131,17 @@ On a server that lists `calendar_repeats`, a title is read as in the fork's web 
 
 The fork's parser is written from the web app's behaviour, not from its code, which has another licence. `web_lines_test.dart` holds the web's own test lines.
 
+### Places
+
+Places belong to one user of the fork's server. A place has a name and any number of locations, each with an address and a radius. Everyone who can see a task sees the names of its places. Only the owner can read where they are, so for someone else's place the app says that it doesn't know.
+
+- **Stored on the phone:** the names on the tasks, which come with the sync, and the user's own places as last read. So a map opens without a connection.
+- **Online only:** creating, changing and deleting a place, and putting one on a task. Nothing waits in the queue, and what fails says so.
+- **"Near me" compares on the phone.** The position is read once when the page opens and once per refresh, never in the background. It is neither stored nor sent. The first time, the page says so before Android asks.
+- **The position leaves the phone in one case:** the user takes it as a location of a place and saves that.
+- **An address is searched only when the user taps the search**, because the server passes the text on to its map service. Coordinates and links from OpenStreetMap or Google Maps are read on the phone. A server without a map service gets only that field.
+- **Android's own `LocationManager`** answers, so it works without Google's services. iOS has no code for it: there the app shows no "Near me".
+
 ### The database
 
 The fork's schema versions start at 1000, upstream's are small numbers. Had the fork taken 5, a phone already on 5 would skip upstream's own step 5 when it comes. When a merge brings a new upstream version, raise the fork's number by one: every step adds only what is missing, so running them again is safe.
@@ -137,6 +150,7 @@ The fork's schema versions start at 1000, upstream's are small numbers. Had the 
 |---|---|
 | 1000 | The calendar repeat of a task |
 | 1001 | The duration of a task |
+| 1002 | The places of a task |
 
 A new column of a task needs a full sync, because a normal one brings only tasks that changed: the step deletes `last_full_sync_at`.
 

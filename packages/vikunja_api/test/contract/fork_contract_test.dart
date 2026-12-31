@@ -23,6 +23,7 @@ void main() {
   group("the fork's server", skip: _skip, () {
     late ServerConnection connection;
     late VikunjaWriteClient writes;
+    late PlacesPort places;
     late int projectId;
 
     setUpAll(() async {
@@ -30,14 +31,13 @@ void main() {
       connection = await DioServerConnector(dio)
           .connect('http://localhost:$contractPort');
       final user = await registerAndLogin(dio, connection);
-      writes = createWriteClient(
-        dio: createAuthenticatedDio(
-          base: dio,
-          connection: connection,
-          tokens: StaticJwt(user.jwt),
-        ),
+      final authenticated = createAuthenticatedDio(
+        base: dio,
         connection: connection,
+        tokens: StaticJwt(user.jwt),
       );
+      writes = createWriteClient(dio: authenticated, connection: connection);
+      places = createPlacesPort(dio: authenticated, connection: connection);
       projectId =
           (await seedRequest<Map<String, Object?>>(
                 dio,
@@ -174,6 +174,56 @@ void main() {
       );
       expect(cleared.duration, Duration.zero);
       expect(cleared.startDate, start);
+    });
+
+    test('keeps places, and puts them on tasks and takes them off', () async {
+      const spot = PlaceSpot(
+        latitude: 49.44009,
+        longitude: 7.74913,
+        address: 'Main street 1',
+        radius: 500,
+      );
+      final market = await places.create('Market', const [spot]);
+      final office = await places.create('Office', const []);
+      expect(market.spots, const [spot]);
+      final renamed = await places.update(market.id, 'Supermarket', const [
+        spot,
+        PlaceSpot(latitude: -33.9, longitude: 151.2),
+      ]);
+      expect(renamed.spots, hasLength(2));
+      expect(await places.list(), containsAll([renamed, office]));
+
+      final task = await writes.tasks.create(
+        NewTask(projectId: projectId, title: 'Milk'),
+      );
+      expect(task.places, isEmpty);
+      for (final place in [renamed, office, renamed]) {
+        await places.attach(task.id, place.id);
+      }
+      // The change's own answer leaves the places out.
+      final changed = await writes.tasks.update(
+        task.id,
+        const TaskChanges(title: 'Milk and bread'),
+      );
+      expect(changed.title, 'Milk and bread');
+      expect(
+        changed.places,
+        unorderedEquals([renamed.reference, office.reference]),
+      );
+
+      await places.detach(task.id, office.id);
+      await places.detach(task.id, office.id);
+      await places.delete(market.id);
+      await places.delete(market.id);
+      final left = await writes.tasks.update(
+        task.id,
+        const TaskChanges(title: 'Milk'),
+      );
+      expect(left.places, isEmpty);
+      await expectLater(
+        places.update(market.id, 'Gone', const []),
+        throwsA(isA<VikunjaFailure>().having((e) => e.code, 'code', 21001)),
+      );
     });
   });
 }

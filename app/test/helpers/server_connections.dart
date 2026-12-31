@@ -17,6 +17,7 @@ ServerInfo _info({
   Uri? frontendUrl,
   Set<String> forkFeatures = const {},
   bool integrations = false,
+  bool placeSearch = false,
 }) => ServerInfo(
   version: ServerVersion.tryParse(version),
   rawVersion: version,
@@ -46,6 +47,7 @@ ServerInfo _info({
   enabledProFeatures: proFeatures,
   forkFeatures: forkFeatures,
   integrationsEnabled: integrations,
+  placeSearchEnabled: placeSearch,
 );
 
 ServerConnection _connect(
@@ -123,12 +125,14 @@ ServerConnection forkServer({
     'places',
   },
   bool integrations = true,
+  bool placeSearch = false,
 }) => _connect(
   root,
   _info(
     version: 'v2.9.1-prod.4',
     forkFeatures: features,
     integrations: integrations,
+    placeSearch: placeSearch,
   ),
   {ApiVersion.v1, ApiVersion.v2},
 );

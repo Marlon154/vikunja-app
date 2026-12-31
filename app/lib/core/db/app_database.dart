@@ -82,7 +82,7 @@ final class AppDatabase extends _$AppDatabase {
   new(super.e);
 
   @override
-  int get schemaVersion => 1001;
+  int get schemaVersion => 1002;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -128,6 +128,7 @@ final class AppDatabase extends _$AppDatabase {
       for (final (version, column) in [
         (1000, tasks.calendarRepeat),
         (1001, tasks.duration),
+        (1002, tasks.places),
       ]) {
         if (to >= version &&
             !await _hasColumn(tasks.actualTableName, column.name)) {

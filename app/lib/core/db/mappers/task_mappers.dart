@@ -16,6 +16,20 @@ CalendarRepeat? calendarRepeatOf(TaskRow row) => switch (row.calendarRepeat) {
 int? durationColumn(Duration duration) =>
     duration > Duration.zero ? duration.inSeconds : null;
 
+String? placesColumn(List<TaskPlace> places) => places.isEmpty
+    ? null
+    : jsonEncode([
+        for (final TaskPlace(:id, :title) in places) {'id': id, 'title': title},
+      ]);
+
+List<TaskPlace> placesOfColumn(String? places) => places == null
+    ? const []
+    : List.unmodifiable([
+        for (final place in jsonDecode(places) as List<Object?>)
+          if (place case {'id': final int id, 'title': final String title})
+            TaskPlace(id: id, title: title),
+      ]);
+
 /// Without queued changes; `upsertAll` keeps a row's own.
 TaskRow taskRow(Task task, {String? syncRunId}) => TaskRow(
   id: task.id,
@@ -38,6 +52,7 @@ TaskRow taskRow(Task task, {String? syncRunId}) => TaskRow(
   repeatMode: task.repeatMode.value,
   calendarRepeat: calendarRepeatColumn(task.calendarRepeat),
   duration: durationColumn(task.duration),
+  places: placesColumn(task.places),
   bucketId: task.bucketId,
   createdById: task.createdBy?.id,
   created: task.created,
@@ -116,6 +131,7 @@ Task taskFromRow(
   repeatMode: RepeatMode.fromValue(row.repeatMode),
   calendarRepeat: calendarRepeatOf(row),
   duration: Duration(seconds: row.duration ?? 0),
+  places: placesOfColumn(row.places),
   relatedTasks: relatedTasks,
   bucketId: row.bucketId,
   createdBy: createdBy,

@@ -7,11 +7,12 @@ import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
 import 'package:vikunja_mobile/core/repositories/trash_repository_providers.dart';
 import 'package:vikunja_mobile/features/common/presentation/settings_section.dart';
+import 'package:vikunja_mobile/features/tasks/application/account_context_providers.dart';
 import 'package:vikunja_mobile/features/tasks/application/label_providers.dart';
 
-/// The account's labels, with how many this device has, its teams and, on
-/// servers with one, the bin. Users only: the Account tab leaves it out for
-/// guests.
+/// The account's labels, with how many this device has, its places on the
+/// fork's server, its teams and, on servers with one, the bin. Users only:
+/// the Account tab leaves it out for guests.
 class OrganiseSection extends ConsumerWidget {
   const new({required this.busy, super.key});
 
@@ -24,6 +25,7 @@ class OrganiseSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final trash = ref.watch(activeServerHasTrashProvider);
+    final places = ref.watch(activeServerHasProvider(.places));
     final labelCount = ref.watch(
       allLabelsProvider.select((labels) => labels.value?.length),
     );
@@ -51,6 +53,14 @@ class OrganiseSection extends ConsumerWidget {
           enabled: !busy,
           onTap: () => unawaited(GoRouter.of(context).push(AppRoutes.labels)),
         ),
+        if (places)
+          ListTile(
+            leading: const Icon(Icons.place_outlined),
+            title: Text(l10n.forkPlaces),
+            trailing: const Icon(Icons.chevron_right),
+            enabled: !busy,
+            onTap: () => unawaited(GoRouter.of(context).push(AppRoutes.places)),
+          ),
         ListTile(
           leading: const Icon(Icons.groups_outlined),
           title: Text(l10n.accountTeamsEntry),

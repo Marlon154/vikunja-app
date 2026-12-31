@@ -11357,5 +11357,334 @@
         "type": "String"
       }
     }
+  },
+  "forkPlaces": "Places",
+  "@forkPlaces": {
+    "description": "Title of the page that lists the user's places, and its entry on the Account tab. Only on the fork's server."
+  },
+  "forkPlacesCount": "{count, plural, =1{1 place} other{{count} places}}",
+  "@forkPlacesCount": {
+    "description": "How many places the user has, read by screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "forkPlacesLoading": "Loading places",
+  "@forkPlacesLoading": {
+    "description": "Read by screen readers while the places load."
+  },
+  "forkPlacesEmptyTitle": "No places yet",
+  "@forkPlacesEmptyTitle": {
+    "description": "Title of the empty list of places."
+  },
+  "forkPlacesEmptyBody": "Save a place such as the supermarket and put it on tasks. When you are there, you see what to do.",
+  "@forkPlacesEmptyBody": {
+    "description": "Text of the empty list of places."
+  },
+  "forkPlaceNew": "New place",
+  "@forkPlaceNew": {
+    "description": "Button that opens the form for a new place, and the form's title."
+  },
+  "forkPlaceEdit": "Edit place",
+  "@forkPlaceEdit": {
+    "description": "Menu item and title of the form of an existing place."
+  },
+  "forkPlaceDelete": "Delete place",
+  "@forkPlaceDelete": {
+    "description": "Menu item and confirming button that delete a place."
+  },
+  "forkPlaceDeleteTitle": "Delete “{title}”?",
+  "@forkPlaceDeleteTitle": {
+    "description": "Title of the question before a place is deleted.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlaceDeleteBody": "It comes off its tasks too. The tasks stay.",
+  "@forkPlaceDeleteBody": {
+    "description": "Text of the question before a place is deleted."
+  },
+  "forkPlaceDeleted": "Place deleted",
+  "@forkPlaceDeleted": {
+    "description": "Shown after a place was deleted."
+  },
+  "forkPlaceSaved": "Place saved",
+  "@forkPlaceSaved": {
+    "description": "Shown after a place was created or changed."
+  },
+  "forkPlaceSave": "Save",
+  "@forkPlaceSave": {
+    "description": "Button that saves the form of a place."
+  },
+  "forkPlaceSaving": "Saving…",
+  "@forkPlaceSaving": {
+    "description": "Shown while a place is saved."
+  },
+  "forkPlaceOptionsFor": "Options for “{title}”",
+  "@forkPlaceOptionsFor": {
+    "description": "Tooltip of the menu of one place in the list.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlaceLocationCount": "{count, plural, =0{No location yet} =1{1 location} other{{count} locations}}",
+  "@forkPlaceLocationCount": {
+    "description": "How many locations a place has, under its name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "forkPlaceName": "Name",
+  "@forkPlaceName": {
+    "description": "Label of the field for a place's name."
+  },
+  "forkPlaceNameRequired": "Give the place a name.",
+  "@forkPlaceNameRequired": {
+    "description": "Under the empty name field of a place."
+  },
+  "forkPlaceLocations": "Locations",
+  "@forkPlaceLocations": {
+    "description": "Heading above the locations of a place."
+  },
+  "forkPlaceLocationsHint": "A place can have several, such as every branch of your supermarket.",
+  "@forkPlaceLocationsHint": {
+    "description": "Under the heading for the locations of a place."
+  },
+  "forkPlaceAddLocation": "Add a location",
+  "@forkPlaceAddLocation": {
+    "description": "Button and title of the sheet that adds a location to a place."
+  },
+  "forkPlaceRemoveLocation": "Remove location",
+  "@forkPlaceRemoveLocation": {
+    "description": "Button that removes a location from a place."
+  },
+  "forkPlaceLocationName": "Address",
+  "@forkPlaceLocationName": {
+    "description": "Label of the field that names a location of a place."
+  },
+  "forkPlaceRadius": "Within {distance}",
+  "@forkPlaceRadius": {
+    "description": "Button that shows and changes how far around a location counts, such as Within 200 m.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlaceRadiusTitle": "How far around it counts",
+  "@forkPlaceRadiusTitle": {
+    "description": "Title of the choice of the radius around a location."
+  },
+  "forkPlaceUsePosition": "Use my current position",
+  "@forkPlaceUsePosition": {
+    "description": "Button that takes the device's position as a location of a place."
+  },
+  "forkPlaceFind": "Address, coordinates or map link",
+  "@forkPlaceFind": {
+    "description": "Label of the field that finds a location, on a server that searches addresses."
+  },
+  "forkPlaceFindCoordinates": "Coordinates or map link",
+  "@forkPlaceFindCoordinates": {
+    "description": "Label of the field that finds a location, on a server without address search."
+  },
+  "forkPlaceFindHelp": "For example 49.44, 7.77, or a link from OpenStreetMap or Google Maps.",
+  "@forkPlaceFindHelp": {
+    "description": "Under the field for coordinates."
+  },
+  "forkPlaceSearch": "Search the address",
+  "@forkPlaceSearch": {
+    "description": "Button that searches the typed address."
+  },
+  "forkPlaceSearchNote": "Your server sends the address to its map service.",
+  "@forkPlaceSearchNote": {
+    "description": "Under the address field: where the search text goes."
+  },
+  "forkPlaceSearching": "Searching",
+  "@forkPlaceSearching": {
+    "description": "Read by screen readers while an address is searched."
+  },
+  "forkPlaceSearchNone": "Nothing found for this address.",
+  "@forkPlaceSearchNone": {
+    "description": "When the address search has no result."
+  },
+  "forkPlaceSearchFailed": "The address search does not answer right now. Try again later, or enter coordinates.",
+  "@forkPlaceSearchFailed": {
+    "description": "When the address search failed."
+  },
+  "forkPlaceSearchBusy": "Too many searches right now. Try again in a few seconds.",
+  "@forkPlaceSearchBusy": {
+    "description": "When the address search is limited."
+  },
+  "forkPlaceOpenMap": "Open in map app",
+  "@forkPlaceOpenMap": {
+    "description": "Button that shows a location in the device's map app."
+  },
+  "forkPlaceNoMapApp": "No app on this device could show the map.",
+  "@forkPlaceNoMapApp": {
+    "description": "When no map app opened."
+  },
+  "forkPlaceTheirs": "Only the person this place belongs to can see where it is.",
+  "@forkPlaceTheirs": {
+    "description": "In the sheet of a task's place that belongs to someone else."
+  },
+  "forkPlaceNoLocation": "This place has no location yet.",
+  "@forkPlaceNoLocation": {
+    "description": "In the sheet of a task's place without a location."
+  },
+  "forkPlaceNeedsConnection": "Places can only be changed while you are online.",
+  "@forkPlaceNeedsConnection": {
+    "description": "When a change of a place failed without a connection."
+  },
+  "forkPlaceGone": "This place no longer exists.",
+  "@forkPlaceGone": {
+    "description": "When a changed place was deleted meanwhile."
+  },
+  "forkPlaceForbidden": "You are not allowed to change the places of this task.",
+  "@forkPlaceForbidden": {
+    "description": "When the server refuses a change of a task's places."
+  },
+  "forkPlaceUnconfirmed": "The server did not confirm the change. Refresh to see whether it arrived.",
+  "@forkPlaceUnconfirmed": {
+    "description": "When the answer to a change of a place was lost."
+  },
+  "forkPlaceInvalid": "The server does not accept these values.",
+  "@forkPlaceInvalid": {
+    "description": "When the server refuses the values of a place."
+  },
+  "forkPlaceFailed": "The place could not be changed.",
+  "@forkPlaceFailed": {
+    "description": "When a change of a place failed for another reason."
+  },
+  "forkPlaceDiscard": "Your changes to this place are lost.",
+  "@forkPlaceDiscard": {
+    "description": "Asked before leaving the form of a place with changes."
+  },
+  "forkTaskPlaces": "Places",
+  "@forkTaskPlaces": {
+    "description": "Row of a task's details with its places."
+  },
+  "forkTaskPlace": "Place",
+  "@forkTaskPlace": {
+    "description": "Button that adds a place to a task, beside those for a label or reminder."
+  },
+  "forkTaskAddPlace": "Add a place",
+  "@forkTaskAddPlace": {
+    "description": "The same button, read by screen readers."
+  },
+  "forkTaskChangePlaces": "Change places",
+  "@forkTaskChangePlaces": {
+    "description": "Button that changes a task's places."
+  },
+  "forkTaskPlacesChanged": "Places changed",
+  "@forkTaskPlacesChanged": {
+    "description": "Announced to screen readers after a task's places changed."
+  },
+  "forkPlacePickerTitle": "Places",
+  "@forkPlacePickerTitle": {
+    "description": "Title of the sheet that picks a task's places."
+  },
+  "forkPlacePickerSearch": "Search or create a place",
+  "@forkPlacePickerSearch": {
+    "description": "Label of the field in the sheet that picks a task's places."
+  },
+  "forkPlacePickerCreate": "Create “{title}”",
+  "@forkPlacePickerCreate": {
+    "description": "Creates a place with the typed name.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "forkDistanceMeters": "{count} m",
+  "@forkDistanceMeters": {
+    "description": "A distance in metres.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "forkDistanceKilometers": "{count} km",
+  "@forkDistanceKilometers": {
+    "description": "A distance in kilometres.",
+    "placeholders": {
+      "count": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "forkNearby": "Near me",
+  "@forkNearby": {
+    "description": "Title of the page with the tasks for the places the user is at, and its entry."
+  },
+  "forkNearbyBody": "Open tasks for the places you are at",
+  "@forkNearbyBody": {
+    "description": "Under the entry of the page."
+  },
+  "forkNearbyPrivacy": "The app compares your position with your places on this phone. It is not sent to your server or anyone else.",
+  "@forkNearbyPrivacy": {
+    "description": "Before the user lets the app read the position."
+  },
+  "forkNearbyStart": "Find my position",
+  "@forkNearbyStart": {
+    "description": "Button that reads the device's position."
+  },
+  "forkNearbyLooking": "Finding your position",
+  "@forkNearbyLooking": {
+    "description": "While the device looks for its position."
+  },
+  "forkNearbyNoneTitle": "Nothing to do here",
+  "@forkNearbyNoneTitle": {
+    "description": "When no task belongs to a place nearby."
+  },
+  "forkNearbyNone": "None of your places with an open task is near.",
+  "@forkNearbyNone": {
+    "description": "When no task belongs to a place nearby."
+  },
+  "forkNearbyAt": "{place} · {distance}",
+  "@forkNearbyAt": {
+    "description": "Heading above the tasks of a place nearby, with its distance.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPositionTitle": "Your position is unknown",
+  "@forkPositionTitle": {
+    "description": "When the device's position could not be read."
+  },
+  "forkPositionDenied": "The app may not read your position. Allow it to see the tasks near you.",
+  "@forkPositionDenied": {
+    "description": "When the user refused the permission."
+  },
+  "forkPositionBlocked": "Allow the location for this app in the phone's settings.",
+  "@forkPositionBlocked": {
+    "description": "When only the system settings can allow the position."
+  },
+  "forkPositionOff": "Location is turned off on this phone.",
+  "@forkPositionOff": {
+    "description": "When location is off for the whole device."
+  },
+  "forkPositionUnavailable": "The phone could not find its position. Try again outdoors or near a window.",
+  "@forkPositionUnavailable": {
+    "description": "When the device got no position in time."
+  },
+  "forkPositionSettings": "Open settings",
+  "@forkPositionSettings": {
+    "description": "Button to the app's page in the system settings."
   }
 }

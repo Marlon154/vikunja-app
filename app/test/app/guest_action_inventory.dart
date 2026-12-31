@@ -56,6 +56,11 @@ const guestWatchedProviders = <String, List<String>>{
     'trashRepositoryForProvider',
     'trashPortProvider',
   ],
+  "the user's places": [
+    'placeRepositoryProvider',
+    'storedPlacesProvider',
+    'placesPortProvider',
+  ],
   'creating, editing and deleting labels': [
     'labelRepositoryProvider',
     'accountLabelRepositoryProvider',
@@ -157,6 +162,14 @@ const _ownSavedFilter = Open(
 const _teams = BehindClosedRoutes(['/home/teams']);
 const _team = BehindClosedRoutes(['/home/teams/:id']);
 const _trash = BehindClosedRoutes(['/home/trash']);
+const _places = BehindClosedRoutes(['/home/places']);
+const _placeForm = BehindClosedRoutes(['/home/places/new', '/home/places/:id']);
+const _nearby = BehindClosedRoutes(['/home/places/nearby']);
+const _taskPlaces = Gated(
+  "a task's places open and change only where the account has a place "
+  'repository, which a guest has not',
+  checkIn: ['core/repositories/place_repository_providers.dart'],
+);
 
 const _projectMenu = Gated(
   "the project screen's menu and star offer it only when the account is "
@@ -449,6 +462,76 @@ const guestActionInventory = <String, GuestActionEntry>{
     _activityTap,
     uses: {'accountActivityRepositoryProvider'},
   ),
+  'features/places/presentation/nearby_page.dart '
+      '_NearbyPageState._readPlaces': (
+    _nearby,
+    uses: {'placeRepositoryProvider'},
+  ),
+  'features/places/presentation/nearby_page.dart '
+      '_NearbyPageState._tasks': (
+    _nearby,
+    uses: {'storedPlacesProvider'},
+  ),
+  'features/places/presentation/place_form_page.dart '
+      '_PlaceFormPageState._save': (
+    _placeForm,
+    uses: {'placeRepositoryProvider'},
+  ),
+  'features/places/presentation/place_form_page.dart '
+      '_PlaceFormPageState.build': (
+    _placeForm,
+    uses: {'storedPlacesProvider'},
+  ),
+  'features/places/presentation/place_picker.dart '
+      '_PlacePickerState._read': (
+    _taskPlaces,
+    uses: {'placeRepositoryProvider'},
+  ),
+  'features/places/presentation/place_picker.dart '
+      '_PlacePickerState._run': (
+    _taskPlaces,
+    uses: {'placeRepositoryProvider'},
+  ),
+  'features/places/presentation/place_picker.dart '
+      '_PlacePickerState.build': (
+    _taskPlaces,
+    uses: {'storedPlacesProvider'},
+  ),
+  'features/places/presentation/place_sheet.dart '
+      '_PlaceSheetState._load': (
+    _taskPlaces,
+    uses: {'placeRepositoryProvider'},
+  ),
+  'features/places/presentation/place_sheet.dart '
+      '_PlaceSheetState.build': (
+    _taskPlaces,
+    uses: {'storedPlacesProvider'},
+  ),
+  'features/places/presentation/places_page.dart '
+      '_PlacesPageState.repositoryProvider': (
+    _places,
+    uses: {'placeRepositoryProvider'},
+  ),
+  'features/places/presentation/places_page.dart '
+      '_PlacesPageState.startRefresh': (
+    _places,
+    uses: {'placeRepositoryProvider'},
+  ),
+  'features/places/presentation/places_page.dart '
+      '_PlacesPageState._delete': (
+    _places,
+    uses: {'placeRepositoryProvider'},
+  ),
+  'features/places/presentation/places_page.dart '
+      '_PlacesPageState.build': (
+    _places,
+    uses: {'storedPlacesProvider'},
+  ),
+  'features/places/presentation/spot_picker.dart '
+      '_SpotPickerState._search': (
+    _placeForm,
+    uses: {'placeRepositoryProvider'},
+  ),
   'features/projects/presentation/board/project_board.dart '
       '_ProjectBoardState._changeColumns': (
     Open(
@@ -676,6 +759,11 @@ const guestActionInventory = <String, GuestActionEntry>{
       checkIn: ['features/tasks/presentation/task_detail_sheet.dart'],
     ),
     uses: {'subscriptionRepositoryProvider'},
+  ),
+  'features/tasks/presentation/task_detail_sheet.dart '
+      '_TaskDetailSheetState.build': (
+    _taskPlaces,
+    uses: {'placeRepositoryProvider'},
   ),
   'features/tasks/presentation/bulk_task_actions.dart _restoreAll': (
     Open(

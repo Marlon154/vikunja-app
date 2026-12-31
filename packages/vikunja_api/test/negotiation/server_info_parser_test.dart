@@ -668,6 +668,32 @@ void main() {
       );
     });
 
+    test("whether the fork's server searches addresses is read and "
+        'stored', () {
+      final info = parseServerInfo({
+        'version': 'v2.9.1',
+        'fork_features': ['places'],
+        'places': {'search_enabled': true, 'map_tile_url': ''},
+      });
+      expect(info.placeSearchEnabled, isTrue);
+      expect(
+        parseServerInfo(serverInfoToJson(info)).placeSearchEnabled,
+        isTrue,
+      );
+
+      bool canSearch(ServerInfo info, {required bool hasV2}) =>
+          ServerCapabilities.derive(
+            info: info,
+            apiVersions: {ApiVersion.v1, if (hasV2) ApiVersion.v2},
+          ).has(Capability.placeSearch);
+      expect(canSearch(info, hasV2: true), isTrue);
+      expect(canSearch(info, hasV2: false), isFalse);
+      expect(
+        serverInfoToJson(parseServerInfo(fixtureJson('info_v2_2.8.0.json'))),
+        isNot(contains('places')),
+      );
+    });
+
     test('parsed collections are unmodifiable', () {
       final info = parseServerInfo(fixtureJson('info_v2_2.7.0.json'));
 

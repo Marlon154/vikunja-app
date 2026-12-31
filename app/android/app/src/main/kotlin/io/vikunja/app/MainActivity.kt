@@ -25,6 +25,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var shareInbox: ShareInbox? = null
     private var fileActions: FileActionsChannel? = null
     private var documents: DocumentPickerChannel? = null
+    private var position: PositionChannel? = null
     private var throwaway = false
 
     // On while the app lock is up, when Flutter leaves back to the platform:
@@ -196,12 +197,13 @@ class MainActivity : FlutterFragmentActivity() {
         shareInbox = ShareInbox(applicationContext, messenger)
         fileActions = FileActionsChannel(this, messenger, engineState)
         documents = DocumentPickerChannel(this, messenger, engineState)
+        position = PositionChannel(this, messenger, engineState)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        // A relaunched or recreated activity gets the results of the pick or
-        // "save as" still open; one leaving for good answers them with nothing
-        // before its engine goes.
+        // A relaunched or recreated activity gets the results of the pick,
+        // "save as" or permission request still open; one leaving for good
+        // answers them with nothing before its engine goes.
         val keepPending = engineId != null && !leavingForGood
         device?.detach()
         device = null
@@ -211,6 +213,8 @@ class MainActivity : FlutterFragmentActivity() {
         fileActions = null
         documents?.detach(keepPending)
         documents = null
+        position?.detach(keepPending)
+        position = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -218,6 +222,11 @@ class MainActivity : FlutterFragmentActivity() {
         if (fileActions?.onActivityResult(requestCode, resultCode, data) == true) return
         if (documents?.onActivityResult(requestCode, resultCode, data) == true) return
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        if (position?.onRequestPermissionsResult(requestCode) == true) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     private companion object {

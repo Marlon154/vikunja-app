@@ -24,10 +24,13 @@ internal object KeptEngines {
 
 // What stays with the engine when Android relaunches its activity: the running
 // app does not repeat what it asked of the window, and a call waiting for an
-// activity result is answered by the relaunched activity, which gets the result.
+// activity or permission result is answered by the relaunched activity, which
+// gets the result.
 internal class EngineState {
     val window = WindowState()
     val pick = PendingCall<MethodChannel.Result> { it.success(emptyList<Any>()) }
+    // Waits for the user's answer to the permission request.
+    val position = PendingCall<MethodChannel.Result> { it.error("unavailable", null, null) }
     val saveAs = PendingCall<Pair<File, MethodChannel.Result>> { (_, result) -> result.success(false) }
 
     // The files of the latest pick and the copies of picked files still

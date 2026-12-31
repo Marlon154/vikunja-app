@@ -95,4 +95,7 @@ enum Capability {
 
   /// The fork's: places, on tasks and by themselves.
   places,
+
+  /// The fork's: [places] can be found by their address.
+  placeSearch,
 }

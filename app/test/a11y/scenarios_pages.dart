@@ -1,13 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
+import 'package:vikunja_mobile/core/platform/device_position.dart';
+import 'package:vikunja_mobile/core/repositories/place_repository_providers.dart';
 import 'package:vikunja_mobile/core/widgets/widget_config.dart';
 import 'package:vikunja_mobile/features/description_editor/application/description_target.dart';
 import 'package:vikunja_mobile/features/description_editor/presentation/description_editor_page.dart';
 import 'package:vikunja_mobile/features/inbox/presentation/inbox_screen.dart';
 import 'package:vikunja_mobile/features/labels/presentation/label_form_page.dart';
 import 'package:vikunja_mobile/features/labels/presentation/labels_page.dart';
+import 'package:vikunja_mobile/features/places/presentation/nearby_page.dart';
+import 'package:vikunja_mobile/features/places/presentation/place_form_page.dart';
+import 'package:vikunja_mobile/features/places/presentation/places_page.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/project_edit_page.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/project_views_page.dart';
 import 'package:vikunja_mobile/features/projects/presentation/project_list_body.dart';
@@ -29,6 +35,7 @@ import '../features/widgets/widget_pages_harness.dart';
 import '../helpers/auth_fakes.dart';
 import '../helpers/editor_bridge_fakes.dart';
 import '../helpers/guest_app.dart';
+import '../helpers/place_fakes.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/sample_data.dart';
 import '../helpers/server_connections.dart';
@@ -39,6 +46,7 @@ import 'sweep_harness.dart';
 
 const _teamId = 5;
 const _commentId = 2;
+const _placeId = 1;
 
 /// A page pushed over the shell, signed in with [sweepData].
 SweepScenario _page(
@@ -229,6 +237,47 @@ SweepScenario _trash(
   expectScreen: (_) => find.byType(shows),
 );
 
+/// A page of the fork's places, signed in on its server, at one of them.
+SweepScenario _places(String pattern, String location, Type page) =>
+    SweepScenario.route(
+      pattern,
+      setUp: (tester, _) async {
+        const here = Coordinates(49.44009, 7.74913);
+        final market = Place(
+          id: _placeId,
+          title: 'Market',
+          spots: [spotAt(here, address: 'Main street 1')],
+        );
+        final data = sweepData();
+        data.tasks.all = [
+          ...data.tasks.all,
+          sampleTask(id: 901, title: 'Milk', places: [market.reference]),
+        ];
+        await pumpSignedInApp(
+          tester,
+          sync: data,
+          now: sweepNow,
+          connection: forkServer(placeSearch: true),
+          overrides: [
+            ...sweepRepositoryOverrides(),
+            placeRepositoryProvider.overrideWithValue(
+              FakePlaceRepository(
+                places: [
+                  market,
+                  Place(id: 2, title: 'Office'),
+                ],
+              ),
+            ),
+            positionSourceProvider.overrideWithValue(
+              FakePositionSource(position: (point: here, accuracy: 10)),
+            ),
+          ],
+        );
+      },
+      navigate: (tester, _) async => pushTo(tester, location),
+      expectScreen: (_) => find.byType(page),
+    );
+
 final TaskComment _ownComment = sampleComment(
   id: _commentId,
   author: alice,
@@ -313,6 +362,14 @@ final List<SweepScenario> pageRouteScenarios = [
     AppRoutes.labelDescription(errands.id),
     DescriptionEditorPage,
     editor: true,
+  ),
+  _places(AppRoutes.places, AppRoutes.places, PlacesPage),
+  _places(AppRoutes.placeNew, AppRoutes.placeNew, PlaceFormPage),
+  _places(AppRoutes.nearby, AppRoutes.nearby, NearbyPage),
+  _places(
+    '${AppRoutes.places}/:id',
+    AppRoutes.placeEdit(_placeId),
+    PlaceFormPage,
   ),
   _page(AppRoutes.teams, AppRoutes.teams, TeamsPage, seed: _seedTeams),
   _page(

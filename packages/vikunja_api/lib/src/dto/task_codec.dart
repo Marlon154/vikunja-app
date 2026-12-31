@@ -1,5 +1,6 @@
 import 'package:vikunja_api/src/dto/json_values.dart';
 import 'package:vikunja_api/src/dto/label_codec.dart';
+import 'package:vikunja_api/src/dto/place_codec.dart';
 import 'package:vikunja_api/src/dto/user_codec.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 
@@ -26,6 +27,7 @@ Task parseTask(Object? json) {
     assignees: List.unmodifiable(
       objectListOf(map['assignees']).map(parseUser).nonNulls,
     ),
+    places: List.unmodifiable(objectListOf(map['places']).map(parseTaskPlace)),
     reminders: List.unmodifiable(
       objectListOf(map['reminders']).map(parseReminder),
     ),

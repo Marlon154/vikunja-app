@@ -27,6 +27,9 @@ final class WriteTransport {
       takesDurations =
           connection.preferredApiVersion == ApiVersion.v2 &&
           connection.capabilities.has(Capability.taskDuration),
+      hasPlaces =
+          connection.preferredApiVersion == ApiVersion.v2 &&
+          connection.capabilities.has(Capability.places),
       _base = connection.apiBaseUri(connection.preferredApiVersion);
 
   final Dio _dio;
@@ -57,6 +60,9 @@ final class WriteTransport {
   /// Checked against the API in use as well, as [asksBeforeAccessLoss] is.
   final bool takesCalendarRepeats;
   final bool takesDurations;
+
+  /// The fork's places, which its answer to a task's change leaves out.
+  final bool hasPlaces;
   final Uri _base;
 
   String get createMethod => switch (version) {

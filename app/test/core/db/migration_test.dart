@@ -80,7 +80,8 @@ void main() {
     // The current tables read the fork's columns, which later versions add.
     schema.rawDatabase
       ..execute('ALTER TABLE tasks ADD COLUMN calendar_repeat TEXT')
-      ..execute('ALTER TABLE tasks ADD COLUMN duration INTEGER');
+      ..execute('ALTER TABLE tasks ADD COLUMN duration INTEGER')
+      ..execute('ALTER TABLE tasks ADD COLUMN places TEXT');
     final queued = await db.labelOpsDao.queueCreate(
       const NewLabel(title: 'Garden'),
       now: DateTime.utc(2026, 11, 19, 8),
@@ -245,8 +246,8 @@ void main() {
     });
   }
 
-  for (final from in [1, 2, 3, 4, 1000]) {
-    test('a version $from database upgrades to version 1001 of the fork with '
+  for (final from in [1, 2, 3, 4, 1000, 1001]) {
+    test('a version $from database upgrades to version 1002 of the fork with '
         'every row kept and the next sync a full one', () async {
       final schema = await verifier.schemaAt(from);
       _fillVersion1(
@@ -262,12 +263,12 @@ void main() {
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
 
-      await verifier.migrateAndValidate(db, 1001);
+      await verifier.migrateAndValidate(db, 1002);
 
       expect(rowsOf(schema.rawDatabase, ['tasks', 'sync_state']), {
         'tasks': [
           for (final row in before['tasks']!)
-            {...row, 'calendar_repeat': null, 'duration': null},
+            {...row, 'calendar_repeat': null, 'duration': null, 'places': null},
         ],
         'sync_state': [
           for (final row in before['sync_state']!)
@@ -280,18 +281,19 @@ void main() {
       final task = (await db.tasksDao.find(70))!;
       expect(task.calendarRepeat, isNull);
       expect(task.duration, Duration.zero);
+      expect(task.places, isEmpty);
     });
   }
 
   test('a database a later version left behind opens with its tables as '
       'they are', () async {
-    final schema = await verifier.schemaAt(1001);
+    final schema = await verifier.schemaAt(1002);
     schema.rawDatabase
       ..execute(
         'INSERT INTO sync_state (key, value) '
         "VALUES ('last_synced_at', '2026-11-09T12:00:00.000Z')",
       )
-      ..userVersion = 1002;
+      ..userVersion = 1003;
     final tables = schemaOf(schema.rawDatabase);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);

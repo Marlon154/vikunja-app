@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 import 'package:vikunja_domain/src/account/user.dart';
 import 'package:vikunja_domain/src/label/label.dart';
+import 'package:vikunja_domain/src/place/place.dart';
 import 'package:vikunja_domain/src/task/calendar_repeat.dart';
 import 'package:vikunja_domain/src/task/task_relation_kind.dart';
 import 'package:vikunja_domain/src/task/task_reminder.dart';
@@ -61,6 +62,7 @@ final class Task {
     this.position = 0,
     this.labels = const [],
     this.assignees = const [],
+    this.places = const [],
     this.reminders = const [],
     this.repeatAfter = Duration.zero,
     this.repeatMode = RepeatMode.afterAmount,
@@ -129,6 +131,10 @@ final class Task {
   /// others with it.
   final Duration duration;
 
+  /// The places the task is for, by title. Only a server with places has
+  /// them.
+  final List<TaskPlace> places;
+
   /// Only the related tasks the user can access; nested tasks carry no
   /// relations of their own.
   final Map<TaskRelationKind, List<Task>> relatedTasks;
@@ -187,6 +193,7 @@ final class Task {
     double? position,
     List<Label>? labels,
     List<User>? assignees,
+    List<TaskPlace>? places,
     List<TaskReminder>? reminders,
     Duration? repeatAfter,
     RepeatMode? repeatMode,
@@ -218,6 +225,7 @@ final class Task {
     position: position ?? this.position,
     labels: labels ?? this.labels,
     assignees: assignees ?? this.assignees,
+    places: places ?? this.places,
     reminders: reminders ?? this.reminders,
     repeatAfter: repeatAfter ?? this.repeatAfter,
     repeatMode: repeatMode ?? this.repeatMode,
@@ -280,7 +288,7 @@ final class Task {
   String toString() => 'Task($id, $displayIdentifier)';
 }
 
-/// `Task ==` and what it leaves out: the labels, assignees and reminders,
+/// `Task ==` and what it leaves out: the labels, assignees, places, reminders,
 /// the repeat, the related tasks (compared the same way), the creator, the
 /// creation time and the bucket. Neither a label renamed nor a change made
 /// here touches [Task.updated].
@@ -295,6 +303,7 @@ bool deepTaskEquals(Task a, Task b) =>
     a.created == b.created &&
     _sameItems(a.labels, b.labels) &&
     _sameItems(a.assignees, b.assignees) &&
+    _sameItems(a.places, b.places) &&
     _sameItems(a.reminders, b.reminders) &&
     a.relatedTasks.length == b.relatedTasks.length &&
     a.relatedTasks.entries.every(

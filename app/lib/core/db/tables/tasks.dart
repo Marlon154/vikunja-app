@@ -36,6 +36,11 @@ class Tasks extends Table {
 
   /// The fork's: the planned length in seconds, null for none.
   IntColumn get duration => integer().nullable()();
+
+  /// The fork's: a JSON list of the ids and titles of the task's places,
+  /// null for none. No table of their own: a place is only its owner's, and
+  /// the list of those is under `SyncStateKeys.places`.
+  TextColumn get places => text().nullable()();
   IntColumn get bucketId => integer()();
   IntColumn get createdById => integer().nullable()();
   IntColumn get created => integer().map(const EpochMillis()).nullable()();

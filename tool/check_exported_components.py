@@ -124,6 +124,9 @@ PERMISSIONS = {
     ('uses-permission', 'android.permission.SCHEDULE_EXACT_ALARM', None),
     ('uses-permission', 'android.permission.RECEIVE_BOOT_COMPLETED', None),
     ('uses-permission', 'android.permission.USE_BIOMETRIC', None),
+    # The fork's places: the tasks nearby and the current position as a place.
+    ('uses-permission', 'android.permission.ACCESS_COARSE_LOCATION', None),
+    ('uses-permission', 'android.permission.ACCESS_FINE_LOCATION', None),
     ('uses-permission', 'android.permission.FOREGROUND_SERVICE', None),
     ('uses-permission', 'android.permission.FOREGROUND_SERVICE_SHORT_SERVICE', None),
     ('uses-permission', 'android.permission.WAKE_LOCK', None),

@@ -215,6 +215,7 @@ Task sampleTask({
   List<int> parentIds = const [],
   int commentCount = 0,
   bool isUnread = false,
+  List<TaskPlace> places = const [],
 }) => Task(
   id: id,
   title: title,
@@ -230,6 +231,7 @@ Task sampleTask({
   priority: priority,
   percentDone: percentDone,
   labels: labels,
+  places: places,
   assignees: assignees,
   reminders: reminders,
   repeatAfter: repeatAfter,

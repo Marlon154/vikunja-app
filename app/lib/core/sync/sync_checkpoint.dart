@@ -66,6 +66,10 @@ abstract final class SyncStateKeys {
   /// `encodeSavedFilters`; absent while it named none.
   static const savedFilters = 'saved_filters';
 
+  /// The fork's: the user's own places as last read, see `encodePlaces`.
+  /// Not the sync's: read when a page needs them. Absent until then.
+  static const places = 'places';
+
   /// When the activity sync last completed, ISO 8601 UTC. Absent until its
   /// first run, which stores what it finds without showing any of it.
   static const activitySyncedAt = 'activity_synced_at';

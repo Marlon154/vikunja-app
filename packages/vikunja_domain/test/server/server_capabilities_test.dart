@@ -224,6 +224,22 @@ void main() {
       }
     });
 
+    test('the address search needs the places and a map service', () {
+      bool offered(Set<String> features, {required bool enabled}) =>
+          ServerCapabilities.derive(
+            info: ServerInfo(
+              version: ServerVersion.tryParse('v2.9.1'),
+              forkFeatures: features,
+              placeSearchEnabled: enabled,
+            ),
+            apiVersions: _both,
+          ).has(Capability.placeSearch);
+
+      expect(offered(const {'places'}, enabled: true), isTrue);
+      expect(offered(const {'places'}, enabled: false), isFalse);
+      expect(offered(const {}, enabled: true), isFalse);
+    });
+
     test('integrations are on the web, so /api/v1 is enough', () {
       bool offered({required bool enabled}) => ServerCapabilities.derive(
         info: ServerInfo(
