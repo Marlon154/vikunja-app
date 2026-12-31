@@ -288,7 +288,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
                         CheckedMenuItem(
                           value: _Action.toggleWithoutDueDate,
                           checked: preferences.showWithoutDueDate,
-                          label: l10n.upcomingShowWithoutDueDate,
+                          label: l10n.upcomingShowWithoutDate,
                         ),
                       ],
                     ),
@@ -666,7 +666,7 @@ class _UpcomingSections extends StatelessWidget {
             for (final section in sections)
               if (section case WithoutDueDateSection(:final tasks))
                 SliverSectionCard(
-                  title: l10n.sectionNoDueDate,
+                  title: l10n.forkSectionNoDate,
                   count: tasks.length,
                   countLabel: l10n.sectionTaskCount(tasks.length),
                   itemCount: tasks.length,

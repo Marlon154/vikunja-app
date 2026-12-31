@@ -324,4 +324,61 @@ void main() {
 
     expect(idsOf(selection.inRange), [14, 15]);
   });
+
+  group('planned tasks', () {
+    DateTime oct(int day, [int hour = 0]) => DateTime(2026, 10, day, hour);
+    UpcomingSelection select(Task task, {DateRange? range}) =>
+        selectUpcoming(
+          [task],
+          range: range ?? DateRangePreset.next7Days.resolve(_now),
+          now: _now,
+          showOverdue: false,
+          showWithoutDueDate: true,
+        );
+
+    test('show on the day they are planned for, not again on the one they '
+        'are due', () {
+      final planned = task(1, startDate: oct(15, 9), dueDate: oct(17, 9));
+      final selection = select(planned);
+      expect(idsOf(selection.inRange), [1]);
+      expect(selection.dateOf(planned), oct(15, 9));
+      expect(selection.withoutDueDate, isEmpty);
+    });
+
+    test('show on the day they are due where only that is in the range', () {
+      final planned = task(1, startDate: oct(13, 9), dueDate: oct(18, 12));
+      final selection = select(
+        planned,
+        range: DateRange(from: oct(17), to: oct(19)),
+      );
+      expect(selection.dateOf(planned), oct(18, 12));
+    });
+
+    test('planned for earlier today or missed are in a range from now', () {
+      final morning = task(1, startDate: oct(13, 9));
+      expect(select(morning).dateOf(morning), oct(13, 9));
+      final missed = task(1, startDate: oct(9, 9));
+      expect(select(missed).dateOf(missed), oct(13));
+    });
+
+    test('after the deadline they show there too, with overdue off', () {
+      final late = task(1, startDate: oct(14, 9), dueDate: oct(9, 9));
+      expect(select(late).dateOf(late), oct(14, 9));
+    });
+
+    test('are sorted by the date that lists them', () {
+      final selection = selectUpcoming(
+        [
+          task(1, dueDate: oct(15, 12)),
+          task(2, startDate: oct(15, 9), dueDate: oct(19)),
+          task(3, startDate: oct(16, 9)),
+        ],
+        range: DateRangePreset.next7Days.resolve(_now),
+        now: _now,
+        showOverdue: true,
+        showWithoutDueDate: false,
+      );
+      expect(idsOf(selection.inRange), [2, 1, 3]);
+    });
+  });
 }

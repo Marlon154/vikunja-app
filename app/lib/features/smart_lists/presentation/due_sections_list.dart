@@ -169,5 +169,5 @@ String dueSectionTitle(AppLocalizations l10n, DueGroup group) =>
       DueGroup.today => l10n.sectionToday,
       DueGroup.nextSevenDays => l10n.sectionNextSevenDays,
       DueGroup.later => l10n.sectionLater,
-      DueGroup.noDueDate => l10n.sectionNoDueDate,
+      DueGroup.noDate => l10n.forkSectionNoDate,
     };

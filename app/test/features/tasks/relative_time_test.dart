@@ -106,7 +106,7 @@ void main() {
     ];
     for (final (now, due, group, label) in cases) {
       final task = sampleTask(id: 1, title: 'a', due: due);
-      expect(groupTasksByDueDate([task], now).single.group, group);
+      expect(groupTasksByDate([task], now).single.group, group);
       expect(formatRelativeTime(en, due, now: now), label);
     }
   });

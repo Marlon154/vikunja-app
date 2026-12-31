@@ -30,9 +30,14 @@ int compareTitles(String a, String b) {
 /// The order of the web's Overview and Upcoming requests from 2.9: due date
 /// ascending with undated tasks last, then the highest priority, then newest
 /// first.
-int compareByDueDate(Task a, Task b) {
-  final byDueDate = compareNullsLast(a.dueDate, b.dueDate, descending: false);
-  if (byDueDate != 0) return byDueDate;
+int compareByDueDate(Task a, Task b) =>
+    compareByDate(a, a.dueDate, b, b.dueDate);
+
+/// As [compareByDueDate], with the date each task is listed under in place
+/// of its due date.
+int compareByDate(Task a, DateTime? dateOfA, Task b, DateTime? dateOfB) {
+  final byDate = compareNullsLast(dateOfA, dateOfB, descending: false);
+  if (byDate != 0) return byDate;
   final byPriority = b.priority.value.compareTo(a.priority.value);
   return byPriority != 0 ? byPriority : compareNewestFirst(a, b);
 }

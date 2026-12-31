@@ -186,8 +186,8 @@ void main() {
       'saved for the account', (tester) async {
     await pumpUpcoming(tester);
 
-    await toggleMenuItem(tester, en.upcomingShowWithoutDueDate);
-    expect(sectionTitles(tester).last, en.sectionNoDueDate);
+    await toggleMenuItem(tester, en.upcomingShowWithoutDate);
+    expect(sectionTitles(tester).last, en.forkSectionNoDate);
     expect(rowTitles(tester).last, 'Someday');
     final headers = tester.widgetList<ListSectionHeader>(
       find.byType(ListSectionHeader),
@@ -239,7 +239,7 @@ void main() {
       en.selectTasks,
       en.activityButton(0),
       en.upcomingShowOverdue,
-      en.upcomingShowWithoutDueDate,
+      en.upcomingShowWithoutDate,
     ]);
   });
 

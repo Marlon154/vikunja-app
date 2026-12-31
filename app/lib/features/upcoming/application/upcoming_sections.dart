@@ -11,7 +11,7 @@ final class OverdueSection extends UpcomingSection {
   const new(super.tasks);
 }
 
-/// The tasks due on one local calendar day.
+/// The tasks due or planned on one local calendar day.
 final class DaySection extends UpcomingSection {
   const new(this.day, super.tasks);
 
@@ -25,12 +25,11 @@ final class WithoutDueDateSection extends UpcomingSection {
 
 /// Upcoming's sections in screen order, empty ones left out: the pinned
 /// overdue part, one per day in the device's zone, then the tasks without
-/// a due date. Tasks keep the selection's order.
+/// a date. Tasks keep the selection's order.
 List<UpcomingSection> upcomingSections(UpcomingSelection selection) {
   final days = <DateTime, List<Task>>{};
   for (final task in selection.inRange) {
-    final due = task.dueDate!.toLocal();
-    (days[DateTime(due.year, due.month, due.day)] ??= []).add(task);
+    (days[_dayOf(task, selection)] ??= []).add(task);
   }
   return [
     if (selection.overdue.isNotEmpty) OverdueSection(selection.overdue),
@@ -39,6 +38,11 @@ List<UpcomingSection> upcomingSections(UpcomingSelection selection) {
     if (selection.withoutDueDate.isNotEmpty)
       WithoutDueDateSection(selection.withoutDueDate),
   ];
+}
+
+DateTime _dayOf(Task task, UpcomingSelection selection) {
+  final date = selection.dateOf(task).toLocal();
+  return DateTime(date.year, date.month, date.day);
 }
 
 /// The last day a range covers: its end is exclusive, so a range ending at
@@ -73,14 +77,13 @@ List<DateTime>? stripDaysOf(DateRange range, {int maxDays = 31}) {
   return days;
 }
 
-/// The selection's dated tasks by the local day they are due, the overdue
-/// ones before the rest: what a day in the strip counts and shows once
-/// picked.
+/// The selection's dated tasks by the local day they are due or planned,
+/// the overdue ones before the rest: what a day in the strip counts and
+/// shows once picked.
 Map<DateTime, List<Task>> tasksByDay(UpcomingSelection selection) {
   final days = <DateTime, List<Task>>{};
   for (final task in [...selection.overdue, ...selection.inRange]) {
-    final due = task.dueDate!.toLocal();
-    (days[DateTime(due.year, due.month, due.day)] ??= []).add(task);
+    (days[_dayOf(task, selection)] ??= []).add(task);
   }
   return days;
 }

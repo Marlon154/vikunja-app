@@ -133,7 +133,11 @@ class _LabelTasksScreenState extends ConsumerState<LabelTasksScreen>
                 loadingLabel: l10n.projectTasksLoading,
                 maxWidth: ReadableWidth.list,
                 builder: (value, notice) => DueSectionsList(
-                  sections: groupTasksByDueDate(withLeavingTasks(value), now),
+                  sections: groupTasksByDate(
+                    withLeavingTasks(value),
+                    now,
+                    byDate: true,
+                  ),
                   projectsById: projectsById,
                   pendingIds: pendingIds,
                   now: now,

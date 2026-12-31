@@ -102,7 +102,7 @@ void main() {
       en.sectionToday,
       en.sectionNextSevenDays,
       en.sectionLater,
-      en.sectionNoDueDate,
+      en.forkSectionNoDate,
     ]);
     expect(find.byType(TaskRow), findsNWidgets(5));
     expect(find.text('Already done'), findsNothing);
@@ -220,7 +220,7 @@ void main() {
       (en.sectionToday, 1, oneTask),
       (en.sectionNextSevenDays, 1, oneTask),
       (en.sectionLater, 1, oneTask),
-      (en.sectionNoDueDate, 1, oneTask),
+      (en.forkSectionNoDate, 1, oneTask),
     ]);
     expect(find.byType(SectionCardItem), findsNWidgets(5));
     final context = tester.element(find.byType(OverviewScreen));

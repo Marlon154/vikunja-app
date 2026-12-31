@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/l10n/picker_localizations.dart';
 import 'package:vikunja_mobile/app/l10n/shipped_locales.dart';
@@ -8,6 +9,7 @@ import 'package:vikunja_mobile/core/time/moments.dart';
 import 'package:vikunja_mobile/core/widgets/widget_snapshot.dart';
 import 'package:vikunja_mobile/features/tasks/application/display_settings.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/moment_formatter.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/plan_text.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_formatting.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_meta.dart';
 
@@ -91,11 +93,43 @@ final class WidgetTexts {
 
   WidgetDueTone tone(Task task, DateTime now) =>
       switch (DueTone.of(task, now: now)) {
+        _ when planLeads(task, now) =>
+          TaskDay.of(task, now).at!.isBefore(nextLocalMidnight(now))
+              ? WidgetDueTone.today
+              : WidgetDueTone.later,
         DueTone.overdue => WidgetDueTone.overdue,
         DueTone.today => WidgetDueTone.today,
         DueTone.later => WidgetDueTone.later,
         DueTone.done => WidgetDueTone.none,
       };
+
+  /// When an open [task] is planned, where that says more about it than its
+  /// due date: not once it is due that day or overdue. [absolute] stays true
+  /// after midnight.
+  String? planLabel(
+    Task task, {
+    required DateTime now,
+    required MomentFormatter formatter,
+    bool absolute = false,
+  }) => switch (TaskPlan.of(task)) {
+    final plan? when planLeads(task, now) => formatPlan(
+      l10n,
+      plan,
+      now: now,
+      formatter: formatter,
+      absolute: absolute,
+    ),
+    _ => null,
+  };
+
+  /// Whether a row says when [task] is planned rather than when it is due.
+  static bool planLeads(Task task, DateTime now) {
+    final day = TaskDay.of(task, now);
+    final due = task.dueDate;
+    return !task.done &&
+        day.isByPlan &&
+        (due == null || calendarDaysBetween(now, due) > 0);
+  }
 
   String priority(TaskPriority priority) => priorityLabel(l10n, priority);
 }

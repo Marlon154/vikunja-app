@@ -127,9 +127,10 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen>
                     header: header(),
                     maxWidth: ReadableWidth.list,
                     builder: (value, notice) {
-                      final sections = groupTasksByDueDate(
+                      final sections = groupTasksByDate(
                         withLeavingTasks(value.tasks),
                         now,
+                        byDate: value.filter == null,
                       );
                       return _TaskSections(
                         overview: value,

@@ -5,6 +5,7 @@ import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/theme/hex_color.dart';
 import 'package:vikunja_mobile/features/tasks/application/task_row_content.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/moment_formatter.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/plan_text.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_formatting.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_meta.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row_parts.dart';
@@ -25,6 +26,9 @@ final class TaskSummary {
     required this.dueTone,
     required this.spokenDue,
     required this.overdue,
+    required this.planText,
+    required this.spokenPlan,
+    required this.planMissed,
     required this.showsPriority,
     required this.labels,
     required this.showsAssignees,
@@ -56,6 +60,17 @@ final class TaskSummary {
     final percent = (task.percentDone * 100).round();
     final due = inTable ? null : task.dueDate;
     final dueText = due == null ? null : formatter.relative(due, now: now);
+    // Like the due date, but of open tasks only: a done one needs no plan.
+    final plan = inTable || task.done ? null : TaskPlan.of(task);
+    String? planLabel({required bool spoken}) => plan == null
+        ? null
+        : formatPlan(
+            formatter.l10n,
+            plan,
+            now: now,
+            formatter: formatter,
+            spoken: spoken,
+          );
     TableDate? dated(TableColumn column, DateTime? date) {
       if (date == null || !shows(column)) return null;
       final text = formatter.relative(date, now: now);
@@ -73,6 +88,9 @@ final class TaskSummary {
       dueTone: DueTone.of(task, now: now),
       spokenDue: due == null ? null : formatter.semanticsLabel(due) ?? dueText,
       overdue: task.isOverdue(now),
+      planText: planLabel(spoken: false),
+      spokenPlan: planLabel(spoken: true),
+      planMissed: plan?.isMissed(now) ?? false,
       // The web table shows every priority, Unset and done tasks' too.
       showsPriority: inTable
           ? shows(TableColumn.priority)
@@ -118,6 +136,12 @@ final class TaskSummary {
   final DueTone dueTone;
   final String? spokenDue;
   final bool overdue;
+
+  /// When the user means to work on it, "Planned Thu 09:00"; null in a
+  /// table, whose columns show the start and end.
+  final String? planText;
+  final String? spokenPlan;
+  final bool planMissed;
   final bool showsPriority;
   final List<Label> labels;
   final bool showsAssignees;
@@ -153,6 +177,7 @@ final class TaskSummary {
       l10n.taskOverdueSemantics(due)
     else if (spokenDue case final due?)
       l10n.taskDueSemantics(due),
+    ?spokenPlan,
     if (showsPriority)
       l10n.prioritySemantics(priorityLabel(l10n, task.priority)),
     for (final label in labels) l10n.labelSemantics(label.title),

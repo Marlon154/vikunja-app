@@ -202,7 +202,7 @@ class _SmartListScreenState extends ConsumerState<SmartListScreen>
     DateTime now,
   ) {
     if (!list.includesDone) {
-      return (groupTasksByDueDate(withLeavingTasks(list.tasks), now), const []);
+      return (groupTasksByDate(withLeavingTasks(list.tasks), now), const []);
     }
     final open = withLeavingTasks([
       for (final task in list.tasks)
@@ -210,7 +210,7 @@ class _SmartListScreenState extends ConsumerState<SmartListScreen>
     ]);
     final shown = {for (final task in open) task.id};
     return (
-      groupTasksByDueDate(open, now),
+      groupTasksByDate(open, now),
       [
         for (final task in list.tasks)
           if (task.done && !shown.contains(task.id)) task,

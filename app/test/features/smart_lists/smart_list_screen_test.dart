@@ -110,7 +110,7 @@ void main() {
       expect(headings(tester), [
         en.sectionOverdue,
         en.sectionToday,
-        en.sectionNoDueDate,
+        en.forkSectionNoDate,
       ]);
       expect(rowTitles(tester), ['Overdue star', 'Inbox star', 'Undated star']);
       expect(
@@ -248,7 +248,7 @@ void main() {
       await openList(tester, filter.projectId);
 
       expect(rowTitles(tester), ['Inbox star', 'Plain']);
-      expect(headings(tester), [en.sectionToday, en.sectionNoDueDate]);
+      expect(headings(tester), [en.sectionToday, en.forkSectionNoDate]);
       expect(find.byIcon(Icons.filter_list), findsNothing);
       expect(data.tasks.savedFilterRefreshes, isEmpty);
     });
@@ -317,7 +317,7 @@ void main() {
 
         expect(headings(tester), [
           en.sectionToday,
-          en.sectionNoDueDate,
+          en.forkSectionNoDate,
           en.projectTasksDoneSection,
         ]);
         expect(rowTitles(tester), [
@@ -403,7 +403,7 @@ void main() {
         expect(data.tasks.writes, ['setDone 4 true']);
         expect(headings(tester), [
           en.sectionToday,
-          en.sectionNoDueDate,
+          en.forkSectionNoDate,
           en.projectTasksDoneSection,
         ]);
         expect(rowTitles(tester), ['Inbox star', 'Plain', 'Done today']);
@@ -434,7 +434,7 @@ void main() {
         await tester.pump();
         expect(headings(tester), [
           en.sectionToday,
-          en.sectionNoDueDate,
+          en.forkSectionNoDate,
           en.projectTasksDoneSection,
         ]);
         expect(
@@ -446,7 +446,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(headings(tester), [
           en.sectionToday,
-          en.sectionNoDueDate,
+          en.forkSectionNoDate,
           en.projectTasksDoneSection,
         ]);
         expect(find.text(en.taskMarkedDone), findsOneWidget);
@@ -862,7 +862,7 @@ void main() {
       await openList(tester, filter.projectId);
 
       expect(headings(tester), [
-        en.sectionNoDueDate,
+        en.forkSectionNoDate,
         en.projectTasksDoneSection,
       ]);
       expect(rowTitles(tester), ['Plain', 'Done star']);

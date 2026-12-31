@@ -11205,5 +11205,67 @@
   "forkDurationNone": "No duration",
   "@forkDurationNone": {
     "description": "In a sync problem's list of held back changes: the duration of the task was removed."
+  },
+  "forkSectionNoDate": "No date",
+  "@forkSectionNoDate": {
+    "description": "Section title in the Overview, in label and filter lists and in Upcoming: open tasks that have neither a due date nor a planned start or end."
+  },
+  "forkPlanned": "Planned {when}",
+  "@forkPlanned": {
+    "description": "Under a task's title: when the user means to work on it, unlike the due date. When is a time today (09:00), a weekday with a time (Thu 09:00) or a date.",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "Thu 09:00"
+      }
+    }
+  },
+  "forkPlannedToday": "Planned today",
+  "@forkPlannedToday": {
+    "description": "Under a task's title: planned for today without a time."
+  },
+  "forkPlannedUntil": "Planned until {when}",
+  "@forkPlannedUntil": {
+    "description": "Under a task's title: a plan of several days that has begun, with its last day.",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "Fri"
+      }
+    }
+  },
+  "forkPlanMissed": "Planned {when}, not done",
+  "@forkPlanMissed": {
+    "description": "Under a task's title: the planned days have passed and the task is still open. It is not overdue; only a due date makes it that.",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "Mon"
+      }
+    }
+  },
+  "forkMoveTask": "Move task",
+  "@forkMoveTask": {
+    "description": "Title of the sheet with Today, Tomorrow, Next week and Pick a date, opened by swiping a task that is planned: the choice moves its due date and its planned dates together."
+  },
+  "forkPlanMoved": "Planned {when}",
+  "@forkPlanMoved": {
+    "description": "Notice with Undo after moving a task that has a plan and no due date.",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "Dec 31, 09:00"
+      }
+    }
+  },
+  "forkTasksMoved": "{count, plural, one{{count} task moved} other{{count} tasks moved}}",
+  "@forkTasksMoved": {
+    "description": "Notice with Undo after rescheduling several tasks, of which some moved their planned dates too.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   }
 }

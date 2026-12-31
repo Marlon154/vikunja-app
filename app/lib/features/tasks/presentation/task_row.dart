@@ -176,6 +176,8 @@ class TaskRow extends ConsumerWidget {
             if (summary.showsPriority) PriorityFlag(priority: task.priority),
             if (summary.dueText case final due?)
               DueBadge(text: due, tone: summary.dueTone),
+            if (summary.planText case final plan?)
+              PlanBadge(text: plan, missed: summary.planMissed),
             ?project,
             for (final label in summary.labels) LabelPill(label: label),
             if (!summary.checklist.isEmpty)

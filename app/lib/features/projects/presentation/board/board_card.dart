@@ -63,6 +63,8 @@ class BoardCard extends ConsumerWidget {
       if (summary.showsPriority) PriorityFlag(priority: task.priority),
       if (summary.dueText case final due?)
         DueBadge(text: due, tone: summary.dueTone),
+      if (summary.planText case final plan?)
+        PlanBadge(text: plan, missed: summary.planMissed),
       if (!summary.checklist.isEmpty)
         ChecklistCount(statistics: summary.checklist, style: mutedSmall),
       if (task.commentCount > 0)

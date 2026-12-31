@@ -344,6 +344,39 @@ void main() {
     expect(three.empty, const WidgetText('Nothing due in this range'));
   });
 
+  test('a planned task is in Today and Upcoming on its day and says when it '
+      'is planned', () async {
+    await db.tasksDao.upsertAll([
+      sampleTask(
+        id: 8,
+        title: 'Planned today',
+        due: DateTime(2026, 10, 30, 9),
+        start: DateTime(2026, 10, 26, 16),
+        end: DateTime(2026, 10, 26, 17),
+      ),
+      sampleTask(id: 9, title: 'Planned Wed', start: DateTime(2026, 10, 28)),
+    ], syncRunId: 'run');
+
+    final today = await one(const TodayKind());
+    final three = await one(const UpcomingKind(3));
+
+    expect(titles(today), ['Yesterday', 'This afternoon', 'Planned today']);
+    expect(titles(three).skip(2), [
+      'Planned today',
+      'Tomorrow, read only',
+      'Planned Wed',
+    ]);
+    final row = today.rows.last;
+    expect(row.dueLabel, 'Planned 16:00');
+    expect(row.absoluteDueLabel, 'Planned Oct 26 16:00');
+    expect(row.semanticsLabel, contains('Planned 16:00'));
+    expect(row.tone, WidgetDueTone.today);
+    // Still the deadline: a Done tap checks by it that the row is current.
+    expect(row.dueAt?.toLocal(), DateTime(2026, 10, 30, 9));
+    expect(three.rows.last.dueLabel, 'Planned Wed');
+    expect(three.rows.last.tone, WidgetDueTone.later);
+  });
+
   test('Overdue lists only what is overdue, outside archived '
       'projects', () async {
     final overdue = await one(const OverdueKind());

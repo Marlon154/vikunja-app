@@ -295,7 +295,7 @@ mixin TaskListActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   }
 
   /// The due-date choices of the task sheet, for the swipe toward the start
-  /// and its screen reader action.
+  /// and its screen reader action; what is planned moves along.
   Future<void> changeTaskDueDate(Task task) async {
     final repository = ref.read(taskRepositoryProvider);
     if (repository == null) return;
@@ -305,6 +305,7 @@ mixin TaskListActions<W extends ConsumerStatefulWidget> on ConsumerState<W> {
       task: task,
       clock: ref.read(clockProvider),
       display: ref.read(displaySettingsProvider),
+      movesPlan: true,
     );
   }
 

@@ -324,7 +324,11 @@ final class _AccountBuild {
       kind,
       title: l10n.sectionToday,
       tasks: [
-        for (final section in groupTasksByDueDate(tasks ?? const [], now))
+        for (final section in groupTasksByDate(
+          tasks ?? const [],
+          now,
+          byDate: filter == null,
+        ))
           if (section.group == DueGroup.overdue ||
               section.group == DueGroup.today)
             ...section.tasks,
@@ -361,18 +365,18 @@ final class _AccountBuild {
   DateTime _upcomingEnd(int days) => evaluateDatemath('now+${days}d', now);
 
   /// The open tasks beyond the range, each with when it comes within [days]
-  /// of the clock: its due date that many days earlier, on the wall clock
-  /// the range is measured by.
+  /// of the clock: the date that lists it that many days earlier, on the
+  /// wall clock the range is measured by.
   Future<List<_Join>> _intoUpcoming(int days) async {
     final end = _upcomingEnd(days);
     return _byInstant([
       for (final task in await activeOpenTasks)
-        if (task.dueDate case final due? when !due.isBefore(end))
+        if (TaskDay.of(task, now).at case final at? when !at.isBefore(end))
           (
             task,
             evaluateDatemath(
               'now-${days}d',
-              now.isUtc ? due.toUtc() : due.toLocal(),
+              now.isUtc ? at.toUtc() : at.toLocal(),
             ),
           ),
     ]);
@@ -650,10 +654,15 @@ final class _AccountBuild {
     final project = projectsById[task.projectId];
     final color = _color(project?.hexColor);
     final due = task.dueDate;
-    final dueLabel = due == null
-        ? null
-        : texts.dueLabel(due, now: now, formatter: formatter);
-    final absoluteDueLabel = due == null
+    final planLabel = texts.planLabel(task, now: now, formatter: formatter);
+    final dueLabel =
+        planLabel ??
+        (due == null
+            ? null
+            : texts.dueLabel(due, now: now, formatter: formatter));
+    final absoluteDueLabel = planLabel != null
+        ? texts.planLabel(task, now: now, formatter: formatter, absolute: true)
+        : due == null
         ? null
         : texts.absoluteDueLabel(due, now: now, formatter: formatter);
     final tone = texts.tone(task, now);
@@ -670,7 +679,9 @@ final class _AccountBuild {
     String semantics(String? shownDue, {required bool overdue}) => [
       task.title,
       ?projectTitle,
-      if (shownDue != null && overdue)
+      if (planLabel != null)
+        ?shownDue
+      else if (shownDue != null && overdue)
         l10n.taskOverdueSemantics(shownDue)
       else if (shownDue != null)
         l10n.taskDueSemantics(shownDue),
@@ -698,7 +709,7 @@ final class _AccountBuild {
         dueLabel,
         overdue: tone == WidgetDueTone.overdue,
       ),
-      overdueSemanticsLabel: tone == WidgetDueTone.today
+      overdueSemanticsLabel: planLabel == null && tone == WidgetDueTone.today
           ? semantics(dueLabel, overdue: true)
           : null,
       absoluteSemanticsLabel: absoluteDueLabel == null
@@ -708,7 +719,8 @@ final class _AccountBuild {
               overdue:
                   tone == WidgetDueTone.overdue || tone == WidgetDueTone.today,
             ),
-      absoluteOverdueSemanticsLabel: tone == WidgetDueTone.later
+      absoluteOverdueSemanticsLabel:
+          planLabel == null && tone == WidgetDueTone.later
           ? semantics(absoluteDueLabel ?? dueLabel, overdue: true)
           : null,
       doneLabel: l10n.widgetMarkDone(task.title),

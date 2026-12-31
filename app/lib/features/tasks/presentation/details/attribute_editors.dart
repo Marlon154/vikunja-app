@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/core/repositories/task_repository.dart';
 import 'package:vikunja_mobile/core/time/clock_provider.dart';
@@ -13,6 +14,7 @@ import 'package:vikunja_mobile/features/common/presentation/option_sheet.dart';
 import 'package:vikunja_mobile/features/tasks/application/date_shortcuts.dart';
 import 'package:vikunja_mobile/features/tasks/application/display_settings.dart';
 import 'package:vikunja_mobile/features/tasks/application/label_providers.dart';
+import 'package:vikunja_mobile/features/tasks/application/move_dates.dart';
 import 'package:vikunja_mobile/features/tasks/application/reminder_editing.dart';
 import 'package:vikunja_mobile/features/tasks/application/task_providers.dart'
     show taskByIdProvider;
@@ -54,16 +56,6 @@ final class _ClearDue extends _DueChoice {
 
 ReminderDates _datesOf(Task task) =>
     (due: task.dueDate, start: task.startDate, end: task.endDate);
-
-/// [moment] without the seconds a due date from the server may have and
-/// the shortcuts and the picker never set.
-DateTime? toTheMinute(DateTime? moment) => moment?.subtract(
-  Duration(
-    seconds: moment.second,
-    milliseconds: moment.millisecond,
-    microseconds: moment.microsecond,
-  ),
-);
 
 /// Runs [edit] with a way to read [task]'s row as it is by then: null once
 /// it is gone, [task] while it loads. The row stays followed until [edit]
@@ -107,16 +99,6 @@ Future<bool> Function(int taskId, TaskChanges changes) _writer(
   );
 }
 
-/// Whether [task]'s reminders with the due date [due] fall two at one
-/// moment where they did not before; the server keeps only one of them.
-bool dueChangeMergesReminders(Task task, DateTime? due) =>
-    remindersCoincide(task.reminders, (
-      due: due,
-      start: task.startDate,
-      end: task.endDate,
-    )) &&
-    !remindersCoincide(task.reminders, _datesOf(task));
-
 /// Sets [task]'s due date from Today, Tomorrow and Next week, each at the
 /// time it already has (else the user's default due time, else the next
 /// breakpoint on today and 9:00 on another day), from the date picker, or
@@ -125,12 +107,17 @@ bool dueChangeMergesReminders(Task task, DateTime? due) =>
 /// have been open past midnight or a default time. A due date that would
 /// put two reminders on one moment is asked about first; with the screen
 /// that asked gone, it is not written, and that is said.
+///
+/// With [movesPlan] it moves the task: a planned start and end go along by
+/// as many days, and a task with only those keeps them its only dates
+/// ([moveTask]).
 Future<void> editDueDate(
   BuildContext context, {
   required TaskRepository repository,
   required Task task,
   required DateTime Function() clock,
   required DisplaySettings display,
+  bool movesPlan = false,
 }) => _withLatest(context, task, (latest) async {
   final l10n = context.l10n;
   final announcer = Announcer.of(context);
@@ -138,14 +125,21 @@ Future<void> editDueDate(
   final persist = MediaQuery.accessibleNavigationOf(context);
   final write = _writer(context, repository, action: 'Changing a due date');
   final formatter = MomentFormatter.of(context, display);
-  final due = task.dueDate?.toLocal();
+  final plan = movesPlan ? TaskPlan.of(task) : null;
+  final onlyPlan = plan != null && task.dueDate == null;
+  final due = (onlyPlan ? movedDateOf(task) : task.dueDate)?.toLocal();
   final dueDay = due == null ? null : DateTime(due.year, due.month, due.day);
-  DateTime dated(DateTime day, DateTime now) => shortcutDayWithTime(
-    day,
-    current: task.dueDate,
-    now: now,
-    defaultTime: display.defaultDueTime,
-  );
+  DateTime dated(DateTime day, DateTime now) => onlyPlan
+      ? moveTarget(task, day, now: now, defaultTime: display.defaultDueTime)
+      : shortcutDayWithTime(
+          day,
+          current: task.dueDate,
+          now: now,
+          defaultTime: display.defaultDueTime,
+        );
+  TaskDates datesFrom(Task row, DateTime? moment) => plan == null
+      ? (due: moment?.toUtc(), start: row.startDate, end: row.endDate)
+      : movedDates(row, moment);
   final now = clock();
   final shortcuts = [
     for (final option in buildDateShortcuts(now))
@@ -154,7 +148,7 @@ Future<void> editDueDate(
   ];
   final picked = await showOptionSheet<_DueChoice>(
     context,
-    title: l10n.taskDetailDueDate,
+    title: plan == null ? l10n.taskDetailDueDate : l10n.forkMoveTask,
     options: [
       for (final (option, moment) in shortcuts)
         SheetOption(
@@ -180,7 +174,7 @@ Future<void> editDueDate(
       if (!context.mounted) return;
       final chosen = await pickDateTime(
         context,
-        current: task.dueDate,
+        current: onlyPlan ? due : task.dueDate,
         clock: clock,
         display: display,
       );
@@ -190,9 +184,9 @@ Future<void> editDueDate(
       moment = null;
   }
   var row = latest();
-  final utc = moment?.toUtc();
-  if (row == null || utc == toTheMinute(row.dueDate)?.toUtc()) return;
-  final merges = dueChangeMergesReminders(row, utc);
+  if (row == null) return;
+  if (datesChange(datesOf(row), datesFrom(row, moment)) == null) return;
+  final merges = datesMergeReminders(row, datesFrom(row, moment));
   if (merges) {
     // Written unasked, the server would drop a reminder the user never
     // agreed to lose.
@@ -209,17 +203,29 @@ Future<void> editDueDate(
     row = latest();
     if (!confirmed || row == null) return;
   }
-  final queued = await write(row.id, TaskChanges(dueDate: _dateChange(utc)));
-  if (!queued) return;
+  final before = row;
+  final dates = datesFrom(before, moment);
+  final changes = datesChange(datesOf(before), dates);
+  if (changes == null || !await write(before.id, changes)) return;
+  final movedPlan = onlyPlan && dates.due == null;
+  String said(String when) =>
+      movedPlan ? l10n.forkPlanMoved(when) : l10n.taskDueDateChanged(when);
   if (messenger == null || !messenger.mounted) {
     announcer.say(
       moment == null
           ? l10n.taskDetailDueDateRemoved
+          : movedPlan
+          ? l10n.forkPlanMoved(formatter.spokenAbsolute(moment))
           : l10n.taskDueSemantics(formatter.spokenAbsolute(moment)),
     );
     return;
   }
-  final before = row;
+  final undo = datesChange(
+    dates,
+    datesOf(before),
+    // The server kept one of the reminders that fell together.
+    reminders: merges ? before.reminders : null,
+  )!;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -227,10 +233,8 @@ Future<void> editDueDate(
         content: moment == null
             ? Text(l10n.taskDetailDueDateRemoved)
             : Text(
-                l10n.taskDueDateChanged(formatter.absolute(moment)),
-                semanticsLabel: l10n.taskDueDateChanged(
-                  formatter.spokenAbsolute(moment),
-                ),
+                said(formatter.absolute(moment)),
+                semanticsLabel: said(formatter.spokenAbsolute(moment)),
               ),
         duration: markedDoneSnackBarDuration,
         // Under a screen reader it stays until dismissed, so Undo can be
@@ -244,15 +248,7 @@ Future<void> editDueDate(
               saveLocalChangeIn(
                 messenger,
                 l10n,
-                () => repository.updateTask(
-                  before.id,
-                  TaskChanges(
-                    dueDate: _dateChange(before.dueDate),
-                    // The server kept one of the reminders that fell
-                    // together.
-                    reminders: merges ? before.reminders : null,
-                  ),
-                ),
+                () => repository.updateTask(before.id, undo),
                 action: 'Undoing a due date change',
               ),
             );
@@ -261,9 +257,6 @@ Future<void> editDueDate(
       ),
     );
 });
-
-DateChange _dateChange(DateTime? date) =>
-    date == null ? const DateChange.clear() : DateChange.set(date);
 
 /// Sets [task]'s priority from the six levels, Unset included.
 Future<void> editPriority(

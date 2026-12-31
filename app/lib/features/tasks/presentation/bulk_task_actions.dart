@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/repositories/task_lists.dart';
@@ -19,6 +20,7 @@ import 'package:vikunja_mobile/features/projects/application/project_tree.dart';
 import 'package:vikunja_mobile/features/projects/application/projects_provider.dart';
 import 'package:vikunja_mobile/features/tasks/application/date_shortcuts.dart';
 import 'package:vikunja_mobile/features/tasks/application/display_settings.dart';
+import 'package:vikunja_mobile/features/tasks/application/move_dates.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/confirm_dialog.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/details/attribute_editors.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/edit/shortcut_chips.dart';
@@ -115,7 +117,8 @@ final class _ClearDue extends _DueChoice {
   const new();
 }
 
-/// Sets the due date of [tasks] from Today, Tomorrow and Next week, each
+/// Moves [tasks] to Today, Tomorrow or Next week, their due date and what
+/// is planned together ([movedDates]), each
 /// task keeping its time of day (else the user's default due time, else
 /// the next breakpoint on today and 9:00 on another day; on today never a
 /// time that has passed), from the
@@ -153,17 +156,13 @@ Future<bool> rescheduleTasks(
     ],
   );
   if (picked == null || !context.mounted) return false;
-  final DateTime? Function(Task task) dueOf;
+  final DateTime? Function(Task task) momentOf;
   switch (picked) {
     case _DueOn(:final option):
       final now = clock();
       final day = shortcutDayAt(option, now);
-      dueOf = (task) => shortcutDayWithTime(
-        day,
-        current: task.dueDate,
-        now: now,
-        defaultTime: display.defaultDueTime,
-      ).toUtc();
+      momentOf = (task) =>
+          moveTarget(task, day, now: now, defaultTime: display.defaultDueTime);
     case _PickDue():
       final chosen = await pickDateTime(
         context,
@@ -172,19 +171,20 @@ Future<bool> rescheduleTasks(
         display: display,
       );
       if (chosen == null || !context.mounted) return false;
-      dueOf = (_) => chosen.toUtc();
+      momentOf = (_) => chosen;
     case _ClearDue():
-      dueOf = (_) => null;
+      momentOf = (_) => null;
   }
   final changes = [
     for (final task in tasks)
-      if (dueOf(task) != toTheMinute(task.dueDate)?.toUtc())
-        (task: task, due: dueOf(task)),
+      if (movedDates(task, momentOf(task)) case final dates)
+        if (datesChange(datesOf(task), dates) case final changes?)
+          (task: task, dates: dates, changes: changes),
   ];
   if (changes.isEmpty) return false;
   final merging = {
     for (final change in changes)
-      if (dueChangeMergesReminders(change.task, change.due)) change.task.id,
+      if (datesMergeReminders(change.task, change.dates)) change.task.id,
   };
   if (merging.isNotEmpty) {
     final confirmed = await confirmAdaptive(
@@ -195,8 +195,6 @@ Future<bool> rescheduleTasks(
     );
     if (!confirmed || !context.mounted) return false;
   }
-  DateChange dateChange(DateTime? due) =>
-      due == null ? const DateChange.clear() : DateChange.set(due);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final persist = MediaQuery.accessibleNavigationOf(context);
   unawaited(HapticFeedback.selectionClick());
@@ -204,10 +202,7 @@ Future<bool> rescheduleTasks(
     messenger,
     l10n,
     changes,
-    (change) => repository.updateTask(
-      change.task.id,
-      TaskChanges(dueDate: dateChange(change.due)),
-    ),
+    (change) => repository.updateTask(change.task.id, change.changes),
     action: 'Changing the due date of several tasks',
   );
   if (written.isEmpty) return false;
@@ -217,16 +212,19 @@ Future<bool> rescheduleTasks(
     persist: persist,
     text: failed
         ? l10n.tasksChangedPartly(written.length, changes.length)
+        : written.any((change) => TaskPlan.of(change.task) != null)
+        ? l10n.forkTasksMoved(written.length)
         : l10n.tasksDueDateChanged(written.length),
     undo: () async {
-      for (final (:task, due: _) in written) {
+      for (final (:task, :dates, changes: _) in written) {
         await repository.updateTask(
           task.id,
-          TaskChanges(
-            dueDate: dateChange(task.dueDate),
+          datesChange(
+            dates,
+            datesOf(task),
             // The server kept one of the reminders that fell together.
             reminders: merging.contains(task.id) ? task.reminders : null,
-          ),
+          )!,
         );
       }
     },

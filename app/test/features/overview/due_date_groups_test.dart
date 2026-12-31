@@ -8,7 +8,7 @@ void main() {
   final now = DateTime(2026, 10, 10, 12);
 
   test('splits tasks into the overview sections by local calendar day', () {
-    final sections = groupTasksByDueDate([
+    final sections = groupTasksByDate([
       sampleTask(id: 1, title: 'later', due: now.add(const Duration(days: 8))),
       sampleTask(id: 2, title: 'none'),
       sampleTask(
@@ -38,7 +38,7 @@ void main() {
         DueGroup.today: ['tonight'],
         DueGroup.nextSevenDays: ['week', 'tomorrow'],
         DueGroup.later: ['later'],
-        DueGroup.noDueDate: ['none'],
+        DueGroup.noDate: ['none'],
       },
     );
   });
@@ -53,7 +53,7 @@ void main() {
 
     for (final task in [dueThisMorning, dueThisMorning.copyWith(done: true)]) {
       expect(
-        groupTasksByDueDate([task], now).single.group,
+        groupTasksByDate([task], now).single.group,
         DueGroup.overdue,
         reason: 'done: ${task.done}',
       );
@@ -61,16 +61,16 @@ void main() {
   });
 
   test('leaves out empty sections and keeps the section order', () {
-    final sections = groupTasksByDueDate([
+    final sections = groupTasksByDate([
       sampleTask(id: 1, title: 'a'),
       sampleTask(id: 2, title: 'b', due: now.add(const Duration(hours: 1))),
     ], now);
 
-    expect(sections.map((s) => s.group), [DueGroup.today, DueGroup.noDueDate]);
+    expect(sections.map((s) => s.group), [DueGroup.today, DueGroup.noDate]);
   });
 
   test('a due date just after midnight counts as that day', () {
-    final sections = groupTasksByDueDate([
+    final sections = groupTasksByDate([
       sampleTask(id: 1, title: 'a', due: DateTime(2026, 10, 18, 0, 0, 1)),
     ], now);
 
@@ -78,6 +78,25 @@ void main() {
   });
 
   test('nothing to group gives no sections', () {
-    expect(groupTasksByDueDate(const [], now), isEmpty);
+    expect(groupTasksByDate(const [], now), isEmpty);
+  });
+
+  test('in the order of the dates that list them, where asked', () {
+    final tasks = [
+      sampleTask(id: 1, title: 'due', due: DateTime(2026, 10, 10, 18)),
+      sampleTask(id: 2, title: 'planned', start: DateTime(2026, 10, 10, 14)),
+      sampleTask(id: 3, title: 'missed', start: DateTime(2026, 10, 8, 14)),
+    ];
+    List<int> ids({required bool byDate}) => [
+      for (final task in groupTasksByDate(
+        tasks,
+        now,
+        byDate: byDate,
+      ).single.tasks)
+        task.id,
+    ];
+
+    expect(ids(byDate: true), [3, 2, 1]);
+    expect(ids(byDate: false), [1, 2, 3]);
   });
 }

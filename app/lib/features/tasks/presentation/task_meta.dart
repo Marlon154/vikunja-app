@@ -289,6 +289,31 @@ class DueBadge extends StatelessWidget {
   }
 }
 
+/// When a task is planned, with an icon of its own beside a [DueBadge]; one
+/// whose days have passed in the primary colour, not in that of an error:
+/// only a deadline makes a task overdue.
+class PlanBadge extends StatelessWidget {
+  const new({required this.text, required this.missed, super.key});
+
+  final String text;
+  final bool missed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final color = missed ? colors.primary : colors.onSurfaceVariant;
+    return _MetaItem(
+      icon: missed ? Icons.event_repeat_outlined : Icons.schedule_outlined,
+      iconColor: color,
+      child: Text(
+        text,
+        style: theme.textTheme.labelMedium?.copyWith(color: color),
+      ),
+    );
+  }
+}
+
 /// A task's project: its title after its folder in its colour, an icon of
 /// [metaIconSize].
 class ProjectMeta extends StatelessWidget {
