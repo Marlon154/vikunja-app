@@ -63,4 +63,4 @@ final class QuickAddServiceProvider
   }
 }
 
-String _$quickAddServiceHash() => r'21b5d5e486c1a340d80f37ffc1309b3f7ea57f8e';
+String _$quickAddServiceHash() => r'26b13a6112e944e04028c7e1aea46cfa0cd654b3';

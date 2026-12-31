@@ -62,6 +62,15 @@ UserSettings userSettingsFrom(
   quickAddMagicMode: QuickAddMagicMode.fromWire(
     frontend['quick_add_magic_mode'],
   ),
+  quickAddCustomPrefixes: _customPrefixes(frontend['quick_add_magic_prefixes']),
+  quickAddLanguages: switch (frontend['quick_add_magic_languages']) {
+    final List<Object?> codes => List.unmodifiable(codes.whereType<String>()),
+    _ => null,
+  },
+  quickAddDateOrder: switch (frontend['quick_add_magic_date_order']) {
+    final String order => order,
+    _ => null,
+  },
   quickAddDefaultReminders: quickAddDefaultReminders,
   // A saved filter's pseudo project id: -1 is Favorites, 0 and up real
   // projects.
@@ -96,6 +105,27 @@ UserSettings userSettingsFrom(
     _ => null,
   },
 );
+
+/// The four characters, each its own and none that a title is full of.
+QuickAddCustomPrefixes? _customPrefixes(Object? value) {
+  if (value is! Map<String, Object?>) return null;
+  final characters = {
+    for (final kind in ['label', 'project', 'priority', 'assignee'])
+      if (value[kind] case final String character
+          when _prefixCharacter.hasMatch(character))
+        character,
+  }.toList();
+  return characters.length == 4
+      ? (
+          label: characters[0],
+          project: characters[1],
+          priority: characters[2],
+          assignee: characters[3],
+        )
+      : null;
+}
+
+final _prefixCharacter = RegExp(r'^[*+!@#$%&~^=:/>]$');
 
 // The web's getDateWithTime takes only two-digit hours, where the server's
 // own times also allow one.

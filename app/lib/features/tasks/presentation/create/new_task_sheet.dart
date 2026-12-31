@@ -26,6 +26,7 @@ import 'package:vikunja_mobile/features/quick_add/application/quick_add_hints.da
 import 'package:vikunja_mobile/features/quick_add/application/quick_add_lines.dart';
 import 'package:vikunja_mobile/features/quick_add/application/quick_add_plan.dart';
 import 'package:vikunja_mobile/features/quick_add/application/quick_add_service_provider.dart';
+import 'package:vikunja_mobile/features/quick_add/application/quick_add_syntax_provider.dart';
 import 'package:vikunja_mobile/features/quick_add/presentation/magic_spans.dart';
 import 'package:vikunja_mobile/features/quick_add/presentation/magic_suggestions.dart';
 import 'package:vikunja_mobile/features/quick_add/presentation/magic_text_controller.dart';
@@ -259,6 +260,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
   QuickAddService? _service;
   QuickAddMagicMode _mode = QuickAddMagicMode.vikunja;
   QuickAddPrefixes? _prefixes;
+  QuickAddPrefixes? _customPrefixes;
   int? _fallbackId;
   DateTime? _plannedDue;
   int? _plannedPriority;
@@ -385,6 +387,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     required QuickAddService? service,
     required QuickAddMagicMode mode,
     required QuickAddPrefixes? prefixes,
+    required QuickAddPrefixes? customPrefixes,
     required int? fallbackId,
     required DateTime now,
   }) {
@@ -407,6 +410,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     _service = service;
     _mode = mode;
     _prefixes = prefixes;
+    _customPrefixes = customPrefixes;
     _fallbackId = fallbackId;
     _plannedDue = _due;
     _plannedPriority = _priority;
@@ -496,6 +500,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
       prefixes: prefixes,
       now: now,
       guest: ref.read(activeAccountIsGuestProvider),
+      syntax: ref.read(quickAddSyntaxProvider),
     );
     if (mounted && !_leaving) _focus.requestFocus();
   }
@@ -673,7 +678,11 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     final service = _service;
     final text = _text.text;
     final description = _description.text;
-    final lines = splitQuickAddLines(text, mode: _mode);
+    final lines = splitQuickAddLines(
+      text,
+      mode: _mode,
+      parse: subtaskParserWith(_customPrefixes),
+    );
     if (_adding || service == null || lines.isEmpty) return;
     if (!_repeatIsValid) {
       _revealInvalidRepeat();
@@ -958,7 +967,8 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     final settings =
         ref.watch(userSettingsProvider).value ?? const UserSettings();
     final mode = settings.quickAddMagicMode;
-    final prefixes = quickAddPrefixes(mode);
+    final customPrefixes = settings.quickAddCustomPrefixes;
+    final prefixes = quickAddPrefixes(mode, custom: customPrefixes);
     final projectsValue = ref.watch(projectsProvider);
     final projects = projectsValue.value ?? const <Project>[];
     final fallback = defaultProjectFor(
@@ -970,12 +980,17 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
       service: service,
       mode: mode,
       prefixes: prefixes,
+      customPrefixes: customPrefixes,
       fallbackId: fallback?.id,
       now: now,
     );
 
     final lines = magicLines(_text.text);
-    final taskLines = quickAddTaskLines(_text.text, mode: mode);
+    final taskLines = quickAddTaskLines(
+      _text.text,
+      mode: mode,
+      parse: subtaskParserWith(customPrefixes),
+    );
     final taskPlans = [for (final line in taskLines) ?_plan(line.text)];
     final taskCount = taskLines.length;
     final subtaskCount = taskLines
@@ -1052,7 +1067,16 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     final formatter = MomentFormatter.watch(context, ref);
     final magicHint = prefixes == null
         ? null
-        : quickAddHint([for (final line in lines) ?_plan(line.text)]);
+        : quickAddHint(
+            [for (final line in lines) ?_plan(line.text)],
+            englishOnly: ref.watch(
+              quickAddSyntaxProvider.select(
+                (syntax) =>
+                    syntax == null ||
+                    syntax.languages.singleOrNull == QuickAddLanguage.english,
+              ),
+            ),
+          );
 
     final keepOpen = ref.watch(newTaskKeepOpenProvider).value ?? false;
 
@@ -1353,6 +1377,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
             token: token,
             typed: _text.text.substring(token.start, token.end),
             mode: mode,
+            customPrefixes: customPrefixes,
             projectId: (tokenPlan?.project ?? project)?.id,
             onSelected: (written) =>
                 _edit(completeMagicToken(_text.value, token, written)),

@@ -6,7 +6,9 @@ import 'package:vikunja_mobile/core/time/clock_provider.dart';
 import 'package:vikunja_mobile/features/projects/application/projects_provider.dart';
 import 'package:vikunja_mobile/features/quick_add/application/known_users_provider.dart';
 import 'package:vikunja_mobile/features/quick_add/application/local_quick_add_service.dart';
+import 'package:vikunja_mobile/features/quick_add/application/quick_add_grammar.dart';
 import 'package:vikunja_mobile/features/quick_add/application/quick_add_plan.dart';
+import 'package:vikunja_mobile/features/quick_add/application/quick_add_syntax_provider.dart';
 import 'package:vikunja_mobile/features/tasks/application/label_providers.dart';
 
 part 'quick_add_service_provider.g.dart';
@@ -24,17 +26,22 @@ QuickAddService? quickAddService(Ref ref) {
   // account's rows; its ids must not reach the new account's repositories.
   T? current<T>(ProviderListenable<AsyncValue<T>> provider) =>
       ref.watch(provider).unwrapPrevious().value;
+  final settings = current(userSettingsProvider) ?? const UserSettings();
   return LocalQuickAddService(
     snapshot: QuickAddSnapshot(
       projects: current(projectsProvider) ?? const [],
       labels: current(allLabelsProvider) ?? const [],
       knownUsers: current(knownUsersProvider) ?? const [],
-      settings: current(userSettingsProvider) ?? const UserSettings(),
+      settings: settings,
     ),
     tasks: tasks,
     labels: labels,
     users: users,
     now: ref.watch(clockProvider),
     guest: ref.watch(activeAccountIsGuestProvider),
+    grammar: QuickAddGrammar.of(
+      settings,
+      fork: ref.watch(quickAddSyntaxProvider),
+    ),
   );
 }

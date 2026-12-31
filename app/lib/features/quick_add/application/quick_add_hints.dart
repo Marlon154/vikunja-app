@@ -31,10 +31,16 @@ final class RepeatTooLong extends QuickAddHint {
 
 /// The hint for the text whose task lines [plans] are, in order: the first
 /// line's date hint, else the first repeat of any line that is too long.
-QuickAddHint? quickAddHint(List<QuickAddPlan> plans) {
+/// Without [englishOnly] date words of another language are read too, and
+/// one that stays in the title was not meant as a date.
+QuickAddHint? quickAddHint(
+  List<QuickAddPlan> plans, {
+  bool englishOnly = true,
+}) {
   final first = plans.firstOrNull;
   if (first == null) return null;
-  return _dateHint(first) ?? plans.map(_repeatHint).nonNulls.firstOrNull;
+  return _dateHint(first, englishOnly: englishOnly) ??
+      plans.map(_repeatHint).nonNulls.firstOrNull;
 }
 
 RepeatTooLong? _repeatHint(QuickAddPlan plan) =>
@@ -43,12 +49,14 @@ RepeatTooLong? _repeatHint(QuickAddPlan plan) =>
       _ => null,
     };
 
-QuickAddHint? _dateHint(QuickAddPlan plan) {
+QuickAddHint? _dateHint(QuickAddPlan plan, {required bool englishOnly}) {
   if (plan.magicOnly) return null;
   final parsed = plan.parsed;
   final line = plan.input;
   if (parsed.date == null) {
-    return _quoted(line.trim()) || !_foreignDateWord.hasMatch(line)
+    return !englishOnly ||
+            _quoted(line.trim()) ||
+            !_foreignDateWord.hasMatch(line)
         ? null
         : const ForeignDateWords();
   }
@@ -59,12 +67,18 @@ QuickAddHint? _dateHint(QuickAddPlan plan) {
       '(?<!\\S)${RegExp.escape(phrase)} +($_clock12|$_clock24)(?![\\w:])',
       caseSensitive: false,
     ).firstMatch(line);
-    if (match != null) return TimeWithoutAt(match[1]!);
+    // The fork's grammar reads a time right after some dates.
+    if (match?[1] case final time? when !phrases.contains(time)) {
+      return TimeWithoutAt(time);
+    }
   }
   return null;
 }
 
-final _timePhrase = RegExp('^(?:at|@) ', caseSensitive: false);
+final _timePhrase = RegExp(
+  r'^(?:at|@|um|bis) .*[0-9]|[0-9] ?uhr\b',
+  caseSensitive: false,
+);
 
 // The forms the parser reads after `at` (QA-14), with minutes or am/pm,
 // so that `tomorrow 3 apples` gives no hint.

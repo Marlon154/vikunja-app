@@ -14,6 +14,7 @@ abstract final class MagicColors {
     MagicSpanKind.assignee: Color(0xFFFF006E),
     MagicSpanKind.date: Color(0xFF1973FF),
     MagicSpanKind.repeat: Color(0xFF00A3A3),
+    MagicSpanKind.duration: Color(0xFF8A6D00),
   };
 
   static final Map<(Brightness, MagicSpanKind), ColorScheme> _schemes = {};

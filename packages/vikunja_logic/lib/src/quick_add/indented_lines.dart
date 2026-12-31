@@ -55,6 +55,7 @@ final class IndentedLine {
 List<IndentedLine> parseSubtasksViaIndention(
   String text, {
   QuickAddMagicMode mode = QuickAddMagicMode.vikunja,
+  QuickAddPrefixes? customPrefixes,
 }) {
   final lines = <({int indent, String text})>[];
   for (final line in text.split(_lineBreaks)) {
@@ -79,7 +80,11 @@ List<IndentedLine> parseSubtasksViaIndention(
   final projects = <String?>[];
   for (final (index, line) in lines.indexed) {
     final parent = indents[index] == 0 ? null : _parentIndex(indents, index);
-    final own = parseQuickAddProject(line.text, mode: mode);
+    final own = parseQuickAddProject(
+      line.text,
+      mode: mode,
+      custom: customPrefixes,
+    );
     final parentProject = parent == null ? null : projects[parent];
     projects.add(own ?? parentProject);
     final parentInResult = parent == null ? null : resultIndex[parent];

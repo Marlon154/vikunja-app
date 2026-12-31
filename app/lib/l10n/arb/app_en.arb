@@ -11319,5 +11319,43 @@
   "forkProjectIntegrations": "Integrations",
   "@forkProjectIntegrations": {
     "description": "Project menu item that opens the project's integrations (imports from GitHub and Gitea) on the server's website."
+  },
+  "forkQuickAddLanguages": "{languages, select, both{Date and repeat words can be in English and German.} en{Date and repeat words are in English.} de{Date and repeat words are in German.} other{Only dates in numbers are read.}} You choose the languages in the web app’s settings.",
+  "@forkQuickAddLanguages": {
+    "description": "Help for Quick Add Magic: the languages whose words it reads.",
+    "placeholders": {
+      "languages": {
+        "type": "String"
+      }
+    }
+  },
+  "forkQuickAddTimes": "Add a time:",
+  "@forkQuickAddTimes": {
+    "description": "Help for Quick Add Magic: introduces examples such as “at 15:00” and “um 15 Uhr”."
+  },
+  "forkQuickAddRepeatsBody": "A repeat without a date makes the task due today, one on weekdays on the next of them.",
+  "@forkQuickAddRepeatsBody": {
+    "description": "Help for Quick Add Magic: which date a repeating task gets."
+  },
+  "forkQuickAddDuration": "How long the task takes:",
+  "@forkQuickAddDuration": {
+    "description": "Help for Quick Add Magic: introduces examples such as “for 30 min”."
+  },
+  "forkQuickAddOwnPrefixes": "These are your own prefixes, as set in the web app’s settings.",
+  "@forkQuickAddOwnPrefixes": {
+    "description": "Help for Quick Add Magic: where the prefix characters come from."
+  },
+  "forkQuickAddMagicOwn": "My own (set on the web)",
+  "@forkQuickAddMagicOwn": {
+    "description": "Account setting: Quick Add Magic uses the prefix characters the user chose in the web app."
+  },
+  "forkQuickAddDurationSemantics": "Takes {duration}",
+  "@forkQuickAddDurationSemantics": {
+    "description": "Spoken label of the chip with a new task's duration, such as “Takes 30 min”.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
   }
 }

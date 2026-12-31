@@ -18,6 +18,52 @@ void main() {
     }
   });
 
+  test("reads the fork's quick add settings, null without them", () {
+    UserSettings of(Map<String, Object?> frontend) =>
+        parseUserSettings({'frontend_settings': frontend});
+
+    final settings = of(const {
+      'quick_add_magic_mode': 'custom',
+      'quick_add_magic_prefixes': {
+        'label': '#',
+        'project': '/',
+        'priority': '~',
+        'assignee': '%',
+      },
+      'quick_add_magic_languages': ['de', 7, 'en'],
+      'quick_add_magic_date_order': 'dayFirst',
+    });
+    expect(settings.quickAddMagicMode, QuickAddMagicMode.custom);
+    expect(settings.quickAddCustomPrefixes, (
+      label: '#',
+      project: '/',
+      priority: '~',
+      assignee: '%',
+    ));
+    expect(settings.quickAddLanguages, ['de', 'en']);
+    expect(settings.quickAddDateOrder, 'dayFirst');
+
+    final none = of(const {});
+    expect(none.quickAddCustomPrefixes, isNull);
+    expect(none.quickAddLanguages, isNull);
+    expect(none.quickAddDateOrder, isNull);
+
+    for (final wrong in <Object?>[
+      null,
+      '#/~%',
+      {'label': '#', 'project': '/', 'priority': '~'},
+      {'label': '#', 'project': '#', 'priority': '~', 'assignee': '%'},
+      {'label': '-', 'project': '/', 'priority': '~', 'assignee': '%'},
+      {'label': '##', 'project': '/', 'priority': '~', 'assignee': '%'},
+    ]) {
+      expect(
+        of({'quick_add_magic_prefixes': wrong}).quickAddCustomPrefixes,
+        isNull,
+        reason: '$wrong',
+      );
+    }
+  });
+
   test('reads the fields the app uses', () {
     final settings = parseUserSettings({
       'name': '',

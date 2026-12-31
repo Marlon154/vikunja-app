@@ -11,6 +11,7 @@ enum MagicSpanKind {
   assignee,
   date,
   repeat,
+  duration,
 }
 
 /// A recognised part of the text, as character offsets.
@@ -163,10 +164,10 @@ List<MagicSpan> magicSpansOf(
 ];
 
 /// The repeat phrase where it first stands as words, by the parser's two
-/// ends, the date phrases wherever they do (the parser removed every
-/// occurrence), outside of [taken]; each ends where the parser ends it
-/// (QA-4, QA-6, QA-14). Neighbours of a kind with only spaces between
-/// them are one.
+/// ends, the duration's where it first does, the date phrases wherever they
+/// do (the parser removed every occurrence), outside of [taken]; each ends
+/// where the parser ends it (QA-4, QA-6, QA-14). Neighbours of a kind with
+/// only spaces between them are one.
 List<MagicSpan> _phraseSpans(
   String line,
   ParsedTaskText parsed,
@@ -199,18 +200,26 @@ List<MagicSpan> _phraseSpans(
     return marked;
   }
 
-  if ((parsed.repeats, parsed.repeatPhrase) case (_?, final phrase?)) {
+  if ((parsed.repeats ?? parsed.calendarRepeat, parsed.repeatPhrase) case (
+    _?,
+    final phrase?,
+  )) {
     for (final end in [quickAddSpaceEnd, quickAddPunctuationEnd]) {
       if (mark(phrase, MagicSpanKind.repeat, end, everywhere: false)) break;
     }
   }
+  if ((parsed.duration, parsed.durationPhrase) case (_?, final phrase?)) {
+    mark(phrase, MagicSpanKind.duration, quickAddWordEnd, everywhere: false);
+  }
   if (parsed.date != null) {
+    final title = parsed.text.toLowerCase();
     for (final phrase in parsed.datePhrases) {
       mark(
         phrase,
         MagicSpanKind.date,
         quickAddDatePhraseEnd(phrase),
-        everywhere: true,
+        // The fork's grammar leaves a second `morgen` in the title.
+        everywhere: !title.contains(phrase.toLowerCase()),
       );
     }
   }

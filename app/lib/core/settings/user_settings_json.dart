@@ -18,6 +18,9 @@ String encodeUserSettings(UserSettings settings) => jsonEncode({
   'timezone': settings.timezone,
   'language': settings.language,
   'quick_add_magic_mode': settings.quickAddMagicMode.wireName,
+  'quick_add_magic_prefixes': ?_prefixesJson(settings.quickAddCustomPrefixes),
+  'quick_add_magic_languages': ?settings.quickAddLanguages,
+  'quick_add_magic_date_order': ?settings.quickAddDateOrder,
   'quick_add_default_reminders': [
     for (final period in settings.quickAddDefaultReminders) period.inSeconds,
   ],
@@ -33,6 +36,17 @@ String encodeUserSettings(UserSettings settings) => jsonEncode({
   'work_days': ?settings.workDays,
   'keep_subtasks_on_repeat': ?settings.keepSubtasksOnRepeat,
 });
+
+Map<String, String>? _prefixesJson(QuickAddCustomPrefixes? prefixes) =>
+    switch (prefixes) {
+      (:final label, :final project, :final priority, :final assignee) => {
+        'label': label,
+        'project': project,
+        'priority': priority,
+        'assignee': assignee,
+      },
+      null => null,
+    };
 
 UserSettings decodeUserSettings(String? stored) {
   final Object? json;

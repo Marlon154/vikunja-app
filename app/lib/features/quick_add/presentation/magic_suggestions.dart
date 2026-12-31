@@ -34,6 +34,7 @@ class MagicSuggestions extends ConsumerStatefulWidget {
     required this.mode,
     required this.projectId,
     required this.onSelected,
+    this.customPrefixes,
     super.key,
   });
 
@@ -45,6 +46,9 @@ class MagicSuggestions extends ConsumerStatefulWidget {
   /// The token as it stands in the text, prefix included.
   final String typed;
   final QuickAddMagicMode mode;
+
+  /// The user's own, for [QuickAddMagicMode.custom].
+  final QuickAddPrefixes? customPrefixes;
   final int? projectId;
   final ValueChanged<String> onSelected;
 
@@ -152,13 +156,15 @@ class _MagicSuggestionsState extends ConsumerState<MagicSuggestions> {
     );
   }
 
+  String? _written(String item, MagicTokenKind kind) =>
+      writtenMagicItem(item, kind, widget.mode, custom: widget.customPrefixes);
+
   List<Widget> _labelChips(String query) {
     final labels = ref.watch(allLabelsProvider).value ?? const <Label>[];
     return [
       for (final label in filterLabels(labels, query))
         if (!_named(label.title))
-          if (writtenMagicItem(label.title, MagicTokenKind.label, widget.mode)
-              case final written?)
+          if (_written(label.title, MagicTokenKind.label) case final written?)
             _SuggestionChip(
               avatar: LabelChipAvatar(hexColor: label.hexColor),
               label: label.title,
@@ -181,7 +187,7 @@ class _MagicSuggestionsState extends ConsumerState<MagicSuggestions> {
     final needle = foldForSearch(query.trim());
     String titleOf(Project project) => project.displayTitle(l10n);
     String? written(String reference) =>
-        writtenMagicItem(reference, MagicTokenKind.project, widget.mode);
+        _written(reference, MagicTokenKind.project);
     return [
       for (final project in candidates)
         if (needle.isEmpty ||

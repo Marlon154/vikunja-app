@@ -315,11 +315,15 @@ Widget defaultsSection({
             title: l10n.accountSettingsQuickAddMagic,
             options: [
               for (final mode in QuickAddMagicMode.values)
-                SheetOption(
-                  value: mode,
-                  label: _magicModeLabel(l10n, mode),
-                  selected: settings.quickAddMagicMode == mode,
-                ),
+                // The characters are chosen on the web.
+                if (mode != QuickAddMagicMode.custom ||
+                    settings.quickAddMagicMode == mode ||
+                    settings.quickAddCustomPrefixes != null)
+                  SheetOption(
+                    value: mode,
+                    label: _magicModeLabel(l10n, mode),
+                    selected: settings.quickAddMagicMode == mode,
+                  ),
             ],
             changes: (value) => UserSettingsChanges(quickAddMagicMode: value),
           ),
@@ -786,6 +790,7 @@ String _magicModeLabel(AppLocalizations l10n, QuickAddMagicMode mode) =>
       QuickAddMagicMode.disabled => l10n.accountSettingsQuickAddMagicDisabled,
       QuickAddMagicMode.vikunja => l10n.accountSettingsQuickAddMagicVikunja,
       QuickAddMagicMode.todoist => l10n.accountSettingsQuickAddMagicTodoist,
+      QuickAddMagicMode.custom => l10n.forkQuickAddMagicOwn,
     };
 
 String _overviewFilterLabel(

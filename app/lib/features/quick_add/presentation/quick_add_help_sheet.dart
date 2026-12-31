@@ -14,12 +14,14 @@ Future<void> showQuickAddHelp(
   required QuickAddPrefixes prefixes,
   required DateTime now,
   bool guest = false,
+  QuickAddSyntax? syntax,
 }) {
   Widget help(ScrollController scrollController) => QuickAddHelpSheet(
     mode: mode,
     prefixes: prefixes,
     now: now,
     guest: guest,
+    syntax: syntax,
     scrollController: scrollController,
   );
 
@@ -112,6 +114,80 @@ const _repeatExamples = [
   'yearly',
 ];
 
+const _german = Locale('de');
+
+/// What only the fork's grammar reads, tested to be read.
+@visibleForTesting
+const forkRepeatExamples = [
+  'every mon and thu',
+  'every workday',
+  'every 2 months',
+];
+
+@visibleForTesting
+const forkDurationExamples = ['for 30 min', 'for 2h', 'for an hour and a half'];
+
+@visibleForTesting
+List<String> germanDateExamples(DateTime now) => [
+  'heute',
+  'heute Abend',
+  'morgen',
+  'übermorgen',
+  'Freitag',
+  'nächsten Montag',
+  'am Wochenende',
+  'nächste Woche',
+  'nächsten Monat',
+  'Ende des Monats',
+  'am 17.',
+  '27. ${_germanMonths[DateTime(now.year, now.month + 1).month - 1]}',
+  ..._numberExamples(now),
+  'in 3 Tagen',
+  'in zwei Wochen',
+];
+
+const _germanMonths = [
+  'Januar',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+];
+
+List<String> _numberExamples(DateTime now) {
+  final date = DateTime(now.year, now.month + 1, 27);
+  final mm = '${date.month}'.padLeft(2, '0');
+  return ['27.$mm.', '27/$mm', '${date.year}-$mm-27'];
+}
+
+@visibleForTesting
+const germanTimeExamples = ['um 15 Uhr', 'um 15:30', '@ 15:00'];
+
+@visibleForTesting
+const germanRepeatExamples = [
+  'jeden Tag',
+  'jeden Montag und Donnerstag',
+  'werktags',
+  'alle 2 Wochen',
+  'jeden Monat',
+  'monatlich',
+  'jährlich',
+];
+
+@visibleForTesting
+const germanDurationExamples = [
+  'für 30 min',
+  'für 2 Stunden',
+  'eineinhalb Stunden lang',
+];
+
 /// The Quick Add Magic syntax with examples in the prefixes of [mode].
 class QuickAddHelpSheet extends StatelessWidget {
   const new({
@@ -119,6 +195,7 @@ class QuickAddHelpSheet extends StatelessWidget {
     required this.prefixes,
     required this.now,
     this.guest = false,
+    this.syntax,
     this.scrollController,
     super.key,
   });
@@ -129,7 +206,14 @@ class QuickAddHelpSheet extends StatelessWidget {
 
   /// A link-share guest, who cannot create labels.
   final bool guest;
+
+  /// The fork's grammar, for a server it is used with; its words then may
+  /// be German too.
+  final QuickAddSyntax? syntax;
   final ScrollController? scrollController;
+
+  bool _reads(QuickAddLanguage language) =>
+      syntax?.reads(language) ?? language == QuickAddLanguage.english;
 
   @override
   Widget build(BuildContext context) {
@@ -140,10 +224,16 @@ class QuickAddHelpSheet extends StatelessWidget {
           '${prefixes.label}${l10n.quickAddHelpExampleLabel} '
           '${prefixes.project}${l10n.quickAddHelpExampleProject} '
           '${prefixes.priority}3 ',
-      children: const [
-        TextSpan(text: 'tomorrow at 9:00 every week', locale: _english),
+      children: [
+        if (_reads(QuickAddLanguage.english))
+          const TextSpan(text: 'tomorrow at 9:00 every week', locale: _english)
+        else if (_reads(QuickAddLanguage.german))
+          const TextSpan(text: 'morgen um 9 Uhr jede Woche', locale: _german),
       ],
     );
+    final syntax = this.syntax;
+    final english = _reads(QuickAddLanguage.english);
+    final german = _reads(QuickAddLanguage.german);
     final modeName = switch (mode) {
       QuickAddMagicMode.todoist => 'Todoist',
       _ => 'Vikunja',
@@ -220,29 +310,74 @@ class QuickAddHelpSheet extends StatelessWidget {
           icon: Icons.calendar_today_outlined,
           title: l10n.quickAddHelpDatesTitle,
           children: [
-            Text(l10n.quickAddHelpEnglish),
+            Text(
+              syntax == null
+                  ? l10n.quickAddHelpEnglish
+                  : l10n.forkQuickAddLanguages(switch ((english, german)) {
+                      (true, true) => 'both',
+                      (true, false) => 'en',
+                      (false, true) => 'de',
+                      (false, false) => 'none',
+                    }),
+            ),
             Text(l10n.quickAddHelpDatesBody),
-            _Examples(_dateExamples(now), locale: _english),
-            Text(l10n.quickAddHelpTimesBody),
-            const _Examples(_timeExamples, locale: _english),
+            if (english) _Examples(_dateExamples(now), locale: _english),
+            if (german) _Examples(germanDateExamples(now), locale: _german),
+            if (!english && !german) _Examples(_numberExamples(now)),
+            Text(
+              german || !english
+                  ? l10n.forkQuickAddTimes
+                  : l10n.quickAddHelpTimesBody,
+            ),
+            if (english) const _Examples(_timeExamples, locale: _english),
+            if (german) const _Examples(germanTimeExamples, locale: _german),
+            if (!english && !german) const _Examples(['@ 15:00']),
           ],
         ),
-        _Section(
-          kind: MagicSpanKind.repeat,
-          icon: Icons.repeat,
-          title: l10n.quickAddHelpRepeatsTitle,
-          children: [
-            const _Examples(_repeatExamples, locale: _english),
-            Text(l10n.quickAddHelpRepeatsBody),
-          ],
-        ),
+        if (english || german)
+          _Section(
+            kind: MagicSpanKind.repeat,
+            icon: Icons.repeat,
+            title: l10n.quickAddHelpRepeatsTitle,
+            children: [
+              if (english)
+                _Examples([
+                  ..._repeatExamples,
+                  if (syntax != null) ...forkRepeatExamples,
+                ], locale: _english),
+              if (german)
+                const _Examples(germanRepeatExamples, locale: _german),
+              Text(
+                syntax == null
+                    ? l10n.quickAddHelpRepeatsBody
+                    : l10n.forkQuickAddRepeatsBody,
+              ),
+            ],
+          ),
+        if (syntax != null && syntax.durations && (english || german))
+          _Section(
+            kind: MagicSpanKind.duration,
+            icon: Icons.timelapse,
+            title: l10n.forkDuration,
+            children: [
+              Text(l10n.forkQuickAddDuration),
+              if (english)
+                const _Examples(forkDurationExamples, locale: _english),
+              if (german)
+                const _Examples(germanDurationExamples, locale: _german),
+            ],
+          ),
         _Section(
           icon: Icons.info_outline,
           title: l10n.quickAddHelpMoreTitle,
           children: [
             Text(l10n.quickAddHelpQuotes),
             Text(l10n.quickAddHelpLines),
-            Text(l10n.quickAddHelpMode(modeName)),
+            Text(
+              mode == QuickAddMagicMode.custom
+                  ? l10n.forkQuickAddOwnPrefixes
+                  : l10n.quickAddHelpMode(modeName),
+            ),
           ],
         ),
       ],

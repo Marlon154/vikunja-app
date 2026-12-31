@@ -72,6 +72,7 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | A new start date moves the end date along, and an end before the start is refused | `task_draft.dart`, `date_field.dart`, `shift_wall_clock.dart` | One deadline, one plan: the same rule as in the fork's web app. From `fix/start-moves-end` and `fix/end-before-start`, both based on `main`, so that upstream could take them |
 | A planned task is listed on the day of its plan, and moving it moves the plan along | `task_day.dart`, `move_task.dart`, `due_date_groups.dart`, `upcoming_selection.dart`, `move_dates.dart`, `plan_text.dart`, `widget_snapshot_builder.dart` | [Planned tasks](#planned-tasks) |
 | The Overview puts tasks that wait for another one last and names it. After a done, the notice offers the task that waited for it | `task_waiting.dart`, `next_task.dart`, `task_summary.dart`, `task_write_feedback.dart` | [Waiting tasks](#waiting-tasks) |
+| Quick add reads German besides English, repeats by the calendar, durations, and the user's own prefixes | `vikunja_logic/lib/src/quick_add/fork/`, `quick_add_grammar.dart`, `quick_add_syntax_provider.dart`, `quick_add_help_sheet.dart` | [Quick add](#quick-add) |
 | Rows and cards count a task's subtasks, and a card can hide those in its column | `task_meta.dart`, `board_subtasks.dart`, `board_card.dart`, `project_board.dart` | As in the fork's web app. The board and the project's first list view share what is collapsed |
 | The project menu opens the integrations on the web | `web_settings_pages.dart`, `project_tasks_screen.dart` | They need an access token of GitHub or Gitea, which the app doesn't handle. Shown when the server sends `integrations_enabled` and the user may write |
 | Filters know `duration`, `repeat_unit` and `places` | `filter_nodes.dart`, `filterable_task.dart`, `filter_syntax.dart` | The first two are evaluated on the device. For `places` the app asks the server, because the device doesn't know every task's places |
@@ -115,6 +116,18 @@ Moving a task to another day (`moveTask`) moves both dates by the same number of
 A task waits for the open tasks it is blocked by or follows. Only the Overview sorts by this: lists and boards have an order of their own.
 
 A task's relations come without relations of their own. So before the notice after a done says "Next: …", the app loads the task that waited and checks that it waits for nothing else.
+
+### Quick add
+
+On a server that lists `calendar_repeats`, a title is read as in the fork's web app: "Post jeden Mo und Do um 9 Uhr für 30 min" gets a repeat, a due date and a duration. On any other server upstream's grammar applies, because the task couldn't keep what the fork's finds.
+
+- **The settings are the web's** (`quick_add_magic_languages`, `quick_add_magic_date_order`, `quick_add_magic_prefixes`). The app reads them and offers no way to change them, except to turn the own prefixes on and off.
+- **Without a choice** the languages are English, the app's and the account's. So a phone in English still reads German for an account that uses the web app in German. The order of "7/12" is the one people use in the app's region.
+- **German comes first**, then English. English dates still go through upstream's `date_parser.dart`, with everything the fork's parser has already judged hidden from it. So upstream's fixes there keep working.
+- **A day without a time gets the default time** of the account, as everywhere in the app. A repeat on weekdays without a date starts on the next of them.
+- **Not read**: relations (`unter:`, `nach:`) and places. They stay in the title.
+
+The fork's parser is written from the web app's behaviour, not from its code, which has another licence. `web_lines_test.dart` holds the web's own test lines.
 
 ### The database
 

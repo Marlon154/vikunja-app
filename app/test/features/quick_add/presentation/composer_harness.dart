@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
 import 'package:vikunja_mobile/core/platform/app_shortcuts.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/time/clock_provider.dart';
 import 'package:vikunja_mobile/features/quick_add/application/local_quick_add_service.dart';
+import 'package:vikunja_mobile/features/quick_add/application/quick_add_grammar.dart';
 import 'package:vikunja_mobile/features/quick_add/application/quick_add_plan.dart';
 import 'package:vikunja_mobile/features/quick_add/application/quick_add_service_provider.dart';
 import 'package:vikunja_mobile/features/quick_add/presentation/magic_text_controller.dart';
@@ -116,6 +118,10 @@ final class ComposerHarness {
     inherited: (line) => _realService().inheritedProjectId(line),
   );
 
+  /// What the fork's grammar reads with, for a fork's [connection]; plans
+  /// then use it.
+  QuickAddSyntax? syntax;
+
   LocalQuickAddService _realService() => LocalQuickAddService(
     snapshot: QuickAddSnapshot(
       projects: data.projects.all,
@@ -127,6 +133,7 @@ final class ComposerHarness {
     labels: labels,
     users: users,
     now: () => now,
+    grammar: QuickAddGrammar.of(settings, fork: syntax),
   );
 
   QuickAddPlan _plan(

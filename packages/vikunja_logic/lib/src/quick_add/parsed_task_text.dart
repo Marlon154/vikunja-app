@@ -52,8 +52,11 @@ final class ParsedTaskText {
     this.priority,
     this.assignees = const [],
     this.repeats,
+    this.calendarRepeat,
+    this.duration,
     this.datePhrases = const [],
     this.repeatPhrase,
+    this.durationPhrase,
     this.tooLongRepeatPhrase,
   });
 
@@ -69,14 +72,24 @@ final class ParsedTaskText {
   final List<String> assignees;
   final QuickAddRepeat? repeats;
 
+  /// The fork's: the repeat by the calendar, instead of [repeats].
+  final CalendarRepeat? calendarRepeat;
+
+  /// The fork's: how long the task takes.
+  final Duration? duration;
+
   /// The phrases [date] was read from, as typed and in the order they were
   /// found: the date (`tomorrow`, `17th`, `9/11`), a month word that went
   /// with an ordinal day (`sep`) and the time (`at 9:00`). Every occurrence
   /// of each was removed from [text].
   final List<String> datePhrases;
 
-  /// The phrase [repeats] was read from, as typed (`every 2 weeks`).
+  /// The phrase [repeats] or [calendarRepeat] was read from, as typed
+  /// (`every 2 weeks`).
   final String? repeatPhrase;
+
+  /// The phrase [duration] was read from, as typed (`for 2h`).
+  final String? durationPhrase;
 
   /// A repeat phrase longer than [Task.maxRepeatAfter], as typed (`every 11
   /// years`), which stays in [text] and sets no [repeats] (QA-21).
@@ -92,8 +105,11 @@ final class ParsedTaskText {
       other.priority == priority &&
       _sameItems(other.assignees, assignees) &&
       other.repeats == repeats &&
+      other.calendarRepeat == calendarRepeat &&
+      other.duration == duration &&
       _sameItems(other.datePhrases, datePhrases) &&
       other.repeatPhrase == repeatPhrase &&
+      other.durationPhrase == durationPhrase &&
       other.tooLongRepeatPhrase == tooLongRepeatPhrase;
 
   @override
@@ -105,8 +121,11 @@ final class ParsedTaskText {
     priority,
     Object.hashAll(assignees),
     repeats,
+    calendarRepeat,
+    duration,
     Object.hashAll(datePhrases),
     repeatPhrase,
+    durationPhrase,
     tooLongRepeatPhrase,
   );
 
@@ -122,7 +141,8 @@ final class ParsedTaskText {
   String toString() =>
       'ParsedTaskText(text: $text, date: $date, labels: $labels, '
       'project: $project, priority: $priority, assignees: $assignees, '
-      'repeats: $repeats, datePhrases: $datePhrases, '
-      'repeatPhrase: $repeatPhrase, '
+      'repeats: $repeats, calendarRepeat: $calendarRepeat, '
+      'duration: $duration, datePhrases: $datePhrases, '
+      'repeatPhrase: $repeatPhrase, durationPhrase: $durationPhrase, '
       'tooLongRepeatPhrase: $tooLongRepeatPhrase)';
 }

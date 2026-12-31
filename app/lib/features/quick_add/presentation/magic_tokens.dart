@@ -65,9 +65,10 @@ bool _closed(String line, QuickAddToken token) =>
 String? writtenMagicItem(
   String item,
   MagicTokenKind kind,
-  QuickAddMagicMode mode,
-) {
-  final prefixes = quickAddPrefixes(mode);
+  QuickAddMagicMode mode, {
+  QuickAddPrefixes? custom,
+}) {
+  final prefixes = quickAddPrefixes(mode, custom: custom);
   if (prefixes == null || item.isEmpty) return null;
   final prefix = switch (kind) {
     MagicTokenKind.label => prefixes.label,
@@ -75,7 +76,11 @@ String? writtenMagicItem(
     MagicTokenKind.assignee => prefixes.assignee,
   };
   String? readBack(String line) => switch (kind) {
-    MagicTokenKind.project => parseQuickAddProject(line, mode: mode),
+    MagicTokenKind.project => parseQuickAddProject(
+      line,
+      mode: mode,
+      custom: custom,
+    ),
     MagicTokenKind.label || MagicTokenKind.assignee => {
       for (final token in quickAddTokens(line, prefix))
         if (token.item.isNotEmpty) token.item,

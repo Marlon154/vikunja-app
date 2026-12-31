@@ -30,6 +30,31 @@ final class QuickAddGrammar {
     this.subtasks = parseSubtasksViaIndention,
   });
 
+  /// The grammar for an account's [settings]: with [fork] the one of this
+  /// fork's web app, else upstream's.
+  factory of(UserSettings settings, {QuickAddSyntax? fork}) {
+    final custom = settings.quickAddCustomPrefixes;
+    return QuickAddGrammar(
+      parse: fork == null
+          ? (text, {required now, required mode, defaultTime}) => parseTaskText(
+              text,
+              now: now,
+              mode: mode,
+              custom: custom,
+              defaultTime: defaultTime,
+            )
+          : (text, {required now, required mode, defaultTime}) =>
+                parseForkTaskText(
+                  text,
+                  now: now,
+                  syntax: fork,
+                  defaultTime: defaultTime,
+                ),
+      prefixes: (mode) => quickAddPrefixes(mode, custom: custom),
+      subtasks: subtaskParserWith(custom),
+    );
+  }
+
   final TaskTextParser parse;
   final ItemCleanup cleanup;
   final QuickAddPrefixes? Function(QuickAddMagicMode mode) prefixes;

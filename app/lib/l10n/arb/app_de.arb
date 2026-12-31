@@ -11305,5 +11305,43 @@
   "forkProjectIntegrations": "Integrationen",
   "@forkProjectIntegrations": {
     "description": "Project menu item that opens the project's integrations (imports from GitHub and Gitea) on the server's website."
+  },
+  "forkQuickAddLanguages": "{languages, select, both{Wörter für Datum und Wiederholung können auf Deutsch und Englisch sein.} en{Wörter für Datum und Wiederholung sind auf Englisch.} de{Wörter für Datum und Wiederholung sind auf Deutsch.} other{Nur Daten in Zahlen werden gelesen.}} Die Sprachen wählst du in den Einstellungen der Web-App.",
+  "@forkQuickAddLanguages": {
+    "description": "Help for Quick Add Magic: the languages whose words it reads.",
+    "placeholders": {
+      "languages": {
+        "type": "String"
+      }
+    }
+  },
+  "forkQuickAddTimes": "Uhrzeit ergänzen:",
+  "@forkQuickAddTimes": {
+    "description": "Help for Quick Add Magic: introduces examples such as “at 15:00” and “um 15 Uhr”."
+  },
+  "forkQuickAddRepeatsBody": "Eine Wiederholung ohne Datum macht die Aufgabe heute fällig, eine an Wochentagen am nächsten davon.",
+  "@forkQuickAddRepeatsBody": {
+    "description": "Help for Quick Add Magic: which date a repeating task gets."
+  },
+  "forkQuickAddDuration": "Wie lange die Aufgabe dauert:",
+  "@forkQuickAddDuration": {
+    "description": "Help for Quick Add Magic: introduces examples such as “for 30 min”."
+  },
+  "forkQuickAddOwnPrefixes": "Das sind deine eigenen Präfixe, wie in den Einstellungen der Web-App festgelegt.",
+  "@forkQuickAddOwnPrefixes": {
+    "description": "Help for Quick Add Magic: where the prefix characters come from."
+  },
+  "forkQuickAddMagicOwn": "Eigene (im Web festgelegt)",
+  "@forkQuickAddMagicOwn": {
+    "description": "Account setting: Quick Add Magic uses the prefix characters the user chose in the web app."
+  },
+  "forkQuickAddDurationSemantics": "Dauert {duration}",
+  "@forkQuickAddDurationSemantics": {
+    "description": "Spoken label of the chip with a new task's duration, such as “Takes 30 min”.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
   }
 }

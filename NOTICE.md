@@ -42,6 +42,7 @@ The app ships third-party material under its own licences, and shows all of thei
 These tests and test fixtures contain test vectors from Vikunja's test suites (Copyright 2018-present Vikunja and contributors, AGPL-3.0-or-later). They stay under the AGPL-3.0-or-later, not the MIT License, and they never ship with the app:
 
 - `packages/vikunja_logic/test/quick_add/{dates,items,repeat,not_parsed,modes,date_keywords,weekday,indented_lines,web_flow_vectors}_test.dart`
+- `packages/vikunja_logic/test/quick_add/fork/web_lines_test.dart`, from the web app of [Marlon154/vikunja](https://github.com/Marlon154/vikunja)
 - `packages/vikunja_logic/test/filter/{filter_test_support,language_vectors_test,filter_evaluation_test,filter_transforms_test}.dart`
 - `packages/vikunja_logic/test/fixtures/filter/language_{web_transforms,parse,replace_operators,model_results,model_sort,web_other,http_results,complexity,derived}.jsonl`
 - `packages/vikunja_logic/test/fixtures/{parseTaskIdFromUrl_vectors,sanitizer_oracle}.json`

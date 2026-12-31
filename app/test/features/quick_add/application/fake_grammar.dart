@@ -3,7 +3,7 @@ import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/features/quick_add/application/quick_add_grammar.dart';
 
 QuickAddPrefixes? fakePrefixes(QuickAddMagicMode mode) => switch (mode) {
-  QuickAddMagicMode.vikunja => (
+  QuickAddMagicMode.vikunja || QuickAddMagicMode.custom => (
     label: '*',
     project: '+',
     priority: '!',

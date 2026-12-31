@@ -616,6 +616,37 @@ void main() {
       expect(find.text(en.forkSettingsKeepSubtasks), findsNothing);
     });
 
+    testWidgets('own prefixes are no choice before they are set on the web', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await tapRow(tester, en.accountSettingsQuickAddMagic);
+      expect(find.text(en.forkQuickAddMagicOwn), findsNothing);
+    });
+
+    testWidgets('own prefixes set on the web are a choice', (tester) async {
+      await pumpPage(
+        tester,
+        state: fakeAccountSettingsState(
+          settings: const UserSettings(
+            quickAddCustomPrefixes: (
+              label: '#',
+              project: '/',
+              priority: '~',
+              assignee: '%',
+            ),
+          ),
+        ),
+      );
+
+      await tapRow(tester, en.accountSettingsQuickAddMagic);
+      await choose(tester, en.forkQuickAddMagicOwn);
+
+      expect(repository().changes, [
+        const UserSettingsChanges(quickAddMagicMode: QuickAddMagicMode.custom),
+      ]);
+    });
+
     testWidgets('the same choice again sends nothing', (tester) async {
       await pumpPage(tester);
 

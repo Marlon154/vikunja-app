@@ -6,7 +6,11 @@ import 'package:vikunja_domain/src/task/task_relation_kind.dart';
 enum QuickAddMagicMode {
   disabled('disabled'),
   vikunja('vikunja'),
-  todoist('todoist');
+  todoist('todoist'),
+
+  /// The fork's: prefixes the user chose on the web, in
+  /// [UserSettings.quickAddCustomPrefixes].
+  custom('custom');
 
   new(this.wireName);
 
@@ -15,6 +19,14 @@ enum QuickAddMagicMode {
   static QuickAddMagicMode fromWire(Object? value) =>
       values.where((mode) => mode.wireName == value).firstOrNull ?? vikunja;
 }
+
+/// The characters of [QuickAddMagicMode.custom].
+typedef QuickAddCustomPrefixes = ({
+  String label,
+  String project,
+  String priority,
+  String assignee,
+});
 
 /// `frontend_settings.comment_sort_order`; the web defaults to `asc`.
 enum CommentSortOrder {
@@ -137,6 +149,9 @@ final class UserSettings {
     this.timezone = '',
     this.language = '',
     this.quickAddMagicMode = QuickAddMagicMode.vikunja,
+    this.quickAddCustomPrefixes,
+    this.quickAddLanguages,
+    this.quickAddDateOrder,
     this.quickAddDefaultReminders = const [],
     this.filterIdUsedOnOverview,
     this.minimumPriority = 0,
@@ -174,6 +189,19 @@ final class UserSettings {
   final String timezone;
   final String language;
   final QuickAddMagicMode quickAddMagicMode;
+
+  /// The fork's `frontend_settings.quick_add_magic_prefixes`, for
+  /// [QuickAddMagicMode.custom]; null unless each is a character of its
+  /// own.
+  final QuickAddCustomPrefixes? quickAddCustomPrefixes;
+
+  /// The fork's `quick_add_magic_languages`: the codes of the languages
+  /// quick add reads; null until the user chose some on the web.
+  final List<String>? quickAddLanguages;
+
+  /// The fork's `quick_add_magic_date_order`, `dayFirst` or `monthFirst`;
+  /// null until chosen.
+  final String? quickAddDateOrder;
 
   /// `frontend_settings.quick_add_default_reminders`: periods relative to
   /// the due date, negative before it.
@@ -234,6 +262,9 @@ final class UserSettings {
     String? timezone,
     String? language,
     QuickAddMagicMode? quickAddMagicMode,
+    QuickAddCustomPrefixes? quickAddCustomPrefixes,
+    List<String>? quickAddLanguages,
+    String? quickAddDateOrder,
     List<Duration>? quickAddDefaultReminders,
     Object? filterIdUsedOnOverview = _unset,
     int? minimumPriority,
@@ -260,6 +291,10 @@ final class UserSettings {
     timezone: timezone ?? this.timezone,
     language: language ?? this.language,
     quickAddMagicMode: quickAddMagicMode ?? this.quickAddMagicMode,
+    quickAddCustomPrefixes:
+        quickAddCustomPrefixes ?? this.quickAddCustomPrefixes,
+    quickAddLanguages: quickAddLanguages ?? this.quickAddLanguages,
+    quickAddDateOrder: quickAddDateOrder ?? this.quickAddDateOrder,
     quickAddDefaultReminders:
         quickAddDefaultReminders ?? this.quickAddDefaultReminders,
     filterIdUsedOnOverview: _or(
@@ -296,6 +331,9 @@ final class UserSettings {
       other.timezone == timezone &&
       other.language == language &&
       other.quickAddMagicMode == quickAddMagicMode &&
+      other.quickAddCustomPrefixes == quickAddCustomPrefixes &&
+      other.quickAddLanguages?.join(',') == quickAddLanguages?.join(',') &&
+      other.quickAddDateOrder == quickAddDateOrder &&
       _sameDurations(
         other.quickAddDefaultReminders,
         quickAddDefaultReminders,
@@ -325,6 +363,9 @@ final class UserSettings {
     timezone,
     language,
     quickAddMagicMode,
+    quickAddCustomPrefixes,
+    quickAddLanguages?.join(','),
+    quickAddDateOrder,
     Object.hashAll(quickAddDefaultReminders),
     filterIdUsedOnOverview,
     minimumPriority,

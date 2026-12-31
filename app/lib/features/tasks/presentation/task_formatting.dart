@@ -96,8 +96,11 @@ String? formatRepeat(
 }) {
   if (!task.repeats) return null;
   if (task.calendarRepeat case final rule?) {
-    final repeat = _formatCalendarRepeat(l10n, rule, firstDayOfWeekIndex);
-    return rule.fromCompletion ? l10n.repeatFromCompletion(repeat) : repeat;
+    return formatCalendarRepeat(
+      l10n,
+      rule,
+      firstDayOfWeekIndex: firstDayOfWeekIndex,
+    );
   }
   return switch (task.repeatMode) {
     RepeatMode.monthly => l10n.repeatMonthly,
@@ -106,6 +109,16 @@ String? formatRepeat(
       formatRepeatInterval(l10n, task.repeatAfter),
     ),
   };
+}
+
+/// "Every 2 weeks on Mon, Thu", as [formatRepeat] says it for a task.
+String formatCalendarRepeat(
+  AppLocalizations l10n,
+  CalendarRepeat rule, {
+  int firstDayOfWeekIndex = 1,
+}) {
+  final repeat = _formatCalendarRepeat(l10n, rule, firstDayOfWeekIndex);
+  return rule.fromCompletion ? l10n.repeatFromCompletion(repeat) : repeat;
 }
 
 String _formatCalendarRepeat(

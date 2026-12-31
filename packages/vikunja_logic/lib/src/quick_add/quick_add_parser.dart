@@ -12,9 +12,14 @@ typedef QuickAddPrefixes = ({
   String assignee,
 });
 
-QuickAddPrefixes? quickAddPrefixes(QuickAddMagicMode mode) => switch (mode) {
+/// [custom] are the user's own, of the fork's [QuickAddMagicMode.custom].
+QuickAddPrefixes? quickAddPrefixes(
+  QuickAddMagicMode mode, {
+  QuickAddPrefixes? custom,
+}) => switch (mode) {
   QuickAddMagicMode.disabled => null,
-  QuickAddMagicMode.vikunja => (
+  QuickAddMagicMode.custom when custom != null => custom,
+  QuickAddMagicMode.vikunja || QuickAddMagicMode.custom => (
     label: '*',
     project: '+',
     priority: '!',
@@ -65,24 +70,16 @@ ParsedTaskText parseTaskText(
   String text, {
   required DateTime now,
   QuickAddMagicMode mode = QuickAddMagicMode.vikunja,
+  QuickAddPrefixes? custom,
   ClockTime? defaultTime,
 }) {
-  if (_isQuoted(text)) {
+  if (isQuotedLine(text)) {
     return ParsedTaskText(text: text.substring(1, text.length - 1));
   }
-  final prefixes = quickAddPrefixes(mode);
+  final prefixes = quickAddPrefixes(mode, custom: custom);
   if (prefixes == null) return ParsedTaskText(text: text);
 
-  final labels = _itemsFromPrefix(text, prefixes.label);
-  var rest = cleanupItemText(text, labels, prefixes.label);
-  final project = _itemsFromPrefix(rest, prefixes.project).firstOrNull;
-  final projects = [?project];
-  rest = cleanupItemText(rest, projects, prefixes.project);
-  final found = _priority(rest, prefixes.priority);
-  final priority = found?.value;
-  final priorities = [?found?.item];
-  rest = cleanupItemText(rest, priorities, prefixes.priority);
-  final assignees = _itemsFromPrefix(rest, prefixes.assignee);
+  final (:rest, :items, :clean) = takePrefixedItems(text, prefixes);
   final repeat = parseRepeat(rest);
   final date = parseDate(
     repeat.text,
@@ -91,20 +88,60 @@ ParsedTaskText parseTaskText(
     assigneePrefix: prefixes.assignee,
   );
 
-  rest = cleanupItemText(date.text, labels, prefixes.label);
-  rest = cleanupItemText(rest, projects, prefixes.project);
-  rest = cleanupItemText(rest, priorities, prefixes.priority);
   return ParsedTaskText(
-    text: rest.trim(),
+    text: clean(date.text).trim(),
     date: date.date,
-    labels: labels,
-    project: project,
-    priority: priority,
-    assignees: assignees,
+    labels: items.labels,
+    project: items.project,
+    priority: items.priority,
+    assignees: items.assignees,
     repeats: repeat.repeat,
     datePhrases: date.phrases,
     repeatPhrase: repeat.phrase,
     tooLongRepeatPhrase: repeat.tooLong,
+  );
+}
+
+/// What [text] names with a prefix, and `rest`, the text without it but for
+/// the assignees, which stay until they are resolved. `clean` takes out
+/// what of it a removed date or repeat has made a token of its own.
+({
+  String rest,
+  ({
+    List<String> labels,
+    String? project,
+    int? priority,
+    List<String> assignees,
+  })
+  items,
+  String Function(String text) clean,
+})
+takePrefixedItems(String text, QuickAddPrefixes prefixes) {
+  final labels = _itemsFromPrefix(text, prefixes.label);
+  var rest = cleanupItemText(text, labels, prefixes.label);
+  final project = _itemsFromPrefix(rest, prefixes.project).firstOrNull;
+  final projects = [?project];
+  rest = cleanupItemText(rest, projects, prefixes.project);
+  final found = _priority(rest, prefixes.priority);
+  final priorities = [?found?.item];
+  rest = cleanupItemText(rest, priorities, prefixes.priority);
+  return (
+    rest: rest,
+    items: (
+      labels: labels,
+      project: project,
+      priority: found?.value,
+      assignees: _itemsFromPrefix(rest, prefixes.assignee),
+    ),
+    clean: (text) => cleanupItemText(
+      cleanupItemText(
+        cleanupItemText(text, labels, prefixes.label),
+        projects,
+        prefixes.project,
+      ),
+      priorities,
+      prefixes.priority,
+    ),
   );
 }
 
@@ -113,9 +150,10 @@ ParsedTaskText parseTaskText(
 String? parseQuickAddProject(
   String text, {
   QuickAddMagicMode mode = QuickAddMagicMode.vikunja,
+  QuickAddPrefixes? custom,
 }) {
-  final prefixes = quickAddPrefixes(mode);
-  if (prefixes == null || _isQuoted(text)) return null;
+  final prefixes = quickAddPrefixes(mode, custom: custom);
+  if (prefixes == null || isQuotedLine(text)) return null;
   final labels = _itemsFromPrefix(text, prefixes.label);
   final rest = cleanupItemText(text, labels, prefixes.label);
   return _itemsFromPrefix(rest, prefixes.project).firstOrNull;
@@ -164,7 +202,8 @@ String cleanupItemText(
   return result;
 }
 
-bool _isQuoted(String text) =>
+/// A line in quotes is a title without magic.
+bool isQuotedLine(String text) =>
     text.length >= 2 &&
     (text.startsWith('"') || text.startsWith("'")) &&
     text.endsWith(text[0]);

@@ -151,9 +151,13 @@ final class LocalQuickAddService implements QuickAddService {
     final dueDate =
         parsed.date?.toUtc() ??
         fallbackDueDate?.toUtc() ??
-        (parsed.repeats == null
+        (parsed.repeats == null && parsed.calendarRepeat == null
             ? null
-            : atDefaultTime(now, now: now, defaultTime: defaultTime).toUtc());
+            : atDefaultTime(
+                _firstRepeatDay(now, parsed.calendarRepeat),
+                now: now,
+                defaultTime: defaultTime,
+              ).toUtc());
     return QuickAddPlan(
       input: line,
       parsed: parsed,
@@ -168,10 +172,30 @@ final class LocalQuickAddService implements QuickAddService {
       unresolvedAssignees: unresolved,
       dueDate: dueDate,
       repeat: parsed.repeats,
+      calendarRepeat: parsed.calendarRepeat,
+      duration: parsed.duration,
       priority: parsed.priority ?? fallbackPriority,
       reminders: dueDate == null ? const [] : _defaultReminders,
     );
   }
+
+  /// The day a line that repeats by [repeat] and names no date starts on:
+  /// today, or the next of the weekdays it repeats on.
+  DateTime _firstRepeatDay(DateTime now, CalendarRepeat? repeat) {
+    if (repeat == null || repeat.unit != CalendarRepeatUnit.weekday) return now;
+    final workDays = _snapshot.settings.workDays ?? 0;
+    final days = repeat.weekdays != 0
+        ? repeat.weekdays
+        : workDays != 0
+        ? workDays
+        : _mondayToFriday;
+    return [
+      for (var ahead = 0; ahead < 7; ahead++)
+        DateTime(now.year, now.month, now.day + ahead),
+    ].firstWhere((day) => days & (1 << (day.weekday % 7)) != 0);
+  }
+
+  static const _mondayToFriday = 0x3e;
 
   List<TaskReminder> get _defaultReminders => [
     for (final period in _snapshot.settings.quickAddDefaultReminders)
@@ -243,7 +267,12 @@ final class LocalQuickAddService implements QuickAddService {
 
     for (final (index, (:plan, :title, :assignees, unresolved: names))
         in ready.indexed) {
+      final calendarRepeat = plan.calendarRepeat;
       final repeat = switch (plan.repeat) {
+        _ when calendarRepeat != null => (
+          repeatAfter: calendarRepeat.approximateAfter,
+          mode: calendarRepeat.approximateMode,
+        ),
         final repeat? => _grammar.repeatOf(repeat),
         null => null,
       };
@@ -275,8 +304,10 @@ final class LocalQuickAddService implements QuickAddService {
             priority: TaskPriority.fromValue(plan.priority ?? 0),
             repeatAfter: repeat?.repeatAfter ?? extras.repeatAfter,
             repeatMode: repeat?.mode ?? extras.repeatMode,
-            calendarRepeat: repeat == null ? extras.calendarRepeat : null,
-            duration: extras.duration,
+            calendarRepeat: repeat == null
+                ? extras.calendarRepeat
+                : calendarRepeat,
+            duration: plan.duration ?? extras.duration,
             reminders: [
               ...extras.reminders,
               for (final reminder in plan.reminders)
@@ -491,8 +522,14 @@ final class LocalQuickAddService implements QuickAddService {
       priority: second.priority,
       assignees: [for (final name in second.assignees) restore(name)],
       repeats: second.repeats,
+      calendarRepeat: second.calendarRepeat,
+      duration: second.duration,
       datePhrases: [for (final phrase in second.datePhrases) restore(phrase)],
       repeatPhrase: switch (second.repeatPhrase) {
+        final phrase? => restore(phrase),
+        null => null,
+      },
+      durationPhrase: switch (second.durationPhrase) {
         final phrase? => restore(phrase),
         null => null,
       },

@@ -21,6 +21,8 @@ final class QuickAddPlan {
     this.unresolvedAssignees = const [],
     this.dueDate,
     this.repeat,
+    this.calendarRepeat,
+    this.duration,
     this.priority,
     this.reminders = const [],
     this.magicOnly = false,
@@ -61,9 +63,17 @@ final class QuickAddPlan {
   final List<String> unresolvedAssignees;
 
   /// UTC: the date phrase's, else the fallback due date, else today at the
-  /// default time when the line repeats; what submit gives the task.
+  /// default time when the line repeats, or the next of the weekdays it
+  /// repeats on; what submit gives the task.
   final DateTime? dueDate;
   final QuickAddRepeat? repeat;
+
+  /// The line's repeat on a server with calendar repeats, instead of
+  /// [repeat].
+  final CalendarRepeat? calendarRepeat;
+
+  /// How long the line says that the task takes.
+  final Duration? duration;
   final int? priority;
 
   /// The user's default quick-add reminders, when there is a due date.
@@ -81,7 +91,8 @@ final class QuickAddPlan {
 }
 
 /// What the sheet's further fields give every task of a submit: the
-/// line's labels and reminders add to these, its repeat replaces this one.
+/// line's labels and reminders add to these, its repeat and duration
+/// replace these.
 @immutable
 final class QuickAddExtras {
   const new({

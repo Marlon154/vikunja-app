@@ -103,6 +103,20 @@ class QuickAddPreview extends ConsumerWidget {
     );
   }
 
+  String? _repeatText(BuildContext context) => switch (plan) {
+    QuickAddPlan(:final calendarRepeat?) => formatCalendarRepeat(
+      context.l10n,
+      calendarRepeat,
+      firstDayOfWeekIndex: MaterialLocalizations.of(context)
+          .firstDayOfWeekIndex,
+    ),
+    QuickAddPlan(:final repeat?) => describeQuickAddRepeat(
+      context.l10n,
+      repeat,
+    ),
+    _ => null,
+  };
+
   List<Widget> _chips(
     BuildContext context,
     MomentFormatter formatter, {
@@ -118,14 +132,22 @@ class QuickAddPreview extends ConsumerWidget {
       if (plan.dueDate case final due?
           when plan.dueDateFromText || !dueFromSheet)
         _dueChip(context, due, formatter),
-      if (plan.repeat case final repeat?)
-        if (describeQuickAddRepeat(l10n, repeat) case final text?)
+      if (_repeatText(context) case final text?)
+        _PartChip(
+          kind: MagicSpanKind.repeat,
+          icon: const Icon(Icons.repeat),
+          label: text,
+          semanticsLabel: l10n.quickAddRepeatSemantics(text),
+          onRemove: () => onRemove(MagicSpanKind.repeat),
+        ),
+      if (plan.duration case final duration?)
+        if (formatDuration(l10n, duration) case final text)
           _PartChip(
-            kind: MagicSpanKind.repeat,
-            icon: const Icon(Icons.repeat),
+            kind: MagicSpanKind.duration,
+            icon: const Icon(Icons.timelapse),
             label: text,
-            semanticsLabel: l10n.quickAddRepeatSemantics(text),
-            onRemove: () => onRemove(MagicSpanKind.repeat),
+            semanticsLabel: l10n.forkQuickAddDurationSemantics(text),
+            onRemove: () => onRemove(MagicSpanKind.duration),
           ),
       if (plan.unmatchedProject case final name?)
         _PartChip(

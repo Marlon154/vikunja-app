@@ -6,6 +6,13 @@ typedef SubtaskParser = List<IndentedLine> Function(
   QuickAddMagicMode mode,
 });
 
+/// [parseSubtasksViaIndention] with the user's own prefixes, of
+/// [QuickAddMagicMode.custom].
+SubtaskParser subtaskParserWith(QuickAddPrefixes? custom) => custom == null
+    ? parseSubtasksViaIndention
+    : (text, {mode = QuickAddMagicMode.vikunja}) =>
+          parseSubtasksViaIndention(text, mode: mode, customPrefixes: custom);
+
 final quickAddLineBreaks = RegExp(r'\r\n|\r|\n');
 
 /// The tasks a quick-add text stands for, one per line with text, each
