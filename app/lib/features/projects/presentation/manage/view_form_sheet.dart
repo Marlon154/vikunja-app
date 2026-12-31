@@ -15,6 +15,7 @@ import 'package:vikunja_mobile/features/projects/application/project_management.
 import 'package:vikunja_mobile/features/projects/presentation/manage/form_parts.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/project_change_failure.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/view_labels.dart';
+import 'package:vikunja_mobile/features/tasks/application/account_context_providers.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/pickers/picker_sheet.dart';
 
 final _log = Logger('ViewForm');
@@ -166,16 +167,18 @@ class _ViewFormSheetState extends ConsumerState<ViewFormSheet> {
 
   Future<void> _chooseKind() async {
     final l10n = context.l10n;
+    final planner = ref.read(activeServerHasProvider(Capability.plannerViews));
     final kind = await showOptionSheet<ProjectViewKind>(
       context,
       title: l10n.projectViewKindLabel,
       options: [
         for (final kind in ProjectViewKind.values)
-          SheetOption(
-            value: kind,
-            label: viewKindLabel(l10n, kind),
-            selected: kind == _kind,
-          ),
+          if (kind != .planner || planner)
+            SheetOption(
+              value: kind,
+              label: viewKindLabel(l10n, kind),
+              selected: kind == _kind,
+            ),
       ],
     );
     if (kind != null && mounted) _setKind(kind);

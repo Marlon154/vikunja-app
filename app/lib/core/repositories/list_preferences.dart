@@ -42,6 +42,19 @@ abstract interface class ListPreferences {
   Future<void> saveTableColumns(Set<TableColumn> columns);
 }
 
+/// How Upcoming shows its tasks: as a list, or on the hour grid of one day or
+/// three.
+enum UpcomingLayout {
+  list(0),
+  day(1),
+  threeDays(3);
+
+  new(this.days);
+
+  /// On the hour grid; none in a list.
+  final int days;
+}
+
 enum OverviewOrder {
   /// By what matters most now.
   focus,
@@ -102,6 +115,7 @@ final class ViewPreferences {
     this.tableSort = TableSort.defaultSort,
     this.timeline = const TimelinePreferences(),
     this.collapsed = const {},
+    this.plannerDays = 1,
   });
 
   final TaskListSort sort;
@@ -112,18 +126,23 @@ final class ViewPreferences {
   /// Ids of the tasks whose subtasks the list hides; open by default.
   final Set<int> collapsed;
 
+  /// How many days a planner view shows side by side.
+  final int plannerDays;
+
   ViewPreferences copyWith({
     TaskListSort? sort,
     bool? showDone,
     TableSort? tableSort,
     TimelinePreferences? timeline,
     Set<int>? collapsed,
+    int? plannerDays,
   }) => ViewPreferences(
     sort: sort ?? this.sort,
     showDone: showDone ?? this.showDone,
     tableSort: tableSort ?? this.tableSort,
     timeline: timeline ?? this.timeline,
     collapsed: collapsed ?? this.collapsed,
+    plannerDays: plannerDays ?? this.plannerDays,
   );
 
   /// [taskId]'s subtasks hidden where they showed, shown where they were
@@ -143,7 +162,8 @@ final class ViewPreferences {
       other.showDone == showDone &&
       other.tableSort == tableSort &&
       other.timeline == timeline &&
-      setEquals(other.collapsed, collapsed);
+      setEquals(other.collapsed, collapsed) &&
+      other.plannerDays == plannerDays;
 
   @override
   int get hashCode => Object.hash(
@@ -152,6 +172,7 @@ final class ViewPreferences {
     tableSort,
     timeline,
     Object.hashAllUnordered(collapsed),
+    plannerDays,
   );
 }
 
@@ -204,12 +225,15 @@ final class TimelinePreferences {
 @immutable
 final class UpcomingPreferences {
   const new({
+    this.layout = .list,
     this.preset = DateRangePreset.next7Days,
     this.customFrom,
     this.customTo,
     this.showOverdue = true,
     this.showWithoutDueDate = false,
   });
+
+  final UpcomingLayout layout;
 
   /// Null for a custom range from [customFrom] through [customTo] (local
   /// dates, both days included).
@@ -237,6 +261,7 @@ final class UpcomingPreferences {
   }
 
   UpcomingPreferences copyWith({
+    UpcomingLayout? layout,
     DateRangePreset? preset,
     bool clearPreset = false,
     DateTime? customFrom,
@@ -244,6 +269,7 @@ final class UpcomingPreferences {
     bool? showOverdue,
     bool? showWithoutDueDate,
   }) => UpcomingPreferences(
+    layout: layout ?? this.layout,
     preset: clearPreset ? null : preset ?? this.preset,
     customFrom: customFrom ?? this.customFrom,
     customTo: customTo ?? this.customTo,
@@ -254,6 +280,7 @@ final class UpcomingPreferences {
   @override
   bool operator ==(Object other) =>
       other is UpcomingPreferences &&
+      other.layout == layout &&
       other.preset == preset &&
       other.customFrom == customFrom &&
       other.customTo == customTo &&
@@ -262,6 +289,7 @@ final class UpcomingPreferences {
 
   @override
   int get hashCode => Object.hash(
+    layout,
     preset,
     customFrom,
     customTo,

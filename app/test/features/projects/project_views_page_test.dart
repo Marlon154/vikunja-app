@@ -11,6 +11,7 @@ import 'package:vikunja_mobile/features/projects/presentation/manage/view_labels
 
 import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
+import '../../helpers/server_connections.dart';
 import '../../helpers/sync_fakes.dart';
 
 void main() {
@@ -33,8 +34,12 @@ void main() {
     ];
   });
 
-  Future<void> pumpViews(WidgetTester tester, int projectId) async {
-    await pumpSignedInApp(tester, sync: data, now: now);
+  Future<void> pumpViews(
+    WidgetTester tester,
+    int projectId, {
+    ServerConnection? connection,
+  }) async {
+    await pumpSignedInApp(tester, sync: data, now: now, connection: connection);
     final router = containerOf(tester).read(appRouterProvider)
       ..go(AppRoutes.project(projectId));
     await tester.pumpAndSettle();
@@ -149,6 +154,34 @@ void main() {
     expect(draft.bucketConfigurationMode, isNull);
     expect(find.byType(ViewFormSheet), findsNothing);
     expect(rowTitles(tester).last, 'Open work');
+  });
+
+  testWidgets('a server without planner views offers none', (tester) async {
+    await pumpViews(tester, 1);
+    await tester.tap(find.byTooltip(en.projectViewNew));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.projectViewKindLabel));
+    await tester.pumpAndSettle();
+    expect(find.text(en.projectViewGantt), findsWidgets);
+    expect(find.text(en.forkPlanner), findsNothing);
+  });
+
+  testWidgets('a new planner view', (tester) async {
+    await pumpViews(tester, 1, connection: forkServer());
+
+    await tester.tap(find.byTooltip(en.projectViewNew));
+    await tester.pumpAndSettle();
+    await tester.enterText(sheetField(en.projectTitleLabel), 'My week');
+    await tester.tap(find.text(en.projectViewKindLabel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.forkPlanner));
+    await tester.pumpAndSettle();
+    await submit(tester, en.projectCreate);
+
+    final draft = data.views.drafts.single;
+    expect(draft.kind, ProjectViewKind.planner);
+    expect(draft.bucketConfigurationMode, isNull);
+    expect(rowTitles(tester).last, 'My week');
   });
 
   testWidgets('a new board with columns from filters says those are set up '

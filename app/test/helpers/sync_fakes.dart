@@ -950,6 +950,18 @@ final class FakeTaskRepository implements TaskRepository, PendingTaskIdsSource {
       _replaying(() => _all, _changes.stream).map((_) => activeOpenTasks);
 
   @override
+  Stream<List<Task>> watchDonePlannedTasks() =>
+      _replaying(() => _all, _changes.stream).map(
+        (_) => [
+          for (final task in _all)
+            if (task.done &&
+                (task.startDate != null || task.endDate != null) &&
+                !archivedProjectIds.contains(task.projectId))
+              task,
+        ],
+      );
+
+  @override
   Stream<OverviewTasks> watchOverviewTasks() =>
       _replaying(() => _all, _changes.stream).map((_) => overviewTasks);
 

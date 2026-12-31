@@ -11,10 +11,13 @@ import 'package:vikunja_mobile/core/repositories/task_lists.dart';
 import 'package:vikunja_mobile/core/repositories/task_repository.dart';
 import 'package:vikunja_mobile/core/time/today_provider.dart';
 import 'package:vikunja_mobile/features/common/presentation/centered_scroll_view.dart';
+import 'package:vikunja_mobile/features/common/presentation/choice_bar.dart';
 import 'package:vikunja_mobile/features/common/presentation/empty_state.dart';
 import 'package:vikunja_mobile/features/common/presentation/list_note.dart';
 import 'package:vikunja_mobile/features/common/presentation/local_change.dart';
 import 'package:vikunja_mobile/features/common/presentation/option_sheet.dart';
+import 'package:vikunja_mobile/features/planner/application/planner_providers.dart';
+import 'package:vikunja_mobile/features/planner/presentation/planner_board.dart';
 import 'package:vikunja_mobile/features/projects/application/board_moves.dart';
 import 'package:vikunja_mobile/features/projects/application/list_moves.dart';
 import 'package:vikunja_mobile/features/projects/application/project_access.dart';
@@ -43,6 +46,7 @@ sealed class ProjectViewDelegate {
     ProjectViewKind.table => const TableViewDelegate(),
     ProjectViewKind.gantt => const TimelineViewDelegate(),
     ProjectViewKind.kanban => const BoardViewDelegate(),
+    ProjectViewKind.planner => const PlannerViewDelegate(),
   };
 
   /// The view downloads its board (`refreshBoard`), not its tasks.
@@ -124,6 +128,8 @@ final class ProjectViewFrame {
     required this.onSelect,
     required this.selection,
     required this.onToggleSubtasks,
+    required this.plannerKey,
+    required this.onDayPlan,
   });
 
   final int projectId;
@@ -170,6 +176,13 @@ final class ProjectViewFrame {
   /// Shows or hides a row's subtasks in the list of a list key, which may be
   /// the view shown while the one chosen loads.
   final void Function(String listKey, int taskId) onToggleSubtasks;
+
+  /// On the planner of a view id, where the button for a new task asks for
+  /// the next free time.
+  final GlobalKey<PlannerBoardState> Function(int viewId) plannerKey;
+
+  /// Told whether the planner's day plan shows.
+  final ValueChanged<bool> onDayPlan;
 }
 
 /// The body of [content], the view chosen or, while that one loads, the
@@ -183,9 +196,9 @@ Widget projectViewBody(
   final TaskViewContent tasks => _taskViewBody(context, tasks, frame),
 };
 
-/// A list, table or Gantt view's body, under the controls, the screen's
-/// notes and, for a filter only the server can evaluate, when its answer
-/// was downloaded.
+/// A list, table, Gantt or planner view's body, under the controls, the
+/// screen's notes and, for a filter only the server can evaluate, when its
+/// answer was downloaded.
 Widget _taskViewBody(
   BuildContext context,
   TaskViewContent content,
@@ -228,6 +241,11 @@ Widget _taskViewBody(
     ),
     final TimelineViewContent timeline => const TimelineViewDelegate()._body(
       timeline,
+      frame,
+      header: header,
+    ),
+    final PlannerViewContent planner => const PlannerViewDelegate()._body(
+      planner,
       frame,
       header: header,
     ),
@@ -607,6 +625,94 @@ final class TimelineViewDelegate extends ProjectViewDelegate {
       downloadFailed: frame.downloadFailed,
       header: header,
       bottomPadding: frame.bottomPadding,
+    );
+  }
+}
+
+/// A planner view: the view's tasks on the hours of a day or a few, like
+/// Upcoming's days.
+final class PlannerViewDelegate extends ProjectViewDelegate {
+  const new();
+
+  /// Done tasks show as the account has them in the planner, not by view.
+  @override
+  AsyncValue<ViewPreferences> watchPreferences(WidgetRef ref, String listKey) {
+    final showDone = ref.watch(
+      plannerSettingsProvider.select((settings) => settings.showDone),
+    );
+    return super
+        .watchPreferences(ref, listKey)
+        .whenData((preferences) => preferences.copyWith(showDone: showDone));
+  }
+
+  @override
+  WatchedViewSource<ProjectListSource> watchSource(
+    WidgetRef ref, {
+    required int projectId,
+    required int viewId,
+    required ViewFilterKind kind,
+    required ViewPreferences preferences,
+    required void Function(Set<int>? queued) onQueued,
+  }) => WatchedViewSource(
+    ref.watch(
+      projectListSourceProvider(
+        projectId,
+        viewId: viewId,
+        includeDone: showsDoneTasks(kind, preferences),
+      ),
+    ),
+    PlannerViewContent.new,
+  );
+
+  @override
+  Widget controls(
+    BuildContext context,
+    WidgetRef ref, {
+    required Key key,
+    required int viewId,
+    required String listKey,
+    required ViewPreferences preferences,
+    required Set<TableColumn> columns,
+    required Set<TableColumn> storedColumns,
+    required VoidCallback? onShowDoneChanged,
+  }) => Padding(
+    key: key,
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+    child: ChoiceBar(
+      label: context.l10n.forkUpcomingLayout,
+      choices: {
+        1: context.l10n.forkUpcomingDay,
+        3: context.l10n.forkUpcomingThreeDays,
+      },
+      selected: preferences.plannerDays,
+      onSelected: (days) => _savePreferences(
+        ref,
+        listKey,
+        preferences.copyWith(plannerDays: days),
+      ),
+    ),
+  );
+
+  Widget _body(
+    PlannerViewContent content,
+    ProjectViewFrame frame, {
+    required Widget? header,
+  }) {
+    final preferences = content.preferences;
+    return PlannerBoard(
+      key: frame.plannerKey(content.view!.id),
+      tasks: frame.rows.tableRows(
+        content.source,
+        kind: content.kind,
+        showDone: preferences.showDone,
+        sort: TableSort.defaultSort,
+      ),
+      dayCount: preferences.plannerDays,
+      projectsById: frame.projectsById,
+      projectId: frame.projectId,
+      canAdd: !frame.archived && frame.access.canAddTasks,
+      header: header,
+      onDayPlan: frame.onDayPlan,
     );
   }
 }

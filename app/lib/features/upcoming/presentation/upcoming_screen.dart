@@ -17,6 +17,7 @@ import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/text/project_titles.dart';
 import 'package:vikunja_mobile/core/time/clock_tick_provider.dart';
 import 'package:vikunja_mobile/features/accounts/presentation/account_switcher_button.dart';
+import 'package:vikunja_mobile/features/common/presentation/choice_bar.dart';
 import 'package:vikunja_mobile/features/common/presentation/day_range_picker.dart';
 import 'package:vikunja_mobile/features/common/presentation/empty_state.dart';
 import 'package:vikunja_mobile/features/common/presentation/menu_items.dart';
@@ -25,6 +26,8 @@ import 'package:vikunja_mobile/features/common/presentation/refreshable_list.dar
 import 'package:vikunja_mobile/features/common/presentation/screen_title.dart';
 import 'package:vikunja_mobile/features/common/presentation/section_card.dart';
 import 'package:vikunja_mobile/features/inbox/application/inbox_providers.dart';
+import 'package:vikunja_mobile/features/planner/application/planner_providers.dart';
+import 'package:vikunja_mobile/features/planner/presentation/planner_board.dart';
 import 'package:vikunja_mobile/features/projects/application/projects_provider.dart';
 import 'package:vikunja_mobile/features/search/presentation/search_button.dart';
 import 'package:vikunja_mobile/features/sync/application/outbox_providers.dart';
@@ -63,6 +66,9 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
         RefreshableList<UpcomingScreen>,
         TaskListActions<UpcomingScreen>,
         TaskSelectionActions<UpcomingScreen> {
+  final GlobalKey<PlannerBoardState> _planner = GlobalKey();
+  bool _dayPlanOpen = false;
+
   /// The day picked in the strip; null shows the whole range.
   DateTime? _selectedDay;
 
@@ -200,6 +206,28 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
     final unread =
         ref.watch(unreadActivityCountProvider).unwrapPrevious().value ?? 0;
     final guest = ref.watch(activeAccountIsGuestProvider);
+    // Tasks are picked in the list.
+    final planner = !selecting && preferences.layout != .list;
+    final donePlanned = planner
+        ? ref.watch(donePlannedTasksProvider).value ?? const <Task>[]
+        : const <Task>[];
+    final layouts = ChoiceBar(
+      label: l10n.forkUpcomingLayout,
+      choices: {
+        for (final layout in UpcomingLayout.values)
+          layout: switch (layout) {
+            .list => l10n.forkUpcomingList,
+            .day => l10n.forkUpcomingDay,
+            .threeDays => l10n.forkUpcomingThreeDays,
+          },
+      },
+      selected: preferences.layout,
+      onSelected: (layout) {
+        // The planner opens again without its day plan.
+        if (layout == .list) setState(() => _dayPlanOpen = false);
+        _save(preferences.copyWith(layout: layout));
+      },
+    );
     final range = preferences.range(now);
     final name = rangeName(l10n, preferences);
     final dates = rangeDates(context, range, now);
@@ -218,16 +246,18 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
         : MainAction(
             icon: Icons.add,
             label: l10n.newTask,
-            onPressed: () => unawaited(
-              showNewTaskSheet(
-                context,
-                dueDay: newTaskDayIn(
-                  range,
-                  selectedDay: _selectedDay,
-                  now: now,
-                ),
-              ),
-            ),
+            onPressed: () => planner
+                ? _planner.currentState?.addTask()
+                : unawaited(
+                    showNewTaskSheet(
+                      context,
+                      dueDay: newTaskDayIn(
+                        range,
+                        selectedDay: _selectedDay,
+                        now: now,
+                      ),
+                    ),
+                  ),
           );
     return selectionBackHandler(
       child: MainActionClaim(
@@ -239,11 +269,12 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
                   maxWidth: ReadableWidth.list,
                   title: ScreenTitle(l10n.tabUpcoming),
                   actions: [
-                    _RangeButton(
-                      name: name,
-                      dates: dates,
-                      onPressed: _chooseRange,
-                    ),
+                    if (!planner)
+                      _RangeButton(
+                        name: name,
+                        dates: dates,
+                        onPressed: _chooseRange,
+                      ),
                     const SearchButton(),
                     // Refresh and the inbox are in the menu, where they leave
                     // the title room on a narrow phone; pulling the list
@@ -273,23 +304,26 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
                           label: l10n.refresh,
                           enabled: !refreshing,
                         ),
-                        menuItem(_Action.select, label: l10n.selectTasks),
+                        if (!planner)
+                          menuItem(_Action.select, label: l10n.selectTasks),
                         if (!guest)
                           menuItem(
                             _Action.inbox,
                             label: l10n.activityButton(unread),
                           ),
-                        const PopupMenuDivider(),
-                        CheckedMenuItem(
-                          value: _Action.toggleOverdue,
-                          checked: preferences.showOverdue,
-                          label: l10n.upcomingShowOverdue,
-                        ),
-                        CheckedMenuItem(
-                          value: _Action.toggleWithoutDueDate,
-                          checked: preferences.showWithoutDueDate,
-                          label: l10n.upcomingShowWithoutDate,
-                        ),
+                        if (!planner) ...[
+                          const PopupMenuDivider(),
+                          CheckedMenuItem(
+                            value: _Action.toggleOverdue,
+                            checked: preferences.showOverdue,
+                            label: l10n.upcomingShowOverdue,
+                          ),
+                          CheckedMenuItem(
+                            value: _Action.toggleWithoutDueDate,
+                            checked: preferences.showWithoutDueDate,
+                            label: l10n.upcomingShowWithoutDate,
+                          ),
+                        ],
                       ],
                     ),
                     const AccountSwitcherButton(),
@@ -301,13 +335,36 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
               : null,
           floatingActionButton: MainActionButton.unlessBesideRail(
             context,
-            newTask,
+            planner && _dayPlanOpen ? null : newTask,
           ),
           body: buildRefreshable(
             tasks,
             loadingLabel: l10n.overviewLoading,
             maxWidth: ReadableWidth.list,
             builder: (value, notice) {
+              if (planner) {
+                return PlannerBoard(
+                  key: _planner,
+                  tasks: [...value, ...donePlanned],
+                  dayCount: preferences.layout.days,
+                  projectsById: projectsById,
+                  canAdd: offersNewTask,
+                  onDayPlan: (open) => setState(() => _dayPlanOpen = open),
+                  header: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: layouts,
+                      ),
+                      if (notice != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                          child: notice,
+                        ),
+                    ],
+                  ),
+                );
+              }
               // A task marked done here stays where it was while its Undo is
               // offered, though the selection skips done tasks.
               final shown = withLeavingTasks(value);
@@ -336,6 +393,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
               final local = now.toLocal();
               final today = DateTime(local.year, local.month, local.day);
               return _UpcomingSections(
+                layouts: selecting ? null : layouts,
                 sections: switch (selectedDay) {
                   null => upcomingSections(selection),
                   // Even without tasks, so that it says "Nothing planned"
@@ -446,6 +504,7 @@ class _RangeButton extends StatelessWidget {
 
 class _UpcomingSections extends StatelessWidget {
   const new({
+    required this.layouts,
     required this.sections,
     required this.shownById,
     required this.projectsById,
@@ -465,6 +524,8 @@ class _UpcomingSections extends StatelessWidget {
     required this.onReschedule,
   });
 
+  /// Null while tasks are being picked.
+  final Widget? layouts;
   final List<UpcomingSection> sections;
 
   /// The tasks as they show: a task leaving after it was marked done is
@@ -548,6 +609,11 @@ class _UpcomingSections extends StatelessWidget {
       ),
     );
     final header = [
+      if (layouts case final layouts?)
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          sliver: SliverToBoxAdapter(child: layouts),
+        ),
       SliverPadding(
         padding: EdgeInsetsDirectional.only(
           start: 16,

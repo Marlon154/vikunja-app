@@ -338,13 +338,14 @@ bool refusesViewFilter(ViewFilter? filter) =>
         null;
 
 /// Whether [view]'s tasks are downloaded into its snapshot
-/// (`downloadViewSnapshot`): a list view's for their positions, a table's
-/// or Gantt view's only for a filter the device cannot evaluate, whose
+/// (`downloadViewSnapshot`): a list view's for their positions, a table's,
+/// Gantt or planner view's only for a filter the device cannot evaluate, whose
 /// answer only the server has. A kanban view has its board instead.
 bool downloadsSnapshot(ProjectView view) => switch (view.kind) {
   ProjectViewKind.list => true,
   ProjectViewKind.table ||
-  ProjectViewKind.gantt => refusesViewFilter(view.filter),
+  ProjectViewKind.gantt ||
+  ProjectViewKind.planner => refusesViewFilter(view.filter),
   ProjectViewKind.kanban => false,
 };
 

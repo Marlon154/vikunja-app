@@ -12,11 +12,14 @@ const routeExemptions = <String, String>{
 const requiredVariants = <String, Set<String>>{
   // Its two orders.
   '/home/overview': {'focus', 'by date'},
+  // The list, and the hours of a day or three, also with the day plan.
+  '/home/upcoming': {'list', 'day', 'three days', 'day plan'},
   '/home/projects/:id': {
     'list',
     'kanban',
     'table',
     'gantt',
+    'planner',
     'favourites',
     'saved filter',
   },

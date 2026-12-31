@@ -11735,5 +11735,209 @@
         "type": "String"
       }
     }
+  },
+  "forkUpcomingLayout": "Ansicht",
+  "@forkUpcomingLayout": {
+    "description": "Upcoming, read by screen readers before the choices forkUpcomingList, forkUpcomingDay and forkUpcomingThreeDays."
+  },
+  "forkUpcomingList": "Liste",
+  "@forkUpcomingList": {
+    "description": "Upcoming: the choice that shows the tasks as a list."
+  },
+  "forkUpcomingDay": "Tag",
+  "@forkUpcomingDay": {
+    "description": "Upcoming: the choice that shows one day on an hour grid."
+  },
+  "forkUpcomingThreeDays": "3 Tage",
+  "@forkUpcomingThreeDays": {
+    "description": "Upcoming: the choice that shows three days side by side on an hour grid."
+  },
+  "forkPlannerBack": "{count, plural, one{Vorheriger Tag} other{Vorherige {count} Tage}}",
+  "@forkPlannerBack": {
+    "description": "Planner: the button that shows the day before, or as many days before as are shown.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "forkPlannerForward": "{count, plural, one{Nächster Tag} other{Nächste {count} Tage}}",
+  "@forkPlannerForward": {
+    "description": "Planner: the button that shows the next day, or as many further days as are shown.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "forkPlannerToday": "Heute zeigen",
+  "@forkPlannerToday": {
+    "description": "Planner: the button that goes back to today."
+  },
+  "forkPlannerPickDay": "Tag wählen",
+  "@forkPlannerPickDay": {
+    "description": "Planner: what a tap on the day in the toolbar does, and the title of the date picker."
+  },
+  "forkPlannerSlot": "{title}, {start} bis {end}",
+  "@forkPlannerSlot": {
+    "description": "Planner, read by screen readers: a task on the hour grid and its times, such as \"9:00 AM\".",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlannerAllDay": "{title}, ganztägig",
+  "@forkPlannerAllDay": {
+    "description": "Planner, read by screen readers: a task planned for the whole day.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlannerDue": "{title}, an diesem Tag fällig",
+  "@forkPlannerDue": {
+    "description": "Planner, read by screen readers: a task due on the day shown, without a time.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlannerDueAt": "{title}, fällig um {time}",
+  "@forkPlannerDueAt": {
+    "description": "Planner, read by screen readers: a task due on the day shown at {time}, such as \"9:00 AM\".",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlannerTimes": "{start} – {end}",
+  "@forkPlannerTimes": {
+    "description": "Planner: the times of a task on the hour grid, such as \"9:00 AM – 10:00 AM\".",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlannerGrid": "Geplant am {day}",
+  "@forkPlannerGrid": {
+    "description": "Planner, read by screen readers before the tasks of a day on the hour grid. {day} is a date such as \"Wednesday, December 16\".",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlanEarlier": "Früher beginnen",
+  "@forkPlanEarlier": {
+    "description": "Planner: moves a task to an earlier time."
+  },
+  "forkPlanLater": "Später beginnen",
+  "@forkPlanLater": {
+    "description": "Planner: moves a task to a later time."
+  },
+  "forkPlanShorter": "Kürzer",
+  "@forkPlanShorter": {
+    "description": "Planner: takes time off a task's slot."
+  },
+  "forkPlanLonger": "Länger",
+  "@forkPlanLonger": {
+    "description": "Planner: adds time to a task's slot."
+  },
+  "forkPlanPickTime": "Zeit wählen",
+  "@forkPlanPickTime": {
+    "description": "Planner: opens the clock to plan a task on the day shown, and the clock's title."
+  },
+  "forkPlanNextDay": "Auf den nächsten Tag",
+  "@forkPlanNextDay": {
+    "description": "Planner: moves a task to the same time a day later."
+  },
+  "forkPlanRemove": "Aus dem Plan nehmen",
+  "@forkPlanRemove": {
+    "description": "Planner and new task sheet: takes a task's planned time away. Its deadline stays."
+  },
+  "forkPlanRemoved": "Nicht mehr eingeplant",
+  "@forkPlanRemoved": {
+    "description": "Notice after forkPlanRemove, with an Undo button."
+  },
+  "forkPlanChanged": "Geplant {start} – {end}",
+  "@forkPlanChanged": {
+    "description": "Notice after a task was given a time in the planner, with an Undo button, and the chip of a planned time in the new task sheet. {start} is a date with a time or a time, {end} a time.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlanCoincideTitle": "Planung ändern?",
+  "@forkPlanCoincideTitle": {
+    "description": "Title of the question whether to plan a task although reminders then fall at the same moment. Body and button are taskDetailDueDateCoincideBody and taskDetailDueDateCoincideConfirm."
+  },
+  "forkDayPlan": "Tagesplan",
+  "@forkDayPlan": {
+    "description": "Planner: the button that opens the tasks without a time, and the title of that sheet."
+  },
+  "forkDayPlanOf": "{planned} von {hours} verplant",
+  "@forkDayPlanOf": {
+    "description": "Day plan: how much of the working hours has tasks on it, such as \"3 h of 10 h planned\".",
+    "placeholders": {
+      "planned": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "forkDayPlanHint": "Tippe auf eine Zeit, um die Aufgabe in diese Lücke zu planen, oder auf die Aufgabe für eine eigene Zeit. Halte sie, um sie in den Tag zu ziehen.",
+  "@forkDayPlanHint": {
+    "description": "Day plan: how to plan the tasks listed below."
+  },
+  "forkDayPlanAt": "{title} für {time} einplanen",
+  "@forkDayPlanAt": {
+    "description": "Day plan, read by screen readers: the button with the time of the next free gap that is long enough for the task.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "forkDayPlanNoGap": "Keine Lücke",
+  "@forkDayPlanNoGap": {
+    "description": "Day plan: instead of a time, for a task that fits no free gap of the working hours left."
+  },
+  "forkDayPlanEmptyTitle": "Alles hat eine Zeit",
+  "@forkDayPlanEmptyTitle": {
+    "description": "Day plan: no open task is without a planned time."
+  },
+  "forkDayPlanEmptyBody": "Hier stehen Aufgaben ohne geplante Zeit.",
+  "@forkDayPlanEmptyBody": {
+    "description": "Day plan: below forkDayPlanEmptyTitle."
+  },
+  "forkPlanner": "Planer",
+  "@forkPlanner": {
+    "description": "The kind of project view that shows tasks on the hours of a day."
   }
 }

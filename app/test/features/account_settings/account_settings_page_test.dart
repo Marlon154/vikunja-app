@@ -1058,6 +1058,18 @@ void main() {
       expect(repository().changes, isEmpty);
     });
 
+    for (final (name, server, offered) in [
+      ('offered by a server with them', forkServer(), findsOne),
+      ('not by another', fullServer270(), findsNothing),
+    ]) {
+      testWidgets('planner views as the default are $name', (tester) async {
+        await pumpPage(tester, connection: server);
+        await tapRow(tester, en.accountSettingsDefaultView);
+        expect(find.text(en.projectViewGantt), findsOne);
+        expect(find.text(en.forkPlanner), offered);
+      });
+    }
+
     testWidgets('a refresh that got no token leaves the page editable', (
       tester,
     ) async {

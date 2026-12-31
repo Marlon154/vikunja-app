@@ -183,6 +183,20 @@ final class TasksDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// The done tasks with a start or an end, also without those of archived
+  /// projects.
+  Stream<List<Task>> watchDonePlannedTasks() =>
+      watchTables({..._readTables, projects}, loadDonePlannedTasks);
+
+  Future<List<Task>> loadDonePlannedTasks() async => await _load(
+    where:
+        tasks.done.equals(true) &
+        _visible &
+        (tasks.startDate.isNotNull() | tasks.endDate.isNotNull()) &
+        tasks.projectId.isNotIn(await _archivedProjectIds()),
+    orderBy: _byDueDate,
+  );
+
   /// Stores what the server took or the list of places told: [change] gets
   /// the places of the task [taskId], or of every task, and answers those
   /// to store.

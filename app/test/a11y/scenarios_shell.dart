@@ -13,6 +13,8 @@ import 'package:vikunja_mobile/features/common/presentation/loading_placeholder.
 import 'package:vikunja_mobile/features/home/presentation/account_tab.dart';
 import 'package:vikunja_mobile/features/overview/application/overview_tasks_provider.dart';
 import 'package:vikunja_mobile/features/overview/presentation/overview_screen.dart';
+import 'package:vikunja_mobile/features/planner/presentation/day_plan_panel.dart';
+import 'package:vikunja_mobile/features/planner/presentation/planner_board.dart';
 import 'package:vikunja_mobile/features/projects/application/projects_provider.dart';
 import 'package:vikunja_mobile/features/projects/presentation/board/project_board.dart';
 import 'package:vikunja_mobile/features/projects/presentation/project_list_body.dart';
@@ -52,6 +54,27 @@ SweepScenario _overview(
   expectScreen: (l10n) => find.text(section(l10n)),
 );
 
+SweepScenario _planner(
+  String variant,
+  UpcomingLayout layout, {
+  bool plan = false,
+}) => SweepScenario.route(
+  AppRoutes.upcoming,
+  variant: variant,
+  setUp: (tester, _) =>
+      pumpSweepApp(tester, data: withSweepPlan(sweepData(), layout: layout)),
+  navigate: (tester, l10n) async {
+    goTo(tester, AppRoutes.upcoming);
+    if (!plan) return;
+    await tester.pumpAndSettle();
+    final button = find.byTooltip(l10n.forkDayPlan);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  },
+  expectScreen: (_) => find.byType(plan ? DayPlanPanel : PlannerBoard),
+);
+
 SweepScenario _projectView(
   String variant, {
   required int viewId,
@@ -86,12 +109,16 @@ final List<SweepScenario> shellRouteScenarios = [
     if (route != AppRoutes.overview)
       SweepScenario.route(
         route,
+        variant: route == AppRoutes.upcoming ? 'list' : '',
         setUp: (tester, _) => pumpSweepApp(tester),
         navigate: (tester, _) async => goTo(tester, route),
         expectScreen: (_) => find.byType(screen),
       ),
   _overview('focus', OverviewOrder.focus, (l10n) => l10n.forkFocusNow),
   _overview('by date', OverviewOrder.date, (l10n) => l10n.sectionToday),
+  _planner('day', UpcomingLayout.day),
+  _planner('three days', UpcomingLayout.threeDays),
+  _planner('day plan', UpcomingLayout.day, plan: true),
   _projectView(
     'list',
     viewId: listViewId,
@@ -101,6 +128,12 @@ final List<SweepScenario> shellRouteScenarios = [
   _projectView('kanban', viewId: kanbanViewId, body: ProjectBoard),
   _projectView('table', viewId: tableViewId, body: ProjectTableBody),
   _projectView('gantt', viewId: ganttViewId, body: TimelineChart),
+  _projectView(
+    'planner',
+    viewId: plannerViewId,
+    body: PlannerBoard,
+    data: () => withSweepPlan(sweepData()),
+  ),
   _smartList('favourites', Project.favoritesId),
   _smartList('saved filter', urgentFilterId),
 ];

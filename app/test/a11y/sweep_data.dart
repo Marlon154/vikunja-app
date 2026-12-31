@@ -29,6 +29,7 @@ const listViewId = 11;
 const ganttViewId = 12;
 const tableViewId = 13;
 const kanbanViewId = 14;
+const plannerViewId = 15;
 
 final Label errands = sampleLabel(id: 1, title: 'Errands', hexColor: 'ffeb10');
 final Label calls = sampleLabel(id: 2, title: 'Calls', hexColor: '3a86ff');
@@ -38,6 +39,54 @@ List<Label> sweepLabels() => [
   ownLabel(2, 'Calls', hexColor: '3a86ff'),
   othersLabel(20, 'Shared shopping'),
 ];
+
+/// [data] with a planner view and a planned day: tasks side by side, a done
+/// one, one too short for its text, one for the whole day, and some without
+/// a time.
+SyncFakes withSweepPlan(SyncFakes data, {UpcomingLayout layout = .day}) {
+  DateTime at(int hour, [int minute = 0]) =>
+      DateTime(sweepNow.year, sweepNow.month, sweepNow.day, hour, minute);
+  final [work, ...others] = data.projects.all;
+  data.projects.all = [
+    work.copyWith(
+      views: [
+        ...work.views,
+        const ProjectView(
+          id: plannerViewId,
+          projectId: workProjectId,
+          title: 'Planner',
+          kind: ProjectViewKind.planner,
+          position: 500,
+        ),
+      ],
+    ),
+    ...others,
+  ];
+  data.shared.settings = const UserSettings(
+    planner: PlannerSettings(showDone: true),
+  );
+  data.listPreferences.upcoming = UpcomingPreferences(layout: layout);
+  data.tasks.all = [
+    ...data.tasks.all,
+    sampleTask(
+      id: 71,
+      title: 'Write the report for the garden',
+      start: at(11),
+      end: at(13),
+    ),
+    sampleTask(id: 72, title: 'Review', start: at(12), end: at(13)),
+    sampleTask(id: 73, title: 'Short call', start: at(13), end: at(13, 10)),
+    sampleTask(
+      id: 74,
+      title: 'Morning run',
+      start: at(10),
+      end: at(11),
+      done: true,
+    ),
+    sampleTask(id: 75, title: 'Clean the kitchen', start: at(0), end: at(24)),
+  ];
+  return data;
+}
 
 /// Two projects with every kind of view, a saved filter and seven tasks
 /// that between them carry each row attribute.

@@ -48,6 +48,30 @@ void main() {
       expect(ids(await db.tasksDao.loadOpenTasks()), [15, 14, 13, 12, 11, 10]);
     });
 
+    test(
+      'the done tasks with a planned time leave out archived projects',
+      () async {
+        await projects([
+          sampleProject(id: 1, title: 'Work'),
+          sampleProject(id: 2, title: 'Old', archived: true),
+        ]);
+        await upsert([
+          sampleTask(id: 10, title: 'Planned', start: monday, done: true),
+          sampleTask(id: 11, title: 'Open', start: monday),
+          sampleTask(id: 12, title: 'Unplanned', due: monday, done: true),
+          sampleTask(
+            id: 13,
+            title: 'Archived',
+            projectId: 2,
+            end: monday,
+            done: true,
+          ),
+        ]);
+
+        expect(ids(await db.tasksDao.loadDonePlannedTasks()), [10]);
+      },
+    );
+
     test('nearest due date first, none last, then newest first with a task '
         'created here on top', () async {
       await upsert([

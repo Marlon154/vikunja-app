@@ -580,6 +580,9 @@ class _Settings extends ConsumerWidget {
         savedFilters: savedFilters,
         formatter: formatter,
         display: display,
+        plannerViews: entry.connection.capabilities.has(
+          Capability.plannerViews,
+        ),
       ),
       timeAndLanguageSection(
         context: context,

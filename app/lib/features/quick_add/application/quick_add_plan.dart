@@ -104,6 +104,7 @@ final class QuickAddExtras {
     this.repeatMode = RepeatMode.afterAmount,
     this.calendarRepeat,
     this.duration = Duration.zero,
+    this.planned,
   });
 
   /// HTML, or empty.
@@ -120,6 +121,11 @@ final class QuickAddExtras {
   final CalendarRepeat? calendarRepeat;
   final Duration duration;
 
+  /// Where the first task goes in the day, each further one after the one
+  /// before it, and how long one without a duration takes. Subtasks have no
+  /// plan of their own.
+  final ({DateTime start, Duration length})? planned;
+
   @override
   bool operator ==(Object other) =>
       other is QuickAddExtras &&
@@ -130,7 +136,8 @@ final class QuickAddExtras {
       other.repeatAfter == repeatAfter &&
       other.repeatMode == repeatMode &&
       other.calendarRepeat == calendarRepeat &&
-      other.duration == duration;
+      other.duration == duration &&
+      other.planned == planned;
 
   @override
   int get hashCode => Object.hash(
@@ -142,7 +149,15 @@ final class QuickAddExtras {
     repeatMode,
     calendarRepeat,
     duration,
+    planned,
   );
+
+  /// How long a task with [ownDuration], or without one, is planned for.
+  Duration plannedLength(Duration? ownDuration) => switch (ownDuration) {
+    final own? when own > Duration.zero => own,
+    _ when duration > Duration.zero => duration,
+    _ => planned?.length ?? Duration.zero,
+  };
 }
 
 /// The outcome of a submit, for the snackbar.

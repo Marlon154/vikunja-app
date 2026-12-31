@@ -52,6 +52,17 @@ void main() {
       );
     });
 
+    test("a planner's days survive the round trip", () async {
+      await preferences.saveView(
+        'view:70',
+        const ViewPreferences(plannerDays: 3),
+      );
+      expect(
+        await preferences.watchView('view:70').first,
+        const ViewPreferences(plannerDays: 3),
+      );
+    });
+
     test('the collapsed rows survive the round trip, per list', () async {
       await preferences.saveView(
         'view:70',
@@ -642,6 +653,7 @@ void main() {
 
     test('a preset and the toggles survive the round trip', () async {
       const saved = UpcomingPreferences(
+        layout: .threeDays,
         preset: DateRangePreset.thisMonth,
         showOverdue: false,
         showWithoutDueDate: true,

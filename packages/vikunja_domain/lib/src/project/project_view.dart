@@ -4,7 +4,11 @@ enum ProjectViewKind {
   list('list'),
   gantt('gantt'),
   table('table'),
-  kanban('kanban');
+  kanban('kanban'),
+
+  /// The fork's day planner; only a server with `Capability.plannerViews` has
+  /// views of it and takes one.
+  planner('planner');
 
   new(this.wireName);
 

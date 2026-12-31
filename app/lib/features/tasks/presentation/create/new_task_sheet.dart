@@ -55,6 +55,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/pickers/date_time_pic
 import 'package:vikunja_mobile/features/tasks/presentation/pickers/label_picker.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/pickers/project_picker.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/pickers/reminder_picker.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/plan_changed_text.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_detail_pane.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_formatting.dart';
 import 'package:vikunja_mobile/features/upcoming/application/upcoming_sections.dart';
@@ -67,7 +68,8 @@ final _log = Logger('NewTaskSheet');
 /// description, labels, reminders and a repeat for every task. [projectId]
 /// preselects the list's own project; with [column] the tasks that go to
 /// it are placed on top of that board column; [dueDay] preselects a due
-/// date on that local day. With its pin on, the sheet stays open after
+/// date on that local day; [plannedAt] plans the task from that moment on.
+/// With its pin on, the sheet stays open after
 /// each add for the next task. While a title or a description is typed,
 /// leaving asks first. A single task added opens from the confirmation
 /// where [context] opens a task.
@@ -76,6 +78,7 @@ Future<void> showNewTaskSheet(
   int? projectId,
   NewTaskColumn? column,
   DateTime? dueDay,
+  DateTime? plannedAt,
 }) {
   // Over the tab bar, not inside the tab's own navigator.
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -95,6 +98,7 @@ Future<void> showNewTaskSheet(
       projectId: projectId,
       column: column,
       dueDay: dueDay,
+      plannedAt: plannedAt,
       animation: animation,
       onOpenAdded: (task) {
         if (context.mounted) openTaskDetail(context, task: task);
@@ -179,6 +183,7 @@ class NewTaskSheet extends ConsumerStatefulWidget {
     this.projectId,
     this.column,
     this.dueDay,
+    this.plannedAt,
     this.animation,
     this.onOpenAdded,
     super.key,
@@ -191,6 +196,10 @@ class NewTaskSheet extends ConsumerStatefulWidget {
   /// default due time like a day chip; while it is today and unchanged,
   /// that time is dated again as the clock moves on (QA-8).
   final DateTime? dueDay;
+
+  /// Where the task goes in its day, for as long as it takes or the
+  /// planner's usual length.
+  final DateTime? plannedAt;
 
   /// The `transitionAnimationController` of the sheet's route, which the
   /// sheet disposes once the route is gone. With it, a swipe down that
@@ -214,6 +223,8 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
   final GlobalKey _repeatAmountKey = GlobalKey();
   int? _pickedProjectId;
   DateTime? _due;
+
+  late DateTime? _slotStart = widget.plannedAt;
 
   /// Whether [_due] is still [NewTaskSheet.dueDay]'s, untouched by the
   /// user: a picked moment equal to it is the user's and stays.
@@ -671,6 +682,15 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
       repeatMode: rule?.approximateMode ?? _repeat.repeatMode,
       calendarRepeat: rule,
       duration: _duration,
+      planned: switch (_slotStart) {
+        final start? => (
+          start: start,
+          length: (ref.read(userSettingsProvider).value ?? const UserSettings())
+              .planner
+              .defaultDuration,
+        ),
+        null => null,
+      },
     );
   }
 
@@ -711,6 +731,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
       ref.read(clockProvider)(),
       ref.read(displaySettingsProvider).defaultDueTime,
     );
+    final extras = _extras;
     final QuickAddResult result;
     try {
       result = await service.submit(
@@ -718,7 +739,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
         fallbackProjectId: fallbackId,
         fallbackDueDate: _due,
         fallbackPriority: _priority,
-        extras: _extras,
+        extras: extras,
       );
     } on QuickAddPartlyFailed catch (partly) {
       _log.warning(
@@ -783,6 +804,21 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
           ].join(', '),
         ),
     ];
+    // A further task goes after those just planned.
+    if (_slotStart case final start?) {
+      _slotStart =
+          quickAddTaskLines(
+                text,
+                mode: _mode,
+                parse: subtaskParserWith(_customPrefixes),
+              )
+              .where((line) => line.parentIndex == null)
+              .fold<DateTime>(
+                start,
+                (next, line) =>
+                    next.add(extras.plannedLength(_plan(line.text)?.duration)),
+              );
+    }
     final newTitle = _withoutAdded(_text.value, text);
     final newDescription = _withoutAdded(_description.value, description);
     if ((ref.read(newTaskKeepOpenProvider).value ?? false) ||
@@ -1214,6 +1250,27 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
                 : () => unawaited(_pickProject(projects, fallback?.id)),
           ),
         ),
+        if (_slotStart case final start?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ChipRow(
+              children: [
+                InputChip(
+                  avatar: Icon(Icons.schedule, color: colors.onSurfaceVariant),
+                  label: Text(
+                    planChangedText(
+                      l10n,
+                      slotAt(start, _extras.plannedLength(plan?.duration)),
+                      now: now,
+                      formatter: formatter,
+                    ),
+                  ),
+                  onDeleted: () => setState(() => _slotStart = null),
+                  deleteButtonTooltipMessage: l10n.forkPlanRemove,
+                ),
+              ],
+            ),
+          ),
         // Closer to the chips than to the project field above; a row of
         // chips already leaves a gap with its tap targets.
         TaskFormHeading(

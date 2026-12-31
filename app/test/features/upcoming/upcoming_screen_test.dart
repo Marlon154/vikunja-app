@@ -11,6 +11,7 @@ import 'package:vikunja_mobile/app/router/app_router.dart';
 import 'package:vikunja_mobile/core/repositories/list_preferences.dart';
 import 'package:vikunja_mobile/core/time/clock_provider.dart';
 import 'package:vikunja_mobile/features/accounts/application/account_switcher.dart';
+import 'package:vikunja_mobile/features/common/presentation/choice_bar.dart';
 import 'package:vikunja_mobile/features/common/presentation/list_section_header.dart';
 import 'package:vikunja_mobile/features/common/presentation/menu_items.dart';
 import 'package:vikunja_mobile/features/inbox/presentation/inbox_button.dart';
@@ -507,14 +508,9 @@ void main() {
     final strip = find.byType(DayStrip);
     final allDays = find.widgetWithText(TextButton, en.upcomingAllDays);
 
-    double listTop(WidgetTester tester) => tester
-        .getTopLeft(
-          find.descendant(
-            of: find.byType(UpcomingScreen),
-            matching: find.byType(CustomScrollView),
-          ),
-        )
-        .dy;
+    // Below the choice between the list and the planner.
+    double listTop(WidgetTester tester) =>
+        tester.getBottomLeft(find.byType(ChoiceBar<UpcomingLayout>)).dy;
 
     double rowHeight(WidgetTester tester) =>
         tester.getTopLeft(strip).dy - listTop(tester);

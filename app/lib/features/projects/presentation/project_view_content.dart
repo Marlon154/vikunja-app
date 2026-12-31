@@ -25,7 +25,7 @@ sealed class ProjectViewContent {
   DateTime? get loadedAt;
 }
 
-/// The tasks of a list, table or Gantt view.
+/// The tasks of a list, table, Gantt or planner view.
 sealed class TaskViewContent extends ProjectViewContent {
   const new(
     this.source, {
@@ -61,6 +61,16 @@ final class TableViewContent extends TaskViewContent {
 
 /// A Gantt view's tasks of its range (`timelineSourceProvider`).
 final class TimelineViewContent extends TaskViewContent {
+  const new(
+    super.source, {
+    required super.view,
+    required super.kind,
+    required super.preferences,
+  });
+}
+
+/// A planner view's tasks, on the hours of a day or a few.
+final class PlannerViewContent extends TaskViewContent {
   const new(
     super.source, {
     required super.view,

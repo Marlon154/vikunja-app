@@ -30,6 +30,8 @@ export 'src/lists/view_filter_kind.dart';
 export 'src/names/name_rules.dart';
 export 'src/places/coordinates.dart';
 export 'src/places/nearby.dart';
+export 'src/planner/planner_day.dart';
+export 'src/planner/task_schedule.dart';
 export 'src/quick_add/date_parser.dart' show quickAddDatePhraseEnd;
 export 'src/quick_add/fork/fork_parser.dart';
 export 'src/quick_add/fork/quick_add_syntax.dart';

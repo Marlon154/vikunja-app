@@ -82,9 +82,15 @@ void main() {
       expect(project.hexColor, 'e8b04a');
       expect(project.parentProjectId, 0);
       expect(project.position, 88997888);
-      expect([
-        for (final view in project.views) view.kind,
-      ], ProjectViewKind.values);
+      expect(
+        [for (final view in project.views) view.kind],
+        const [
+          ProjectViewKind.list,
+          ProjectViewKind.gantt,
+          ProjectViewKind.table,
+          ProjectViewKind.kanban,
+        ],
+      );
       expect(project.views.first.filter?.filter, 'done = false');
     });
 

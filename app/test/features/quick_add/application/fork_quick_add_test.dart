@@ -63,6 +63,35 @@ void main() {
     expect(created.duration, const Duration(minutes: 30));
   });
 
+  test('planned tasks follow each other, each for its own time, and a subtask '
+      'has no plan', () async {
+    final start = DateTime(2027, 2, 10, 9);
+    await service().submit(
+      'Post für 30 min\n  Buy stamps\nMilk',
+      fallbackProjectId: 1,
+      extras: QuickAddExtras(
+        planned: (start: start, length: const Duration(hours: 1)),
+      ),
+    );
+
+    expect(
+      [
+        for (final task in tasks.creates)
+          (task.title, task.startDate, task.endDate),
+      ],
+      [
+        ('Post', start.toUtc(), start.add(const Duration(minutes: 30)).toUtc()),
+        ('Buy stamps', null, null),
+        (
+          'Milk',
+          start.add(const Duration(minutes: 30)).toUtc(),
+          start.add(const Duration(minutes: 90)).toUtc(),
+        ),
+      ],
+    );
+    expect(tasks.creates.map((task) => task.dueDate), everyElement(isNull));
+  });
+
   test("the line's repeat and duration win over the sheet's, which fill in "
       'for a line without', () async {
     const extras = QuickAddExtras(

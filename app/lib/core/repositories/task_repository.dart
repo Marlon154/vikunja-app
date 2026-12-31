@@ -30,6 +30,10 @@ abstract interface class TaskRepository {
   /// first: Upcoming's source.
   Stream<List<Task>> watchActiveOpenTasks();
 
+  /// The done tasks with a planned time that the device has, without those
+  /// of archived projects: what a day of the planner held.
+  Stream<List<Task>> watchDonePlannedTasks();
+
   /// [watchActiveOpenTasks], or the open tasks of the saved filter the user
   /// picked for the Overview on the web: evaluated here from its stored
   /// definition, so every change shows at once; while the definition is

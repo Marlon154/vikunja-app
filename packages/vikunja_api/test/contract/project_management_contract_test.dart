@@ -170,11 +170,20 @@ void main() {
               expect(created.parentProjectId, 0);
               expect(created.identifier, '');
               expect(created.position, studio * 65536);
-              final defaults = [...created.views]
-                ..sort((a, b) => a.position.compareTo(b.position));
-              expect([
-                for (final view in defaults) view.kind,
-              ], ProjectViewKind.values);
+              // The fork adds a planner last.
+              final defaults = [
+                for (final view in created.views)
+                  if (view.kind != ProjectViewKind.planner) view,
+              ]..sort((a, b) => a.position.compareTo(b.position));
+              expect(
+                [for (final view in defaults) view.kind],
+                const [
+                  ProjectViewKind.list,
+                  ProjectViewKind.gantt,
+                  ProjectViewKind.table,
+                  ProjectViewKind.kanban,
+                ],
+              );
               expect(defaults.first.filter?.filter, 'done = false');
               expect(
                 defaults.last.bucketConfigurationMode,

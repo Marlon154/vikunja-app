@@ -73,6 +73,7 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | A planned task is listed on the day of its plan, and moving it moves the plan along | `task_day.dart`, `move_task.dart`, `due_date_groups.dart`, `upcoming_selection.dart`, `move_dates.dart`, `plan_text.dart`, `widget_snapshot_builder.dart` | [Planned tasks](#planned-tasks) |
 | The Overview puts tasks that wait for another one last and names it. After a done, the notice offers the task that waited for it | `task_waiting.dart`, `next_task.dart`, `task_summary.dart`, `task_write_feedback.dart` | [Waiting tasks](#waiting-tasks) |
 | The Overview opens on Focus, which lists the tasks by what matters most now, and compares the work left today with the working hours | `importance.dart`, `day_load.dart`, `due_date_groups.dart`, `overview_screen.dart`, `choice_bar.dart`, `planner_settings.dart` | [Focus](#focus) |
+| Upcoming and a project's planner view show the tasks on the hours of a day or of three. Tasks move by dragging, and the day plan offers a free time for those without one | `features/planner/`, `planner_day.dart`, `task_schedule.dart`, `upcoming_screen.dart`, `project_view_kinds.dart`, `new_task_sheet.dart` | [Planner](#planner) |
 | Quick add reads German besides English, repeats by the calendar, durations, and the user's own prefixes | `vikunja_logic/lib/src/quick_add/fork/`, `quick_add_grammar.dart`, `quick_add_syntax_provider.dart`, `quick_add_help_sheet.dart` | [Quick add](#quick-add) |
 | Rows and cards count a task's subtasks, and a card can hide those in its column | `task_meta.dart`, `board_subtasks.dart`, `board_card.dart`, `project_board.dart` | As in the fork's web app. The board and the project's first list view share what is collapsed |
 | A task shows its places and opens them in the map app. Places have pages of their own, and "Near me" lists the open tasks for where the user is | `features/places/`, `place_repository.dart`, `coordinates.dart`, `nearby.dart` | [Places](#places) |
@@ -139,6 +140,21 @@ Within a rank the higher priority comes first, and no priority counts as medium.
 The order is the one of the web's Focus, with two differences that follow from [Planned tasks](#planned-tasks): a missed plan doesn't make a task overdue, and a plan for the whole day counts as planned today. `focus_order.json` holds lists with the order the web gives them.
 
 The line below the greeting adds up the durations of the tasks left for today. It compares them with the working hours still to come, which come from the web's planner settings (`frontend_settings.planner`) and the account's work days. The app reads the planner settings and offers no way to change them.
+
+### Planner
+
+Upcoming has three layouts: List, Day and 3 days. List is upstream's. The app remembers the last choice per account on the device. The days work with any server, because a plan is a task's start and end date.
+
+- **On the hours** stand the tasks with a start and an end time, side by side where they overlap. What is due on the day and what is planned for the whole day stand above the hours.
+- **A tap** opens a task. A tap on empty time adds a task there, and the button for a new task takes the next free time of the working hours.
+- **Hold and move** a task to give it another time, or its lower edge to give it another length. Hold and let go for the same steps as a list. Screen readers offer them as actions of the task.
+- **A deadline never moves.** Planning writes the start, the end and, on a server that lists `task_duration`, the duration. Reminders relative to the start or the end follow. Every change has an Undo.
+- **The day plan** lists the open tasks without a time, in the order of [Focus](#focus). It offers each the next free time that is long enough and says how much of the working hours is planned. A tap plans the task, and so does holding it and moving it to the hours. It is a part of the page and no sheet, because Flutter ends a drag when a page or sheet opens or closes.
+- **Working hours, steps, the length of a task without a duration and whether done tasks show** come from the web's planner settings (`frontend_settings.planner`). The app reads them and offers no way to change them.
+
+On a server that lists `planner_views`, every project has a view of the kind `planner`, which the app shows the same way. Upstream's app drops views of a kind it doesn't know. The app can also create such a view there, and the account settings offer it as the default view. A saved filter stays a plain list, as in upstream's app.
+
+**Not in the app:** the web's week and month, and the time that tasks of other projects take in a project's planner (`planner_show_busy`). The app leaves that setting of a view as it is.
 
 ### Quick add
 

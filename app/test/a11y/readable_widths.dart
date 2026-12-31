@@ -4,6 +4,7 @@ import 'package:vikunja_mobile/app/widgets/status_card.dart';
 import 'package:vikunja_mobile/features/common/presentation/list_note.dart';
 import 'package:vikunja_mobile/features/common/presentation/section_card.dart';
 import 'package:vikunja_mobile/features/connection/presentation/fingerprint_view.dart';
+import 'package:vikunja_mobile/features/planner/presentation/planner_board.dart';
 import 'package:vikunja_mobile/features/projects/presentation/board/project_board.dart';
 import 'package:vikunja_mobile/features/projects/presentation/timeline/timeline_chart.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart';
@@ -22,7 +23,7 @@ enum ReadableClass {
   /// itself, centred and at most 640.
   editor640,
 
-  /// The board and the timeline: the whole width.
+  /// The board, the timeline and the planner: the whole width.
   uncapped,
 
   /// Centred single-purpose pages: at most `ReadableWidth.narrowColumn` on
@@ -38,13 +39,17 @@ enum ReadableClass {
 const readableWidths = <String, ReadableClass>{
   '/home/overview [by date]': ReadableClass.list840,
   '/home/overview [focus]': ReadableClass.list840,
-  '/home/upcoming': ReadableClass.list840,
+  '/home/upcoming [list]': ReadableClass.list840,
+  '/home/upcoming [day]': ReadableClass.uncapped,
+  '/home/upcoming [three days]': ReadableClass.uncapped,
+  '/home/upcoming [day plan]': ReadableClass.uncapped,
   '/home/projects': ReadableClass.list840,
   '/home/account': ReadableClass.form640,
   '/home/projects/:id [list]': ReadableClass.list840,
   '/home/projects/:id [kanban]': ReadableClass.uncapped,
   '/home/projects/:id [table]': ReadableClass.list840,
   '/home/projects/:id [gantt]': ReadableClass.uncapped,
+  '/home/projects/:id [planner]': ReadableClass.uncapped,
   '/home/projects/:id [favourites]': ReadableClass.list840,
   '/home/projects/:id [saved filter]': ReadableClass.list840,
   '/home/overview [pane]': ReadableClass.list840,
@@ -142,7 +147,10 @@ final Finder narrowColumnContentBoxes = find.byWidgetPredicate(
 /// What takes the whole width on the `uncapped` screens: the timeline and
 /// the board.
 final Finder uncappedContentBoxes = find.byWidgetPredicate(
-  (widget) => widget is TimelineChart || widget is ProjectBoard,
+  (widget) =>
+      widget is TimelineChart ||
+      widget is ProjectBoard ||
+      widget is PlannerBoard,
 );
 
 /// The editor's view on the `editor640` screens.

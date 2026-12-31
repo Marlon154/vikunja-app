@@ -26,6 +26,7 @@ import 'package:vikunja_mobile/features/common/presentation/list_note.dart';
 import 'package:vikunja_mobile/features/common/presentation/menu_items.dart';
 import 'package:vikunja_mobile/features/common/presentation/refreshable_list.dart';
 import 'package:vikunja_mobile/features/common/presentation/screen_title.dart';
+import 'package:vikunja_mobile/features/planner/presentation/planner_board.dart';
 import 'package:vikunja_mobile/features/projects/application/project_access.dart';
 import 'package:vikunja_mobile/features/projects/application/project_list_model.dart';
 import 'package:vikunja_mobile/features/projects/application/project_rows.dart';
@@ -126,6 +127,10 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
   late int? _chosenViewId = widget.viewId;
   var _viewId = 0;
   ProjectViewKind _viewKind = ProjectViewKind.list;
+
+  /// By view, as a project may have several planners.
+  final Map<int, GlobalKey<PlannerBoardState>> _planners = {};
+  bool _dayPlanOpen = false;
   _Shown? _lastShown;
 
   // The chips move between the list and its loading and failure states,
@@ -185,6 +190,7 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
     endSelection();
     setState(() {
       _chosenViewId = viewId;
+      _dayPlanOpen = false;
       clearRefreshFailure();
       clearLeavingTasks();
     });
@@ -220,7 +226,10 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
           preferences: preferences,
           leaving: leaving,
         );
-      case TimelineViewContent() || BoardViewContent() || null:
+      case TimelineViewContent() ||
+          PlannerViewContent() ||
+          BoardViewContent() ||
+          null:
         return const [];
     }
     if (_selectableFrom case final last?
@@ -453,9 +462,12 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
         : MainAction(
             icon: Icons.add,
             label: l10n.newTask,
-            onPressed: () => unawaited(
-              showNewTaskSheet(context, projectId: widget.projectId),
-            ),
+            onPressed: () => switch (_planners[viewId]?.currentState) {
+              final planner? => planner.addTask(),
+              null => unawaited(
+                showNewTaskSheet(context, projectId: widget.projectId),
+              ),
+            },
           );
     return selectionBackHandler(
       child: MainActionClaim(
@@ -564,15 +576,15 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
               : null,
           floatingActionButton: MainActionButton.unlessBesideRail(
             context,
-            newTask,
+            viewKind == .planner && _dayPlanOpen ? null : newTask,
           ),
           body: buildRefreshable(
             showing.data,
             loadingLabel: l10n.projectTasksLoading,
             quietFailure: downloadFailure,
             header: controls,
-            // Under the tabs in every view; the board and the timeline
-            // themselves use the whole width.
+            // Under the tabs in every view; the board, the timeline and the
+            // planner themselves use the whole width.
             maxWidth: ReadableWidth.list,
             notificationPredicate: delegate.notificationPredicate,
             builder: (content, notice) => projectViewBody(
@@ -613,6 +625,9 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
                       .read(listPreferencesProvider)
                       ?.toggleSubtasks(listKey, taskId),
                 ),
+                plannerKey: (viewId) =>
+                    _planners.putIfAbsent(viewId, GlobalKey.new),
+                onDayPlan: (open) => setState(() => _dayPlanOpen = open),
               ),
             ),
           ),

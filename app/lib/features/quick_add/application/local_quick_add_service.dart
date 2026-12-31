@@ -265,6 +265,7 @@ final class LocalQuickAddService implements QuickAddService {
       );
     }
 
+    var nextStart = extras.planned?.start.toUtc();
     for (final (index, (:plan, :title, :assignees, unresolved: names))
         in ready.indexed) {
       final calendarRepeat = plan.calendarRepeat;
@@ -293,6 +294,8 @@ final class LocalQuickAddService implements QuickAddService {
             if (!title.contains(token)) token,
         ].join(' '),
       );
+      final start = lines[index].parentIndex == null ? nextStart : null;
+      final end = start?.add(extras.plannedLength(plan.duration));
       final int id;
       try {
         id = await _tasks.createTask(
@@ -301,6 +304,8 @@ final class LocalQuickAddService implements QuickAddService {
             title: cut.title,
             description: '${sharedTextHtml(cut.rest)}${extras.description}',
             dueDate: plan.dueDate,
+            startDate: start,
+            endDate: end,
             priority: TaskPriority.fromValue(plan.priority ?? 0),
             repeatAfter: repeat?.repeatAfter ?? extras.repeatAfter,
             repeatMode: repeat?.mode ?? extras.repeatMode,
@@ -321,6 +326,7 @@ final class LocalQuickAddService implements QuickAddService {
       } on Object catch (error, stackTrace) {
         failAt(index, error, stackTrace);
       }
+      nextStart = end ?? nextStart;
       ids.add(id);
       titles.add(cut.title);
       final labelIds = {

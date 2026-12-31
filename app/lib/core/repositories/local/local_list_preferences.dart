@@ -202,6 +202,7 @@ String encodeViewPreferences(ViewPreferences preferences) => jsonEncode({
   'table_sort': preferences.tableSort.wireName,
   'timeline': _encodeTimeline(preferences.timeline),
   'collapsed': preferences.collapsed.toList()..sort(),
+  if (preferences.plannerDays != 1) 'planner_days': preferences.plannerDays,
 });
 
 ViewPreferences decodeViewPreferences(String? stored) {
@@ -218,6 +219,7 @@ ViewPreferences decodeViewPreferences(String? stored) {
     }),
     timeline: _decodeTimeline(json['timeline']),
     collapsed: _decodeIds(json['collapsed']),
+    plannerDays: json['planner_days'] == 3 ? 3 : 1,
   );
 }
 
@@ -268,6 +270,7 @@ String encodeUpcomingPreferences(UpcomingPreferences preferences) =>
       'custom_to': ?_encodeDate(preferences.customTo),
       'show_overdue': preferences.showOverdue,
       'show_without_due_date': preferences.showWithoutDueDate,
+      if (preferences.layout != .list) 'layout': preferences.layout.name,
     });
 
 UpcomingPreferences decodeUpcomingPreferences(String? stored) {
@@ -281,6 +284,8 @@ UpcomingPreferences decodeUpcomingPreferences(String? stored) {
       customFrom != null &&
       customTo != null;
   return UpcomingPreferences(
+    layout:
+        UpcomingLayout.values.asNameMap()[json['layout']] ?? defaults.layout,
     preset: custom
         ? null
         : DateRangePreset.fromName(switch (json['preset']) {

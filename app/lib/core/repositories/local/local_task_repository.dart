@@ -186,6 +186,10 @@ final class LocalTaskRepository
   Stream<List<Task>> watchActiveOpenTasks() => _activeOpenTasks.stream;
 
   @override
+  Stream<List<Task>> watchDonePlannedTasks() =>
+      _db.tasksDao.watchDonePlannedTasks();
+
+  @override
   Stream<OverviewTasks> watchOverviewTasks() =>
       switchLatest(_savedFilterSelection(overviewFilterIn), (selection) {
         final filter = selection.filter;

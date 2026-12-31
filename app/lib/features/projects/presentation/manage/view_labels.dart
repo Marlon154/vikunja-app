@@ -8,6 +8,7 @@ String viewKindLabel(AppLocalizations l10n, ProjectViewKind kind) =>
       ProjectViewKind.gantt => l10n.projectViewGantt,
       ProjectViewKind.table => l10n.projectViewTable,
       ProjectViewKind.kanban => l10n.projectViewKanban,
+      ProjectViewKind.planner => l10n.forkPlanner,
     };
 
 IconData viewKindIcon(ProjectViewKind kind) => switch (kind) {
@@ -15,6 +16,7 @@ IconData viewKindIcon(ProjectViewKind kind) => switch (kind) {
   ProjectViewKind.gantt => Icons.view_timeline_outlined,
   ProjectViewKind.table => Icons.table_chart_outlined,
   ProjectViewKind.kanban => Icons.view_kanban_outlined,
+  ProjectViewKind.planner => Icons.calendar_view_day_outlined,
 };
 
 String bucketModeLabel(AppLocalizations l10n, BucketConfigurationMode mode) =>

@@ -245,6 +245,7 @@ Widget defaultsSection({
   required List<SavedFilterRef> savedFilters,
   required MomentFormatter formatter,
   required DisplaySettings display,
+  required bool plannerViews,
 }) {
   final SettingsEditing(:settings, :errors, :canChange, :onSave, :onChoose) =
       editing;
@@ -294,11 +295,12 @@ Widget defaultsSection({
                 selected: settings.defaultViewKind == null,
               ),
               for (final kind in ProjectViewKind.values)
-                SheetOption(
-                  value: SettingChange.set(kind),
-                  label: viewKindLabel(l10n, kind),
-                  selected: settings.defaultViewKind == kind,
-                ),
+                if (kind != .planner || plannerViews)
+                  SheetOption(
+                    value: SettingChange.set(kind),
+                    label: viewKindLabel(l10n, kind),
+                    selected: settings.defaultViewKind == kind,
+                  ),
             ],
             changes: (value) => UserSettingsChanges(defaultViewKind: value),
           ),
