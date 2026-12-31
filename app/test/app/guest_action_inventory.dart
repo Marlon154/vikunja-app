@@ -473,6 +473,11 @@ const guestActionInventory = <String, GuestActionEntry>{
     uses: {'storedPlacesProvider'},
   ),
   'features/places/presentation/place_form_page.dart '
+      '_PlaceFormPageState._loadMissing': (
+    _placeForm,
+    uses: {'placeRepositoryProvider', 'storedPlacesProvider'},
+  ),
+  'features/places/presentation/place_form_page.dart '
       '_PlaceFormPageState._save': (
     _placeForm,
     uses: {'placeRepositoryProvider'},
