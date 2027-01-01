@@ -11320,7 +11320,7 @@
   "@forkProjectIntegrations": {
     "description": "Project menu item that opens the project's integrations (imports from GitHub and Gitea) on the server's website."
   },
-  "forkQuickAddLanguages": "{languages, select, both{Date and repeat words can be in English and German.} en{Date and repeat words are in English.} de{Date and repeat words are in German.} other{Only dates in numbers are read.}} You choose the languages in the web app’s settings.",
+  "forkQuickAddLanguages": "{languages, select, both{Date and repeat words can be in English and German.} en{Date and repeat words are in English.} de{Date and repeat words are in German.} other{Only dates in numbers are read.}} You choose the languages in the web app's settings.",
   "@forkQuickAddLanguages": {
     "description": "Help for Quick Add Magic: the languages whose words it reads.",
     "placeholders": {
@@ -11341,7 +11341,7 @@
   "@forkQuickAddDuration": {
     "description": "Help for Quick Add Magic: introduces examples such as “for 30 min”."
   },
-  "forkQuickAddOwnPrefixes": "These are your own prefixes, as set in the web app’s settings.",
+  "forkQuickAddOwnPrefixes": "These are your own prefixes, as set in the web app's settings.",
   "@forkQuickAddOwnPrefixes": {
     "description": "Help for Quick Add Magic: where the prefix characters come from."
   },
@@ -11361,15 +11361,6 @@
   "forkPlaces": "Places",
   "@forkPlaces": {
     "description": "Title of the page that lists the user's places, and its entry on the Account tab. Only on the fork's server."
-  },
-  "forkPlacesCount": "{count, plural, =1{1 place} other{{count} places}}",
-  "@forkPlacesCount": {
-    "description": "How many places the user has, read by screen readers.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "forkPlacesLoading": "Loading places",
   "@forkPlacesLoading": {
@@ -11433,7 +11424,7 @@
       }
     }
   },
-  "forkPlaceLocationCount": "{count, plural, =0{No location yet} =1{1 location} other{{count} locations}}",
+  "forkPlaceLocationCount": "{count, plural, =0{No location yet} one{{count} location} other{{count} locations}}",
   "@forkPlaceLocationCount": {
     "description": "How many locations a place has, under its name.",
     "placeholders": {
@@ -11766,7 +11757,7 @@
   "@forkUpcomingThreeDays": {
     "description": "Upcoming: the choice that shows three days side by side on an hour grid."
   },
-  "forkPlannerBack": "{count, plural, one{Previous day} other{Previous {count} days}}",
+  "forkPlannerBack": "{count, plural, one{{count} day back} other{{count} days back}}",
   "@forkPlannerBack": {
     "description": "Planner: the button that shows the day before, or as many days before as are shown.",
     "placeholders": {
@@ -11775,7 +11766,7 @@
       }
     }
   },
-  "forkPlannerForward": "{count, plural, one{Next day} other{Next {count} days}}",
+  "forkPlannerForward": "{count, plural, one{{count} day forward} other{{count} days forward}}",
   "@forkPlannerForward": {
     "description": "Planner: the button that shows the next day, or as many further days as are shown.",
     "placeholders": {

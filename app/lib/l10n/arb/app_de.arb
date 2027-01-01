@@ -11348,15 +11348,6 @@
   "@forkPlaces": {
     "description": "Title of the page that lists the user's places, and its entry on the Account tab. Only on the fork's server."
   },
-  "forkPlacesCount": "{count, plural, =1{1 Ort} other{{count} Orte}}",
-  "@forkPlacesCount": {
-    "description": "How many places the user has, read by screen readers.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "forkPlacesLoading": "Orte werden geladen",
   "@forkPlacesLoading": {
     "description": "Read by screen readers while the places load."
@@ -11419,7 +11410,7 @@
       }
     }
   },
-  "forkPlaceLocationCount": "{count, plural, =0{Noch kein Standort} =1{1 Standort} other{{count} Standorte}}",
+  "forkPlaceLocationCount": "{count, plural, =0{Noch kein Standort} one{{count} Standort} other{{count} Standorte}}",
   "@forkPlaceLocationCount": {
     "description": "How many locations a place has, under its name.",
     "placeholders": {
@@ -11752,7 +11743,7 @@
   "@forkUpcomingThreeDays": {
     "description": "Upcoming: the choice that shows three days side by side on an hour grid."
   },
-  "forkPlannerBack": "{count, plural, one{Vorheriger Tag} other{Vorherige {count} Tage}}",
+  "forkPlannerBack": "{count, plural, one{{count} Tag zurück} other{{count} Tage zurück}}",
   "@forkPlannerBack": {
     "description": "Planner: the button that shows the day before, or as many days before as are shown.",
     "placeholders": {
@@ -11761,7 +11752,7 @@
       }
     }
   },
-  "forkPlannerForward": "{count, plural, one{Nächster Tag} other{Nächste {count} Tage}}",
+  "forkPlannerForward": "{count, plural, one{{count} Tag vor} other{{count} Tage vor}}",
   "@forkPlannerForward": {
     "description": "Planner: the button that shows the next day, or as many further days as are shown.",
     "placeholders": {

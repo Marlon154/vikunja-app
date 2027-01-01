@@ -472,6 +472,11 @@ const guestActionInventory = <String, GuestActionEntry>{
     _nearby,
     uses: {'storedPlacesProvider'},
   ),
+  'features/places/presentation/nearby_page.dart '
+      '_NearbyPageState.build': (
+    _nearby,
+    uses: {'placeRepositoryProvider'},
+  ),
   'features/places/presentation/place_form_page.dart '
       '_PlaceFormPageState._loadMissing': (
     _placeForm,
