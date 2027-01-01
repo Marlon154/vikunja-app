@@ -85,6 +85,10 @@ bool showsDoneTasks(ViewFilterKind kind, ViewPreferences preferences) =>
 ///   tasks of the view's last download that this device still has, in its
 ///   positions.
 ///
+/// Where no done task can match, by [kind] or by the view's [filter], the done
+/// subtasks are left out too, and an open task below one is a row of its own:
+/// what the fork's server answers. Upstream's sends every subtask.
+///
 /// A row the user collapsed (`preferences.collapsed`) hides the rows nested
 /// under it; the tree itself stays the web's.
 ///
@@ -96,6 +100,7 @@ ProjectListModel buildProjectListModel(
   ProjectListSource source, {
   required ViewFilterKind kind,
   required ViewPreferences preferences,
+  ViewFilter? filter,
   Map<int, Task> leaving = const {},
 }) {
   Task placed(Task task) => task.done && leaving.containsKey(task.id)
@@ -114,7 +119,16 @@ ProjectListModel buildProjectListModel(
   final separateDone =
       kind == ViewFilterKind.openOnly || kind == ViewFilterKind.none;
 
-  List<ProjectListRow> rowsOf(Iterable<Task> matching) {
+  List<ProjectListRow> rowsOf(
+    Iterable<Task> matching, {
+    bool openOnly = false,
+  }) {
+    final subtasksById = openOnly
+        ? {
+            for (final MapEntry(:key, value: task) in shownById.entries)
+              if (!placed(task).done) key: task,
+          }
+        : shownById;
     final sorted = matching.toList()
       ..sort(
         (a, b) => compareTasksForList(
@@ -145,7 +159,8 @@ ProjectListModel buildProjectListModel(
       }
     }
 
-    for (final node in buildTaskTree(matching: sorted, tasksById: shownById)) {
+    final tree = buildTaskTree(matching: sorted, tasksById: subtasksById);
+    for (final node in tree) {
       add(node, null);
     }
     return rows;
@@ -154,7 +169,9 @@ ProjectListModel buildProjectListModel(
   final allIds = {for (final task in tasks) task.id};
   switch (kind) {
     case ViewFilterKind.openOnly when !preferences.showDone:
-      return ProjectListModel(rows: rowsOf(tasks.where((task) => !task.done)));
+      return ProjectListModel(
+        rows: rowsOf(tasks.where((task) => !task.done), openOnly: true),
+      );
     case ViewFilterKind.openOnly || ViewFilterKind.none:
       final topLevel = tasks
           .where((task) => showsAtTopLevel(_parentIds(task), allIds))
@@ -166,23 +183,30 @@ ProjectListModel buildProjectListModel(
     case ViewFilterKind.doneOnly:
       return ProjectListModel(rows: rowsOf(tasks.where((task) => task.done)));
     case ViewFilterKind.other:
+      final openOnly = _matchesOnlyOpenTasks(filter);
       if (source.matchingIds case final matching?) {
         return ProjectListModel(
           rows: rowsOf([
             for (final task in tasks)
               if (matching.contains(task.id) || leaving.containsKey(task.id))
                 task,
-          ]),
+          ], openOnly: openOnly),
         );
       }
       return ProjectListModel(
         rows: rowsOf([
           for (final id in source.snapshot.taskIds)
             if (shownById[id] case final task?) placed(task),
-        ]),
+        ], openOnly: openOnly),
       );
   }
 }
+
+bool _matchesOnlyOpenTasks(ViewFilter? filter) =>
+    switch (parseTaskFilter(filter?.filter ?? '')) {
+      final FilterExpression parsed => parsed.matchesOnlyOpenTasks,
+      _ => false,
+    };
 
 /// The view's positions by task id as the manual order uses them: a queued
 /// one wins over the downloaded one.

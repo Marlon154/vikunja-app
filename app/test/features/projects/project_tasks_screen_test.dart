@@ -157,7 +157,6 @@ void main() {
       ('Parent', 0),
       ('Open child', 1),
       ('Grandchild', 2),
-      ('Done child', 1),
       ('Eight', 0),
       ('Orphan', 0),
     ]);
@@ -194,10 +193,7 @@ void main() {
     );
     // No row shows its identifier.
     expect(find.textContaining('#'), findsNothing);
-    expect(
-      tester.widget<Text>(find.text('Done child')).style?.decoration,
-      TextDecoration.lineThrough,
-    );
+    expect(find.text('Done child'), findsNothing);
     expect(sectionTitles(tester), isEmpty);
     // Downloaded just now: nothing to fetch.
     expect(data.tasks.projectListRefreshes, isEmpty);
@@ -517,7 +513,7 @@ void main() {
     await refreshFromMenu(tester);
 
     expect(data.tasks.projectListRefreshes, [(1, 11)]);
-    expect(find.byType(TaskRow), findsNWidgets(7));
+    expect(find.byType(TaskRow), findsNWidgets(6));
     expect(
       find.text(en.dataFailureForbidden('tasks.example.org')),
       findsOneWidget,
@@ -570,7 +566,7 @@ void main() {
 
     await pullToRefresh(tester, find.byType(CustomScrollView));
 
-    expect(find.byType(TaskRow), findsNWidgets(7));
+    expect(find.byType(TaskRow), findsNWidgets(6));
     expect(
       find.textContaining(en.offlineNotice, findRichText: true),
       findsOneWidget,

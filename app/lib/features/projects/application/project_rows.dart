@@ -8,7 +8,7 @@ import 'package:vikunja_mobile/features/projects/application/table_model.dart';
 
 /// The rows of a project's list or table view, worked out again only when
 /// what they are built from changed: the source (by identity), the view's
-/// filter kind, the sort, the done toggle, and the copies kept while an
+/// filter and its kind, the sort, the done toggle, and the copies kept while an
 /// Undo is offered (by content). The project screen builds again on every
 /// selection tap, the minute's clock tick and every queued change, none of
 /// which changes them, and sorting and nesting a large project's tasks
@@ -18,6 +18,7 @@ final class ProjectRows {
     ProjectListSource source,
     ViewFilterKind kind,
     ViewPreferences preferences,
+    ViewFilter? filter,
     Map<int, Task> leaving,
     ProjectListModel model,
   })?
@@ -38,12 +39,14 @@ final class ProjectRows {
     ProjectListSource source, {
     required ViewFilterKind kind,
     required ViewPreferences preferences,
+    ViewFilter? filter,
     Map<int, Task> leaving = const {},
   }) {
     if (_list case final last?
         when identical(last.source, source) &&
             last.kind == kind &&
             last.preferences == preferences &&
+            last.filter == filter &&
             mapEquals(last.leaving, leaving)) {
       return last.model;
     }
@@ -51,12 +54,14 @@ final class ProjectRows {
       source,
       kind: kind,
       preferences: preferences,
+      filter: filter,
       leaving: leaving,
     );
     _list = (
       source: source,
       kind: kind,
       preferences: preferences,
+      filter: filter,
       leaving: leaving,
       model: model,
     );

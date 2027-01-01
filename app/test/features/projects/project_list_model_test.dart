@@ -112,8 +112,8 @@ void main() {
   });
 
   group('openOnly', () {
-    test('nests every subtask under its open parent, an open child of a '
-        'done parent at the top, newest first without positions', () {
+    test('nests the open subtasks under their open parent, an open child of '
+        'a done parent at the top, newest first without positions', () {
       final model = buildProjectListModel(
         source(),
         kind: ViewFilterKind.openOnly,
@@ -127,7 +127,6 @@ void main() {
         (1, 0),
         (2, 1),
         (4, 2),
-        (3, 1),
       ]);
       expect(model.doneRows, isNull);
     });
@@ -199,7 +198,6 @@ void main() {
         (1, 0),
         (2, 1),
         (4, 2),
-        (3, 1),
         (7, 0),
       ]);
     });
@@ -274,8 +272,8 @@ void main() {
       },
     );
 
-    test('an open task below a done subtask of an open task is listed once, '
-        'under it, as the web lists the server answer', () {
+    test('an open task below a done subtask of an open task is a row of its '
+        'own, as the web lists the server answer', () {
       final model = buildProjectListModel(
         source(
           tasks: [
@@ -295,7 +293,30 @@ void main() {
         preferences: const ViewPreferences(),
       );
 
-      expect(idsAndDepths(model.rows), [(1, 0), (2, 1), (3, 2)]);
+      expect(idsAndDepths(model.rows), [(3, 0), (1, 0)]);
+      expect(model.rows.last.hasSubtasks, isFalse);
+    });
+
+    test('a subtask marked done here keeps its place while it leaves', () {
+      final tasks = [
+        for (final task in projectTasks())
+          if (task.id == 2) task.copyWith(done: true, doneAt: doneAt) else task,
+      ];
+      final model = buildProjectListModel(
+        source(tasks: tasks),
+        kind: ViewFilterKind.openOnly,
+        preferences: const ViewPreferences(),
+        leaving: {2: tasks.firstWhere((task) => task.id == 2)},
+      );
+
+      expect(idsAndDepths(model.rows), [
+        (8, 0),
+        (7, 0),
+        (6, 0),
+        (1, 0),
+        (2, 1),
+        (4, 2),
+      ]);
     });
 
     test('a subtask row names the row it is nested under', () {
@@ -307,7 +328,7 @@ void main() {
 
       expect(
         [for (final row in model.rows) (row.task.id, row.parent?.id)],
-        [(8, null), (7, null), (6, null), (1, null), (2, 1), (4, 2), (3, 1)],
+        [(8, null), (7, null), (6, null), (1, null), (2, 1), (4, 2)],
       );
     });
   });
@@ -362,6 +383,27 @@ void main() {
 
     expect(idsAndDepths(model.rows), [(5, 0), (6, 1), (7, 0), (8, 0)]);
     expect(model.doneRows, isNull);
+  });
+
+  test('another filter brings the done subtasks along, unless it matches '
+      'only open tasks', () {
+    List<(int, int)> rows(String? filter) => idsAndDepths(
+      buildProjectListModel(
+        source(positions: {1: 1}, loadedAt: doneAt),
+        kind: ViewFilterKind.other,
+        preferences: const ViewPreferences(),
+        filter: filter == null ? null : ViewFilter(filter: filter),
+      ).rows,
+    );
+
+    const all = [(1, 0), (2, 1), (4, 2), (3, 1)];
+    const open = [(1, 0), (2, 1), (4, 2)];
+    expect(rows('priority > 2'), all);
+    expect(rows('done = false || priority > 2'), all);
+    expect(rows('done = false && priority > 2'), open);
+    // One the device cannot read.
+    expect(rows('nonsense ='), all);
+    expect(rows(null), all);
   });
 
   test('only a view that can show done tasks at the top level loads them', () {
@@ -429,13 +471,8 @@ void main() {
         (6, 0),
         (1, 0),
         (2, 1),
-        (3, 1),
       ]);
-      expect(marks(model.rows).sublist(3), [
-        (1, true, false),
-        (2, true, true),
-        (3, false, false),
-      ]);
+      expect(marks(model.rows).sublist(3), [(1, true, false), (2, true, true)]);
     });
 
     test('collapse in the done part too', () {

@@ -328,6 +328,15 @@ void main() {
 
     tearDownAll(() => dio.close(force: true));
 
+    // The fork's server leaves the done subtasks out of a list of open tasks.
+    Map<int, Task> nested(Map<int, Task> tasksById) =>
+        connection.info.forkFeatures.isEmpty
+        ? tasksById
+        : {
+            for (final task in tasksById.values)
+              if (!task.done) task.id: task,
+          };
+
     for (final apiVersion in contractApiVersions) {
       group('synced over ${apiVersion.pathSegment}', () {
         late VikunjaReadClient reads;
@@ -411,7 +420,7 @@ void main() {
                 );
             final tree = buildTaskTree(
               matching: matching,
-              tasksById: source.tasksById,
+              tasksById: nested(source.tasksById),
             );
 
             final server = await v2Items(
@@ -448,7 +457,7 @@ void main() {
               for (final task in source.projectTasks)
                 if (!task.done) task,
             ],
-            tasksById: source.tasksById,
+            tasksById: nested(source.tasksById),
           );
 
           final server = await v2Items(

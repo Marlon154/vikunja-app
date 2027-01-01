@@ -421,6 +421,7 @@ final class _AccountBuild {
       source,
       kind: classifyViewFilter(view?.filter),
       preferences: preferences.copyWith(showDone: false),
+      filter: view?.filter,
     );
     final canAdd =
         !archived.contains(projectId) && ProjectAccess.of(project).canAddTasks;

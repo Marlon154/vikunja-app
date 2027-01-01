@@ -115,23 +115,32 @@ void main() {
     },
   );
 
-  testWidgets('a subtask marked done stays under its parent', (tester) async {
+  testWidgets('a subtask marked done stays under its parent until the '
+      'snackbar hides, then only with done tasks shown', (tester) async {
     data.tasks.all = [
       sampleTask(id: 1, title: 'Parent', subtaskIds: [2]),
       sampleTask(id: 2, title: 'Child', parentIds: [1]),
     ];
     await pumpProject(tester);
 
+    void expectBelowParent() {
+      expect(decorationOf(tester, 'Child'), TextDecoration.lineThrough);
+      expect(
+        tester.widget<TaskRow>(find.widgetWithText(TaskRow, 'Child')).depth,
+        1,
+      );
+    }
+
     await tester.tap(inRow('Child', find.byTooltip(en.taskMarkDone)));
     await tester.pumpAndSettle();
+    expectBelowParent();
+
     await tester.pump(markedDoneSnackBarDuration);
     await tester.pumpAndSettle();
+    expect(find.text('Child'), findsNothing);
 
-    expect(decorationOf(tester, 'Child'), TextDecoration.lineThrough);
-    expect(
-      tester.widget<TaskRow>(find.widgetWithText(TaskRow, 'Child')).depth,
-      1,
-    );
+    await toggleShowDone(tester);
+    expectBelowParent();
   });
 
   testWidgets('the star and the not-yet-synced mark work in a project list', (

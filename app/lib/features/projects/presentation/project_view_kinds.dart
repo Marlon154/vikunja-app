@@ -346,6 +346,7 @@ final class ListViewDelegate extends ProjectViewDelegate {
       content.source,
       kind: content.kind,
       preferences: preferences,
+      filter: view?.filter,
       leaving: leaving,
     );
     // Before its first download the view's order is made up, and so is a

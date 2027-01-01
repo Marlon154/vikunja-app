@@ -220,12 +220,18 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
           sort: preferences.tableSort.forColumns(columns),
           leaving: leaving,
         );
-      case ListViewContent(:final source, :final kind, :final preferences):
+      case ListViewContent(
+        :final view,
+        :final source,
+        :final kind,
+        :final preferences,
+      ):
         leaving = leavingTasksIn(source.tasksById);
         rows = _rows.listModel(
           source,
           kind: kind,
           preferences: preferences,
+          filter: view?.filter,
           leaving: leaving,
         );
       case TimelineViewContent() ||
