@@ -31,6 +31,7 @@ internal class EngineState {
     val pick = PendingCall<MethodChannel.Result> { it.success(emptyList<Any>()) }
     // Waits for the user's answer to the permission request.
     val position = PendingCall<MethodChannel.Result> { it.error("unavailable", null, null) }
+    var positionQuestion: PositionQuestion? = null
     val saveAs = PendingCall<Pair<File, MethodChannel.Result>> { (_, result) -> result.success(false) }
 
     // The files of the latest pick and the copies of picked files still

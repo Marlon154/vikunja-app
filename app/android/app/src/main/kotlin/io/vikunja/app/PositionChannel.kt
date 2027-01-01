@@ -49,18 +49,25 @@ internal class PositionChannel(
     }
 
     // The permission's answer; false for the requests of others.
-    fun onRequestPermissionsResult(requestCode: Int): Boolean {
+    fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray): Boolean {
         if (requestCode != REQUEST_POSITION) return false
+        val question = state.positionQuestion
+        state.positionQuestion = null
         val result = state.position.take() ?: return true
         when {
             isGranted(FINE) || isGranted(COARSE) -> find(result)
-            // Android says so while it would ask again.
-            ActivityCompat.shouldShowRequestPermissionRationale(activity, COARSE) ->
-                result.error("denied", null, null)
-            else -> result.error("blocked", null, null)
+            // Without results the question was cut short.
+            grantResults.isNotEmpty() &&
+                question?.isBlocked(explains = explains(), now = SystemClock.elapsedRealtime()) == true ->
+                result.error("blocked", null, null)
+            else -> result.error("denied", null, null)
         }
         return true
     }
+
+    // Whether Android would have the app explain itself: from the first no on
+    // until the user said no for good.
+    private fun explains(): Boolean = ActivityCompat.shouldShowRequestPermissionRationale(activity, COARSE)
 
     private fun current(result: MethodChannel.Result) {
         if (isGranted(FINE) || isGranted(COARSE)) {
@@ -69,6 +76,7 @@ internal class PositionChannel(
             result.error("busy", null, null)
         } else {
             state.position.start(result)
+            state.positionQuestion = PositionQuestion(explained = explains(), at = SystemClock.elapsedRealtime())
             // Both at once: since Android 12 the user picks between them.
             ActivityCompat.requestPermissions(activity, arrayOf(FINE, COARSE), REQUEST_POSITION)
         }
@@ -145,6 +153,19 @@ internal class PositionChannel(
         const val FINE = Manifest.permission.ACCESS_FINE_LOCATION
         const val COARSE = Manifest.permission.ACCESS_COARSE_LOCATION
         const val MAX_AGE_NANOS = 5 * 60 * 1_000_000_000L
+    }
+}
+
+// The permission request at [at], and whether the user had said no once
+// before it ([explained]). Android does not say whether it will ask again: it
+// answers alike when the question was dismissed and when it asked nothing.
+internal class PositionQuestion(private val explained: Boolean, private val at: Long) {
+    // After the answer at [now]: either this no was the last one, or the
+    // answer came faster than anyone reads a question.
+    fun isBlocked(explains: Boolean, now: Long): Boolean = !explains && (explained || now - at < READING_MILLIS)
+
+    private companion object {
+        const val READING_MILLIS = 700L
     }
 }
 

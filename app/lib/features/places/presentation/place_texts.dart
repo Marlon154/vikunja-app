@@ -35,6 +35,10 @@ String placeSearchFailureText(AppLocalizations l10n, Object error) =>
             l10n.forkPlaceSearchFailed,
     };
 
+/// Whether a position known to [accuracy] metres may be outside a place the
+/// user is at, as where only the approximate location is allowed.
+bool isInexact(double accuracy) => accuracy > PlaceSpot.defaultRadius;
+
 String distanceText(AppLocalizations l10n, double metres) =>
     switch (roundedDistance(metres)) {
       (kilometres: final kilometres?, metres: _) => l10n.forkDistanceKilometers(

@@ -27,6 +27,20 @@ class PositionChannelTest {
     }
 
     @Test
+    fun `a dismissed question can be asked again`() {
+        val first = PositionQuestion(explained = false, at = 1_000)
+
+        assertFalse(first.isBlocked(explains = false, now = 4_000))
+        assertFalse(first.isBlocked(explains = true, now = 4_000))
+    }
+
+    @Test
+    fun `a second no is the last one, and so is an answer without a question`() {
+        assertTrue(PositionQuestion(explained = true, at = 1_000).isBlocked(explains = false, now = 4_000))
+        assertTrue(PositionQuestion(explained = false, at = 1_000).isBlocked(explains = false, now = 1_200))
+    }
+
+    @Test
     fun `the first position wins and the later ones are ignored`() {
         val answers = mutableListOf<String?>()
         val first = FirstAnswer<String>(3) { answers += it }

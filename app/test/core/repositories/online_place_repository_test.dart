@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_logic/vikunja_logic.dart';
@@ -80,6 +82,38 @@ void main() {
       ]);
     },
   );
+
+  test('a place deleted elsewhere leaves the tasks, one of someone else '
+      'stays', () async {
+    await repository.refresh();
+    port.places = [Place(id: 2, title: 'attic')];
+
+    await repository.refresh();
+
+    expect(await placesOf(1), [theirs]);
+  });
+
+  test('a list asked for before a change does not undo it', () async {
+    await repository.refresh();
+    final before = port.places;
+    var reads = 0;
+    port.beforeCall = (call) async {
+      if (call != 'list' || ++reads > 1) return;
+      await repository.create('Bakery', const []);
+      // The answer is from before.
+      final now = port.places;
+      port.places = before;
+      scheduleMicrotask(() => port.places = now);
+    };
+
+    await repository.refresh();
+
+    expect(reads, 2);
+    expect(
+      [for (final place in (await repository.watchAll().first)!) place.title],
+      ['attic', 'Bakery', 'Market'],
+    );
+  });
 
   test('a new place joins the list, a deleted one leaves the tasks', () async {
     await repository.refresh();

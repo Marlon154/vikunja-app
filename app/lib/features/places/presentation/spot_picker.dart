@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
+import 'package:vikunja_mobile/core/platform/app_settings_page.dart';
 import 'package:vikunja_mobile/core/platform/device_position.dart';
 import 'package:vikunja_mobile/core/repositories/place_repository_providers.dart';
 import 'package:vikunja_mobile/features/common/presentation/form_parts.dart';
@@ -45,6 +47,9 @@ class _SpotPickerState extends ConsumerState<SpotPicker> {
   List<PlaceMatch>? _matches;
   var _searching = false;
   var _locating = false;
+
+  /// Too inexact to be taken without the user's word.
+  DevicePosition? _inexact;
   String? _error;
 
   /// Counts the searches: an answer to an earlier text comes too late.
@@ -58,17 +63,35 @@ class _SpotPickerState extends ConsumerState<SpotPicker> {
 
   void _close(PlaceSpot spot) => closeSheet(ModalRoute.of(context), spot);
 
+  /// An inexact position gets a radius that takes the user in.
+  void _closeAt(DevicePosition position) {
+    final (:point, :accuracy) = position;
+    _close(
+      PlaceSpot(
+        latitude: point.latitude,
+        longitude: point.longitude,
+        radius: isInexact(accuracy)
+            ? math.min((accuracy / 100).ceil() * 100, PlaceSpot.maxRadius)
+            : PlaceSpot.defaultRadius,
+      ),
+    );
+  }
+
   Future<void> _usePosition(PositionSource source) async {
     if (_locating) return;
     final l10n = context.l10n;
     setState(() {
       _locating = true;
+      _inexact = null;
       _error = null;
     });
     try {
-      final (:point, accuracy: _) = await source.current();
-      if (mounted) {
-        _close(PlaceSpot(latitude: point.latitude, longitude: point.longitude));
+      final position = await source.current();
+      if (!mounted) return;
+      if (isInexact(position.accuracy)) {
+        setState(() => _inexact = position);
+      } else {
+        _closeAt(position);
       }
     } on PositionFailure catch (failure) {
       if (!mounted) return;
@@ -157,6 +180,38 @@ class _SpotPickerState extends ConsumerState<SpotPicker> {
                   title: Text(l10n.forkPlaceUsePosition),
                   enabled: !_locating,
                   onTap: () => unawaited(_usePosition(source)),
+                ),
+              if (_inexact case final position?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          l10n.forkPositionInexact(
+                            distanceText(l10n, position.accuracy),
+                          ),
+                        ),
+                      ),
+                      OverflowBar(
+                        spacing: 8,
+                        children: [
+                          TextButton(
+                            onPressed: () => _closeAt(position),
+                            child: Text(l10n.forkPositionUseAnyway),
+                          ),
+                          TextButton(
+                            onPressed: () => unawaited(
+                              ref.read(appSettingsPageProvider).open(),
+                            ),
+                            child: Text(l10n.forkPositionSettings),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

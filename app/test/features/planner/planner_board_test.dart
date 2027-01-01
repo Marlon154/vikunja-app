@@ -3,12 +3,15 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_mobile/core/auth/auth_providers.dart';
 import 'package:vikunja_mobile/core/repositories/list_preferences.dart';
+import 'package:vikunja_mobile/features/planner/application/planner_providers.dart';
 import 'package:vikunja_mobile/features/planner/presentation/planner_board.dart';
 import 'package:vikunja_mobile/features/planner/presentation/planner_tiles.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/create/new_task_sheet.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_detail_sheet.dart';
 
+import '../../helpers/auth_fakes.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
 import '../../helpers/server_connections.dart';
@@ -175,6 +178,47 @@ void main() {
     expect(update(1), (2, at(10), at(11), Duration.zero));
   });
 
+  testWidgets('a task over midnight moves by its part on the second day', (
+    tester,
+  ) async {
+    data.tasks.all = [
+      sampleTask(id: 9, title: 'Move', start: at(22, 0, 15), end: at(12)),
+    ];
+    await pumpPlanner(tester);
+
+    await drag(
+      tester,
+      Offset(
+        tester.getCenter(tile('Move')).dx,
+        tester.getRect(tile('Move')).bottom - height(60),
+      ),
+      Offset(0, height(60)),
+    );
+
+    expect(update(0), (9, at(23, 0, 15), at(13), const Duration(hours: 14)));
+  });
+
+  testWidgets('a task that both lists have for a moment shows once, as open', (
+    tester,
+  ) async {
+    usePhoneSurface(tester, logicalSize: const Size(400, 900));
+    await pumpSignedInApp(
+      tester,
+      sync: data,
+      now: now,
+      connection: forkServer(),
+      overrides: [
+        donePlannedTasksProvider.overrideWith(
+          (ref) => Stream.value([review.copyWith(done: true)]),
+        ),
+      ],
+    );
+    await openTab(tester, en.tabUpcoming);
+
+    expect(tile('Review'), findsOneWidget);
+    expect(tester.widget<PlannerTile>(tile('Review')).task.done, isFalse);
+  });
+
   testWidgets('without durations on the server only the times are sent', (
     tester,
   ) async {
@@ -312,6 +356,34 @@ void main() {
     expect(created.dueDate, isNull);
   });
 
+  testWidgets('what is left of tasks added only in part goes after the ones '
+      'added', (tester) async {
+    await pumpPlanner(tester);
+    await tester.tapAt(
+      tester.getRect(tile('Review')).bottomCenter + Offset(0, height(40)),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Lunch\nCall\nWalk');
+    await tester.pumpAndSettle();
+    data.tasks.beforeWrite = () async {
+      if (data.tasks.creates.length == 2) throw StateError('disk full');
+    };
+
+    await tester.tap(find.widgetWithText(FilledButton, en.newTaskAddMany(3)));
+    await tester.pumpAndSettle();
+    data.tasks.beforeWrite = null;
+    await tester.tap(find.widgetWithText(FilledButton, en.newTaskAddMany(2)));
+    await tester.pumpAndSettle();
+
+    expect(
+      [
+        for (final task in data.tasks.all)
+          if (task.id < 0) (task.title, task.startDate?.toLocal()),
+      ],
+      [('Lunch', at(11, 30)), ('Call', at(12, 30)), ('Walk', at(13, 30))],
+    );
+  });
+
   testWidgets('the button for a new task takes the next free time', (
     tester,
   ) async {
@@ -413,6 +485,43 @@ void main() {
       );
 
       expect(data.tasks.updates, isEmpty);
+    });
+
+    testWidgets('does not outlive the account it was opened in', (
+      tester,
+    ) async {
+      final auth = AuthFakes();
+      final bob = await auth.seedAccount(
+        forkServer(),
+        tokens: issueTokens(
+          issuedAt: DateTime.now().toUtc(),
+          userId: 8,
+          username: 'bob',
+        ),
+        activate: false,
+      );
+      data.accounts[bob.id] = AccountDataFakes(now: now)
+        ..projects.all = [sampleProject(id: 7, title: 'Bob project')]
+        ..listPreferences.upcoming = const UpcomingPreferences(layout: .day);
+      usePhoneSurface(tester, logicalSize: const Size(400, 900));
+      await pumpSignedInApp(
+        tester,
+        sync: data,
+        auth: auth,
+        now: now,
+        connection: forkServer(),
+      );
+      await openTab(tester, en.tabUpcoming);
+      await open(tester);
+      expect(find.byType(FloatingActionButton), findsNothing);
+
+      await containerOf(tester).read(accountRegistryProvider).setActive(bob.id);
+      await tester.pumpAndSettle();
+      await openTab(tester, en.tabUpcoming);
+
+      expect(find.byType(PlannerBoard), findsOne);
+      expect(find.text(en.forkDayPlan), findsNothing);
+      expect(find.byType(FloatingActionButton), findsOne);
     });
 
     testWidgets('closes with its button', (tester) async {

@@ -694,6 +694,26 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
     );
   }
 
+  /// A further task goes after those just planned: the first [lines] of
+  /// [text].
+  void _moveSlotPast(String text, QuickAddExtras extras, {required int lines}) {
+    final start = _slotStart;
+    if (start == null) return;
+    _slotStart =
+        quickAddTaskLines(
+              text,
+              mode: _mode,
+              parse: subtaskParserWith(_customPrefixes),
+            )
+            .take(lines)
+            .where((line) => line.parentIndex == null)
+            .fold<DateTime>(
+              start,
+              (next, line) =>
+                  next.add(extras.plannedLength(_plan(line.text)?.duration)),
+            );
+  }
+
   Future<void> _add() async {
     final service = _service;
     final text = _text.text;
@@ -748,6 +768,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
       );
       final left = await _placeInColumn(repository, partly.createdTaskIds);
       if (!mounted) return;
+      _moveSlotPast(text, extras, lines: partly.createdTaskIds.length);
       if (_addingBatch || _text.text == text) {
         // Only the unqueued lines of this batch may be added again.
         _text.value = TextEditingValue(
@@ -804,21 +825,7 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
           ].join(', '),
         ),
     ];
-    // A further task goes after those just planned.
-    if (_slotStart case final start?) {
-      _slotStart =
-          quickAddTaskLines(
-                text,
-                mode: _mode,
-                parse: subtaskParserWith(_customPrefixes),
-              )
-              .where((line) => line.parentIndex == null)
-              .fold<DateTime>(
-                start,
-                (next, line) =>
-                    next.add(extras.plannedLength(_plan(line.text)?.duration)),
-              );
-    }
+    _moveSlotPast(text, extras, lines: created.length);
     final newTitle = _withoutAdded(_text.value, text);
     final newDescription = _withoutAdded(_description.value, description);
     if ((ref.read(newTaskKeepOpenProvider).value ?? false) ||

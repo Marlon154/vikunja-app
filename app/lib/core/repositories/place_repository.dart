@@ -8,8 +8,9 @@ abstract interface class PlaceRepository {
   /// By title, as last read or changed here; null until the first [refresh].
   Stream<List<Place>?> watchAll();
 
-  /// Reads the list again. Tasks here get the titles as they are now: a
-  /// renamed place does not change its tasks for the sync.
+  /// Reads the list again. Tasks here get the titles as they are now and lose
+  /// the places deleted since the last read: neither changes a task for the
+  /// sync.
   Future<List<Place>> refresh();
 
   /// A blank title, or one past `Place.maxTitleLength` code points, is an

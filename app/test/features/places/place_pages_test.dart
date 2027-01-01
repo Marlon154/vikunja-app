@@ -230,6 +230,21 @@ void main() {
       expect(find.byType(PlaceFormPage), findsNothing);
     });
 
+    testWidgets('asks before it takes an inexact position, with a radius '
+        'that has the user in it', (tester) async {
+      position.position = (point: home, accuracy: 1830);
+      await pump(tester, AppRoutes.placeNew);
+      await tester.enterText(field('Name'), 'Bakery');
+      await tap(tester, find.text('Add a location'));
+      await tap(tester, find.text('Use my current position'));
+      expect(find.textContaining('only known to within 1.8 km'), findsOne);
+      expect(find.text('Open settings'), findsOne);
+
+      await tap(tester, find.text('Use it anyway'));
+      await tap(tester, find.text('Save'));
+      expect(places.places.last.spots.single.radius, 1900);
+    });
+
     testWidgets('says why there is no position', (tester) async {
       position.problem = PositionProblem.off;
       await pump(tester, AppRoutes.placeNew);
@@ -418,6 +433,25 @@ void main() {
 
       expect(find.byType(NearbyPage), findsOneWidget);
       expect(find.text('Nothing to do here'), findsOneWidget);
+      expect(find.textContaining('only known to within'), findsNothing);
+
+      position.position = (point: north(home, 90000), accuracy: 2000);
+      await tap(tester, find.byIcon(Icons.refresh));
+      expect(find.textContaining('only known to within 2 km'), findsOne);
+      expect(find.text('Open settings'), findsOne);
+    });
+
+    testWidgets('says why there are no places, and reads them again', (
+      tester,
+    ) async {
+      places.failures['refresh'] = offline;
+      await pump(tester, AppRoutes.nearby);
+      expect(find.byType(DataFailureCard), findsOne);
+      expect(find.text('Milk'), findsNothing);
+
+      places.failures.clear();
+      await tap(tester, find.text('Try again'));
+      expect(find.text('Milk'), findsOne);
     });
 
     testWidgets('shows that it looks for the position', (tester) async {

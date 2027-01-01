@@ -14,6 +14,7 @@ import 'package:vikunja_mobile/core/repositories/place_repository_providers.dart
 import 'package:vikunja_mobile/core/text/project_titles.dart';
 import 'package:vikunja_mobile/core/time/clock_tick_provider.dart';
 import 'package:vikunja_mobile/features/common/presentation/centered_scroll_view.dart';
+import 'package:vikunja_mobile/features/common/presentation/data_failure_card.dart';
 import 'package:vikunja_mobile/features/common/presentation/empty_state.dart';
 import 'package:vikunja_mobile/features/common/presentation/loading_placeholder.dart';
 import 'package:vikunja_mobile/features/common/presentation/refreshable_list.dart';
@@ -48,6 +49,9 @@ class _NearbyPageState extends ConsumerState<NearbyPage>
   DevicePosition? _position;
   PositionProblem? _problem;
   var _locating = false;
+
+  /// Of the last read of the places.
+  Object? _placesFailure;
 
   /// Until the page knows whether it has to ask.
   var _checking = true;
@@ -87,10 +91,13 @@ class _NearbyPageState extends ConsumerState<NearbyPage>
   /// The places on the device do until they are read; what fails is said
   /// only where there are none.
   Future<void> _readPlaces() async {
+    if (!mounted) return;
+    if (_placesFailure != null) setState(() => _placesFailure = null);
     try {
       await ref.read(placeRepositoryProvider)?.refresh();
     } on Object catch (error) {
       _log.info('Reading the places failed: ${error.runtimeType}');
+      if (mounted) setState(() => _placesFailure = error);
     }
   }
 
@@ -121,6 +128,8 @@ class _NearbyPageState extends ConsumerState<NearbyPage>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final position = _position;
+    // Another account has other places.
+    ref.listen(placeRepositoryProvider, (_, _) => unawaited(_readPlaces()));
     return Scaffold(
       appBar: ReadableAppBar(
         maxWidth: ReadableWidth.list,
@@ -173,9 +182,16 @@ class _NearbyPageState extends ConsumerState<NearbyPage>
     final places = ref.watch(storedPlacesProvider).value;
     final tasks = ref.watch(activeOpenTasksProvider).value;
     if (places == null || tasks == null) {
+      final failure = places == null ? _placesFailure : null;
       return CenteredScrollView(
         maxWidth: ReadableWidth.list,
-        child: LoadingPlaceholder(label: l10n.forkPlacesLoading),
+        child: failure == null
+            ? LoadingPlaceholder(label: l10n.forkPlacesLoading)
+            : DataFailureCard(
+                error: failure,
+                stale: false,
+                onRetry: () => unawaited(_readPlaces()),
+              ),
       );
     }
     final sections = tasksNear(
@@ -187,12 +203,25 @@ class _NearbyPageState extends ConsumerState<NearbyPage>
       ],
     );
     if (sections.isEmpty) {
+      final inexact = isInexact(position.accuracy);
       return CenteredScrollView(
         maxWidth: ReadableWidth.list,
         child: EmptyState(
           icon: Icons.done_all,
           title: l10n.forkNearbyNoneTitle,
-          body: l10n.forkNearbyNone,
+          body: [
+            l10n.forkNearbyNone,
+            if (inexact)
+              l10n.forkPositionInexact(distanceText(l10n, position.accuracy)),
+          ].join('\n\n'),
+          action: inexact
+              ? OutlinedButton.icon(
+                  onPressed: () =>
+                      unawaited(ref.read(appSettingsPageProvider).open()),
+                  icon: const Icon(Icons.settings_outlined),
+                  label: Text(l10n.forkPositionSettings),
+                )
+              : null,
         ),
       );
     }

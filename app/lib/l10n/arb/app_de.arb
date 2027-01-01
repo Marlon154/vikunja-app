@@ -11939,5 +11939,19 @@
   "forkPlanner": "Planer",
   "@forkPlanner": {
     "description": "The kind of project view that shows tasks on the hours of a day."
+  },
+  "forkPositionInexact": "Deine Position ist nur auf {distance} genau bekannt. Erlaube für eine genaue den exakten Standort in den Einstellungen des Telefons, oder versuche es draußen noch einmal.",
+  "@forkPositionInexact": {
+    "description": "When the device's position is too inexact for a place.",
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "2 km"
+      }
+    }
+  },
+  "forkPositionUseAnyway": "Trotzdem verwenden",
+  "@forkPositionUseAnyway": {
+    "description": "Button that takes the inexact position for a place."
   }
 }

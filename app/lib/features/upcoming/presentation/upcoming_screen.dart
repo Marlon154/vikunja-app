@@ -81,6 +81,8 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
     clearLeavingTasks();
     endSelection();
     _selectedDay = null;
+    // The planner goes with the old account's tasks.
+    _dayPlanOpen = false;
   }
 
   @override
@@ -345,7 +347,12 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen>
               if (planner) {
                 return PlannerBoard(
                   key: _planner,
-                  tasks: [...value, ...donePlanned],
+                  // Until both lists know that a task was marked done or
+                  // reopened, it is in both.
+                  tasks: {
+                    for (final task in [...donePlanned, ...value])
+                      task.id: task,
+                  }.values.toList(),
                   dayCount: preferences.layout.days,
                   projectsById: projectsById,
                   canAdd: offersNewTask,

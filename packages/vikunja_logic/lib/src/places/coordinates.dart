@@ -48,6 +48,7 @@ final _pair = RegExp('^($_number)\\s*[,;\\s]\\s*($_number)\$');
 final _commaPair = RegExp(r'^([-+]?\d{1,3},\d+)\s*[;\s]\s*([-+]?\d{1,3},\d+)$');
 final _googlePin = RegExp('!3d($_number)!4d($_number)');
 final _googleView = RegExp('/@($_number),($_number)');
+final _geoQuery = RegExp('^\\s*($_number)\\s*,\\s*($_number)\\s*(?:\\(|\$)');
 final _brokenEscape = RegExp('%(?![0-9A-Fa-f]{2})');
 final _osmView = RegExp('map=\\d+(?:\\.\\d+)?/($_number)/($_number)');
 
@@ -68,10 +69,10 @@ Coordinates? parseCoordinates(String text) {
   }
   final uri = Uri.tryParse(trimmed);
   if (uri == null || !uri.hasScheme) return null;
-  if (uri.scheme == 'geo') return _ofGeo(uri);
-  if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+  if (!const {'geo', 'http', 'https'}.contains(uri.scheme)) return null;
   // Decoding one is an Error, not an exception.
   if (_brokenEscape.hasMatch(trimmed)) return null;
+  if (uri.scheme == 'geo') return _ofGeo(uri);
 
   final Map<String, String> query;
   final String address;
@@ -95,12 +96,19 @@ Coordinates? parseCoordinates(String text) {
   return _of(_osmView.firstMatch(address) ?? _googleView.firstMatch(address));
 }
 
-/// `geo:49.44,7.77;u=35`, or Android's `geo:0,0?q=49.44,7.77(Name)`.
+/// `geo:49.44,7.77;u=35`, or Android's `geo:0,0?q=49.44,7.77(Name)`. The
+/// 0,0 says that the point is in the query, which may be only an address.
 Coordinates? _ofGeo(Uri uri) {
-  final query = RegExp('(?:^|&)q=($_number),($_number)').firstMatch(uri.query);
-  if (_of(query) case final point?) return point;
+  final String? query;
+  try {
+    query = uri.queryParameters['q'];
+  } on FormatException {
+    return null;
+  }
+  if (_of(_geoQuery.firstMatch(query ?? '')) case final point?) return point;
   final parts = uri.path.split(';').first.split(',');
-  return parts.length < 2 ? null : _point(parts[0], parts[1]);
+  final point = parts.length < 2 ? null : _point(parts[0], parts[1]);
+  return query != null && point == const Coordinates(0, 0) ? null : point;
 }
 
 Coordinates? _of(RegExpMatch? match) =>

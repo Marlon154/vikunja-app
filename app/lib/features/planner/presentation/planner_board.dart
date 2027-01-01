@@ -80,6 +80,7 @@ final class _Held {
     required this.task,
     required this.length,
     required this.grabbedAt,
+    this.beganBefore = false,
     this.resizes,
   });
 
@@ -89,6 +90,10 @@ final class _Held {
   /// Minutes from the start of the task to the finger; to its end while
   /// it [resizes].
   final double grabbedAt;
+
+  /// Held by its part on a later day, so that it may start before the day
+  /// it is dropped on, too.
+  final bool beganBefore;
 
   /// The plan and the day of a block held by its lower edge.
   final ({TaskPlan plan, int day})? resizes;
@@ -465,14 +470,17 @@ class PlannerBoardState extends ConsumerState<PlannerBoard>
         if (Directionality.of(context) == TextDirection.rtl) {
           column = count - 1 - column;
         }
-        final start = math.min(
-          snapMinute(minute - held.grabbedAt, step),
+        final length = held.length.inMinutes;
+        // Some of it stays on the day.
+        final earliest = held.beganBefore ? math.min(0, step - length) : 0;
+        final start = (((minute - held.grabbedAt) / step).round() * step).clamp(
+          earliest,
           24 * 60 - step,
         );
         target = (
           day: column.clamp(0, count - 1),
           start: start,
-          end: start + held.length.inMinutes,
+          end: start + length,
         );
       }
     } else {
@@ -626,7 +634,12 @@ class PlannerBoardState extends ConsumerState<PlannerBoard>
                 grabbedAt: slot.end - slot.top - _metrics.minutesFor(grab.dy),
                 resizes: (plan: slot.plan, day: dayIndex),
               )
-            : _Held(task: task, length: _lengthOf(task), grabbedAt: fromStart);
+            : _Held(
+                task: task,
+                length: _lengthOf(task),
+                grabbedAt: fromStart,
+                beganBefore: slot.startsBefore,
+              );
       },
       child: _tappable(
         task: task,
@@ -846,9 +859,12 @@ class PlannerBoardState extends ConsumerState<PlannerBoard>
               if (held?.target case final target? when target.day == index)
                 PlannerGridSlot(
                   key: const ValueKey('held'),
-                  top: target.start,
+                  top: math.max(target.start, 0),
                   bottom: math.min(
-                    math.max(target.end, target.start + metrics.leastMinutes),
+                    math.max(
+                      target.end,
+                      math.max(target.start, 0) + metrics.leastMinutes,
+                    ),
                     24 * 60,
                   ),
                   column: 0,

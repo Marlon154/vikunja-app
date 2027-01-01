@@ -225,7 +225,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
-        if (position?.onRequestPermissionsResult(requestCode) == true) return
+        if (position?.onRequestPermissionsResult(requestCode, grantResults) == true) return
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 

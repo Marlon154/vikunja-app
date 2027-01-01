@@ -180,6 +180,8 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
     clearLeavingTasks();
     endSelection();
     _lastShown = null;
+    // The planner goes with the old account's tasks.
+    _dayPlanOpen = false;
   }
 
   void _selectView(int viewId) {

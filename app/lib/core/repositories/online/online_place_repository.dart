@@ -11,6 +11,9 @@ final class OnlinePlaceRepository implements PlaceRepository {
   final AppDatabase _db;
   final PlacesPort _port;
 
+  /// Of the list stored here, by what the user did.
+  var _changes = 0;
+
   @override
   Stream<List<Place>?> watchAll() => _db.syncStateDao
       .watchValue(SyncStateKeys.places)
@@ -19,14 +22,27 @@ final class OnlinePlaceRepository implements PlaceRepository {
 
   @override
   Future<List<Place>> refresh() async {
-    final places = _sorted(await _port.list());
+    // A list asked for before a change does not have it.
+    var changes = _changes;
+    var read = await _port.list();
+    while (changes != _changes) {
+      changes = _changes;
+      read = await _port.list();
+    }
+    final places = _sorted(read);
     final titles = {for (final place in places) place.id: place.title};
     await _db.transaction(() async {
+      // Deleted elsewhere, which does not change the tasks for the sync.
+      final gone = {
+        for (final place in await _stored() ?? const <Place>[])
+          if (!titles.containsKey(place.id)) place.id,
+      };
       await _store(places);
       await _db.tasksDao.changePlaces(
         (onTask) => [
           for (final place in onTask)
-            TaskPlace(id: place.id, title: titles[place.id] ?? place.title),
+            if (!gone.contains(place.id))
+              TaskPlace(id: place.id, title: titles[place.id] ?? place.title),
         ],
       );
     });
@@ -94,9 +110,8 @@ final class OnlinePlaceRepository implements PlaceRepository {
   /// Stores [place] in place of the one with [id], null for none, in the
   /// list and on the tasks here.
   Future<void> _replace(int id, Place? place) => _db.transaction(() async {
-    final stored = decodePlaces(
-      (await _db.syncStateDao.readAll())[SyncStateKeys.places],
-    );
+    _changes++;
+    final stored = await _stored();
     // Before the first read, one place would pass for the whole list.
     if (stored != null) {
       await _store(
@@ -114,6 +129,9 @@ final class OnlinePlaceRepository implements PlaceRepository {
       ],
     );
   });
+
+  Future<List<Place>?> _stored() async =>
+      decodePlaces((await _db.syncStateDao.readAll())[SyncStateKeys.places]);
 
   Future<void> _store(List<Place> places) =>
       _db.syncStateDao.write({SyncStateKeys.places: encodePlaces(places)});
