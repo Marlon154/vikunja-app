@@ -462,7 +462,7 @@ void main() {
             tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
           );
         }
-        usePhoneSurface(tester, logicalSize: const Size(400, 800));
+        usePhoneSurface(tester, logicalSize: const Size(400, 900));
         await pumpSignedInApp(tester, sync: data, now: now);
         await tester.tap(find.text('Plan the trip').first);
         await tester.pumpAndSettle();

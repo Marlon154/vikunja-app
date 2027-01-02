@@ -21,5 +21,5 @@ final class QuickTimer {
   int get hashCode => Object.hash(title, projectId);
 
   @override
-  String toString() => 'QuickTimer($title, project: $projectId)';
+  String toString() => 'QuickTimer(project: $projectId)';
 }

@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
+import 'package:vikunja_mobile/core/repositories/list_preferences.dart';
 import 'package:vikunja_mobile/core/sync/sync_status.dart';
+import 'package:vikunja_mobile/features/common/presentation/choice_bar.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:vikunja_mobile/features/time_tracking/presentation/timer_button.dart';
 
@@ -32,8 +34,12 @@ void main() {
     data.timers.startsAt = DateTime.utc(2027, 1, 2, 9);
   });
 
-  Future<void> pumpApp(WidgetTester tester, {ServerConnection? connection}) {
-    usePhoneSurface(tester, logicalSize: const Size(400, 1600));
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    ServerConnection? connection,
+    Size size = const Size(400, 1600),
+  }) {
+    usePhoneSurface(tester, logicalSize: size);
     return pumpSignedInApp(
       tester,
       sync: data,
@@ -129,6 +135,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(timers(tester), ['Write report']);
     });
+
+    for (final (how, size, inOneRow) in [
+      ('held sideways, in one row with', const Size(740, 360), true),
+      ('held upright, above', const Size(360, 740), false),
+    ]) {
+      testWidgets('on a phone $how the choice of the order', (tester) async {
+        await pumpApp(tester, size: size);
+
+        final timer = tester.getRect(find.byType(TimerButton).first);
+        final order = tester.getRect(find.byType(ChoiceBar<OverviewOrder>));
+        if (inOneRow) {
+          expect(timer.center.dy, order.center.dy);
+          expect(timer.left, greaterThan(order.right));
+        } else {
+          expect(timer.bottom, lessThan(order.top));
+        }
+      });
+    }
 
     for (final (what, failure, message) in [
       ('without a connection', offline, en.forkTimerNeedsConnection),

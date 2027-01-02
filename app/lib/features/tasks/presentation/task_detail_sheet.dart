@@ -1359,12 +1359,6 @@ class _TaskDetailSheetState extends ConsumerState<TaskDetailSheet> {
                       ),
                     ),
                   ),
-                _Inset(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TaskTimerButton(task: task),
-                  ),
-                ),
                 // The done button says an open task's state, unless the
                 // task is locked and the button gone.
                 if (task.done || pending || locked)
@@ -1418,6 +1412,12 @@ class _TaskDetailSheetState extends ConsumerState<TaskDetailSheet> {
                             ),
                     ),
                   ),
+                _Inset(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TaskTimerButton(task: task),
+                  ),
+                ),
                 ...attributeSection(
                   context,
                   task: task,

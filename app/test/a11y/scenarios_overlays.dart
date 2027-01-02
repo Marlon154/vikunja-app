@@ -36,6 +36,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_detail_sheet.dar
 import 'package:vikunja_mobile/features/tasks/presentation/task_write_feedback.dart';
 import 'package:vikunja_mobile/features/teams/presentation/new_team_sheet.dart';
 import 'package:vikunja_mobile/features/teams/presentation/team_edit_sheet.dart';
+import 'package:vikunja_mobile/features/time_tracking/presentation/timer_bar.dart';
 import 'package:vikunja_mobile/features/trash/presentation/trash_feedback.dart';
 
 import '../features/account_settings/avatar_fakes.dart';
@@ -81,6 +82,7 @@ const overlayRegistry = <String>[
   'crash reports question',
   'done snackbar',
   'bin snackbar',
+  'timers sheet',
   'one-time secret page',
   'support details page',
   'avatar crop page',
@@ -431,6 +433,16 @@ final List<SweepScenario> overlayScenarios = [
       ScaffoldMessenger.of(_page(tester)).removeCurrentSnackBar();
       await tester.pumpAndSettle();
     },
+  ),
+  _overlay(
+    'timers sheet',
+    show: (context, _) => unawaited(
+      showTimerSheet(
+        context,
+        sweepData().projects.all.firstWhere((it) => it.id == workProjectId),
+      ),
+    ),
+    expectScreen: (l10n) => find.text(l10n.forkTimers),
   ),
   _overlay(
     'one-time secret page',

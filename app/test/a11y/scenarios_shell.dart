@@ -115,7 +115,7 @@ final List<SweepScenario> shellRouteScenarios = [
         expectScreen: (_) => find.byType(screen),
       ),
   _overview('focus', OverviewOrder.focus, (l10n) => l10n.forkFocusNow),
-  _overview('by date', OverviewOrder.date, (l10n) => l10n.sectionToday),
+  _overview('by date', OverviewOrder.date, (l10n) => l10n.sectionOverdue),
   _planner('day', UpcomingLayout.day),
   _planner('three days', UpcomingLayout.threeDays),
   _planner('day plan', UpcomingLayout.day, plan: true),

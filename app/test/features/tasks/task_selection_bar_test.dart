@@ -24,6 +24,13 @@ typedef _List = ({
 void main() {
   Future<void> longPress(WidgetTester tester, String title) async {
     final row = find.text(title).first;
+    if (find.text(title).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        find.text(title),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.longPress(row);

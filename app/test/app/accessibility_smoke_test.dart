@@ -1874,6 +1874,8 @@ void main() {
           .go(AppRoutes.project(1, viewId: 14));
       await tester.pumpAndSettle();
       final card = find.textContaining('Task 5 ');
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
       await tester.tapAt(tester.getTopLeft(card) + const Offset(4, 4));
       await tester.pumpAndSettle();
       expect(find.byType(TaskDetailSheet), findsOneWidget);

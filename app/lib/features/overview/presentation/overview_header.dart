@@ -12,7 +12,6 @@ import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/features/accounts/presentation/account_switcher_button.dart';
 import 'package:vikunja_mobile/features/common/presentation/search_pill.dart';
 import 'package:vikunja_mobile/features/inbox/presentation/inbox_button.dart';
-import 'package:vikunja_mobile/features/time_tracking/presentation/timer_bar.dart';
 
 /// The top of the Overview in place of an app bar: the search bar with the
 /// account button, then the date, a greeting, how many tasks are left for
@@ -51,7 +50,6 @@ class OverviewHeader extends StatelessWidget {
         workLeft: workLeft,
         onRefresh: onRefresh,
       ),
-      const TimerBar(padding: EdgeInsets.only(top: 12)),
     ],
   );
 }

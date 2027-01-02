@@ -39,6 +39,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_list_actions.dar
 import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart'
     show TaskRowSelection;
 import 'package:vikunja_mobile/features/tasks/presentation/task_selection.dart';
+import 'package:vikunja_mobile/features/time_tracking/presentation/timer_bar.dart';
 
 /// The open tasks across all projects, or those of the saved filter picked
 /// for the Overview on the web, by what matters most (Focus) or grouped by
@@ -241,6 +242,50 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen>
   ];
 }
 
+/// The timers and, over a list with tasks, the switch between its orders:
+/// in one row where there is room, as a phone held sideways has no height to
+/// spare for two.
+class _Controls extends StatelessWidget {
+  const new({required this.orderSwitch});
+
+  /// The width from which on both fit, in text of the normal size.
+  static const _oneRowFrom = 560.0;
+
+  final Widget? orderSwitch;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final orderSwitch = this.orderSwitch;
+      if (orderSwitch != null &&
+          width >= MediaQuery.textScalerOf(context).scale(_oneRowFrom)) {
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Row(
+            children: [
+              Expanded(child: orderSwitch),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: width / 2),
+                child: const TimerBar(
+                  padding: EdgeInsetsDirectional.only(start: 16),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const TimerBar(padding: EdgeInsets.only(top: 12)),
+          if (orderSwitch != null) ...[const SizedBox(height: 16), orderSwitch],
+        ],
+      );
+    },
+  );
+}
+
 class _TaskSections extends StatelessWidget {
   const new({
     required this.overview,
@@ -318,7 +363,7 @@ class _TaskSections extends StatelessWidget {
       children: [
         this.header,
         if (notes != null) ...[const SizedBox(height: 16), notes],
-        if (sections.isNotEmpty) ...[const SizedBox(height: 16), orderSwitch],
+        _Controls(orderSwitch: sections.isEmpty ? null : orderSwitch),
       ],
     );
     return DueSectionsList(

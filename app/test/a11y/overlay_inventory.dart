@@ -98,10 +98,10 @@ const overlayInventory = <String, OverlayCoverage>{
     "a session's details as text rows over an End button; opened at 200 % "
     'in test/app/accessibility_smoke_test.dart',
   ),
-  'features/account_settings/presentation/work_days_dialog.dart '
-      'pickWorkDays showDialog': Exempt(
-    'an AlertDialog with a title, a labelled CheckboxListTile per day and '
-    'two text buttons; opened at 200 % in '
+  'features/account_settings/presentation/several_choices_dialog.dart '
+      'pickSeveral showDialog': Exempt(
+    'an AlertDialog with a title, a labelled CheckboxListTile per choice and '
+    'two text buttons; the work days opened at 200 % in '
     'test/app/accessibility_smoke_test.dart',
   ),
   'features/accounts/presentation/account_switcher_sheet.dart '
@@ -516,6 +516,10 @@ const overlayInventory = <String, OverlayCoverage>{
       '_MemberRow.build PopupMenuButton': Exempt(
     '$_menuOfTextItems; opened at 200 % in '
     'test/app/accessibility_smoke_organise_test.dart',
+  ),
+  'features/time_tracking/presentation/timer_bar.dart '
+      'showTimerSheet showPickerSheet': Swept(
+    'timers sheet',
   ),
   'features/upcoming/presentation/upcoming_screen.dart '
       '_UpcomingScreenState.build PopupMenuButton': Exempt(

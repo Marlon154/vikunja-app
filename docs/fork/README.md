@@ -195,6 +195,7 @@ has time tracking, and never to a link-share guest.
 
 - The Overview has the user's quick timers. They come from the web's settings; until they are changed there, they are
   Code and Read. A timer that is none of them, such as one on a task, shows before them while it runs.
+  Where there is room, they stand in one row with the choice between Focus and By date.
 - A project's menu opens its timers: its own first, then those for any project. The time goes to the project.
 - A task's page starts a timer on the task. A card on the board shows the timer only while it runs. A done task gets no
   new timer, but a running one can be stopped.

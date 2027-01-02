@@ -20,9 +20,11 @@ import '../a11y/sweep_data.dart';
 /// or two pixels with the task identifiers, and the Account settings tile
 /// a subtitle line with the colour scheme. The overview's first card sits
 /// 12 dp higher since the Overdue heading's Reschedule takes less room, and
-/// lower by the fork's choice between Focus and the order by date. The
-/// Account settings tile sits in a 12 dp card like the pages it opens: 16 dp
-/// in from each side of its column, a line taller on phones.
+/// lower by the fork's choice between Focus and the order by date, and by its
+/// timers: a line on a phone held upright, elsewhere the 16 dp they are
+/// taller than that choice on iOS. The Account settings tile sits in a 12 dp
+/// card like the pages it opens: 16 dp in from each side of its column, a
+/// line taller on phones.
 const Map<TargetPlatform, List<Size>> _sizes = {
   TargetPlatform.android: [
     Size(360, 740),
@@ -34,8 +36,8 @@ const Map<TargetPlatform, List<Size>> _sizes = {
 };
 
 const _expected = <String, Rect>{
-  'android 360×740 overview card': Rect.fromLTRB(16, 440, 344, 592),
-  'android 360×740 overview row': Rect.fromLTRB(16, 440, 344, 592),
+  'android 360×740 overview card': Rect.fromLTRB(16, 500, 344, 652),
+  'android 360×740 overview row': Rect.fromLTRB(16, 500, 344, 652),
   'android 360×740 task sheet': Rect.fromLTRB(0, 242.2, 360, 740),
   'android 360×740 long dialog': Rect.fromLTRB(40, 24, 320, 716),
   'android 360×740 account tile': Rect.fromLTRB(16, 236, 344, 420),
@@ -63,18 +65,18 @@ const _expected = <String, Rect>{
   'android 800×600 long dialog': Rect.fromLTRB(40, 24, 760, 576),
   'android 800×600 account tile': Rect.fromLTRB(144, 148, 784, 228),
   'android 800×600 task edit field': Rect.fromLTRB(16, 64, 784, 120),
-  'iOS 375×667 overview card': Rect.fromLTRB(16, 404, 359, 556),
-  'iOS 375×667 overview row': Rect.fromLTRB(16, 404, 359, 556),
+  'iOS 375×667 overview card': Rect.fromLTRB(16, 464, 359, 616),
+  'iOS 375×667 overview row': Rect.fromLTRB(16, 464, 359, 616),
   'iOS 375×667 task sheet': Rect.fromLTRB(0, 53.36, 375, 667),
   'iOS 375×667 account tile': Rect.fromLTRB(16, 208, 359, 392),
   'iOS 375×667 task edit field': Rect.fromLTRB(16, 64, 359, 120),
-  'iOS 844×390 overview card': Rect.fromLTRB(63, 312, 781, 382),
-  'iOS 844×390 overview row': Rect.fromLTRB(63, 312, 781, 382),
+  'iOS 844×390 overview card': Rect.fromLTRB(63, 328, 781, 398),
+  'iOS 844×390 overview row': Rect.fromLTRB(63, 328, 781, 398),
   'iOS 844×390 task sheet': Rect.fromLTRB(0, 31.2, 844, 390),
   'iOS 844×390 account tile': Rect.fromLTRB(63, 148, 781, 228),
   'iOS 844×390 task edit field': Rect.fromLTRB(16, 64, 828, 120),
-  'iOS 800×600 overview card': Rect.fromLTRB(16, 312, 784, 382),
-  'iOS 800×600 overview row': Rect.fromLTRB(16, 312, 784, 382),
+  'iOS 800×600 overview card': Rect.fromLTRB(16, 328, 784, 398),
+  'iOS 800×600 overview row': Rect.fromLTRB(16, 328, 784, 398),
   'iOS 800×600 task sheet': Rect.fromLTRB(0, 48, 800, 600),
   'iOS 800×600 account tile': Rect.fromLTRB(16, 148, 784, 228),
   'iOS 800×600 task edit field': Rect.fromLTRB(16, 64, 784, 120),
