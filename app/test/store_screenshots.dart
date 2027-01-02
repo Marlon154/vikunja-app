@@ -26,6 +26,8 @@ final _now = DateTime(2026, 10, 12, 9, 41);
 
 SyncFakes _demo(_Json data) {
   final sync = SyncFakes(now: _now);
+  // The fork's timers are not part of the store's pictures.
+  sync.shared.settings = const UserSettings(quickTimers: []);
   final work = data['work'] as int;
   final views = defaultViews(
     work,

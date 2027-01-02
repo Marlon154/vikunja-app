@@ -23,7 +23,7 @@ git switch prod && git merge main        # then the checks below, then push
 - `app/test/app/app_identity_test.dart` fails when a merge brings the official app's sign-in scheme back in.
 - Never push upstream's tags, and never create a `v*` tag here: they start upstream's release and contract workflows. A tag of the fork is called `prod-…`.
 
-Checks before a push to `prod`: `tool/ci/checks.sh`, and the tests of what changed. The workflow runs the rest.
+Checks before a push to `prod`: `tool/ci/checks.sh`, `tool/ci/store_capture.sh test` after a change to a screen, and the tests of what changed. The workflow runs the rest.
 
 ## The build
 
