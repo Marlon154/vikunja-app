@@ -98,7 +98,7 @@ final class RunningTimerProvider
   RunningTimer create() => RunningTimer();
 }
 
-String _$runningTimerHash() => r'4ced5475b0ac7529b2623c7c273af41622c99bf1';
+String _$runningTimerHash() => r'291b89f733ce516639bb24dfa6f2dcb514510811';
 
 /// The user's timer as the server last said; null while none runs or it is
 /// not known. Online only, and read again after each sync, as the timer may
