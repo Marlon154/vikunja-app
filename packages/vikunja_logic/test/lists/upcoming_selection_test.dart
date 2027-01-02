@@ -169,7 +169,7 @@ void main() {
         ),
         {
           'overdue': _allOverdue,
-          'inRange': [13, 14, 15, 16, 17],
+          'inRange': [8, 13, 14, 15, 16, 17],
           'withoutDue': [19],
         },
       );
@@ -193,10 +193,11 @@ void main() {
       expect(idsOf(selection.inRange), [2]);
     });
 
-    test('off, an overdue task outside the range is nowhere', () {
+    test('off, an overdue task outside the range is nowhere, while the one '
+        'due tomorrow without a time is in tomorrow', () {
       expect(_select(preset: DateRangePreset.tomorrow), {
         'overdue': <int>[],
-        'inRange': [15],
+        'inRange': [14, 15],
         'withoutDue': <int>[],
       });
     });
