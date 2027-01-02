@@ -79,7 +79,8 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | Rows and cards count a task's subtasks, and a card can hide those in its column | `task_meta.dart`, `board_subtasks.dart`, `board_card.dart`, `project_board.dart` | As in the fork's web app. The board and the project's first list view share what is collapsed |
 | A task about a page has a button that opens it, on its row, its card and its page. The button names the site | `task_web_link.dart`, `task_link_button.dart` | As in the fork's web app. On the task's page, a link to another task of the same server opens in the app |
 | A card on the board can be completed there, and a done one is grey and struck through | `board_card.dart`, `project_board.dart` | As in the fork's web app. A board whose columns are filters can complete tasks too, an archived project's can't |
-| A project's row says how many of its tasks are done, with a bar | `project_row.dart`, `tasks_dao.dart` | The device counts its own tasks, so it works offline and with any server. The app doesn't use the route `/projects/progress` of the fork's server |
+| A project's row says how many of its tasks are done, with a bar | `project_row.dart`, `tasks_dao.dart` | The device counts its own tasks, so it works offline and with any server. The app doesn't use the route `/projects/progress` of the fork's server. Not in the app: the Tomorrow card and the list of tasks done today |
+| Timers start and stop on the Overview, in a project's menu and on a task's page | `features/time_tracking/`, `time_entries_port.dart`, `timer_target.dart`, `quick_timer.dart` | [Timers](#timers) |
 | A task shows its places and opens them in the map app. Places have pages of their own, and "Near me" lists the open tasks for where the user is | `features/places/`, `place_repository.dart`, `coordinates.dart`, `nearby.dart` | [Places](#places) |
 | On Android the app may ask for the location | the manifest, `PositionChannel.kt`, `device_position.dart`, `check_exported_components.py` | [Places](#places). Upstream's store texts say that the app has no such permission: true for its app, not for this one |
 | The project menu opens the integrations on the web | `web_settings_pages.dart`, `project_tasks_screen.dart` | They need an access token of GitHub or Gitea, which the app doesn't handle. Shown when the server sends `integrations_enabled` and the user may write |
@@ -186,6 +187,23 @@ Places belong to one user of the fork's server. A place has a name and any numbe
 - **The position leaves the phone in one case:** the user takes it as a location of a place and saves that.
 - **An address is searched only when the user taps the search**, because the server passes the text on to its map service. Coordinates and links from OpenStreetMap or Google Maps are read on the phone. A server without a map service gets only that field.
 - **Android's own `LocationManager`** answers, so it works without Google's services. iOS has no code for it: there the app shows no "Near me".
+
+### Timers
+
+The server's time tracking, as far as a tap goes: start a timer, see how long it has run, stop it. Shown when the server
+has time tracking, and never to a link-share guest.
+
+- The Overview has the user's quick timers. They come from the web's settings; until they are changed there, they are
+  Code and Read. A timer that is none of them, such as one on a task, shows before them while it runs.
+- A project's menu opens its timers: its own first, then those for any project. The time goes to the project.
+- A task's page starts a timer on the task. A card on the board shows the timer only while it runs. A done task gets no
+  new timer, but a running one can be stopped.
+- The server has one running timer per user. Starting another ends it.
+- The start is the server's time, so a wrong clock on the phone changes what the app shows, not what is booked.
+- Online only: nothing is queued, since a start that arrives later would book the wrong time. The app asks for the
+  running timer when it opens and after each sync, so one started on the web can take until the next sync to show.
+
+Not in the app: the list of time entries, editing them, "Start again", and changing the quick timers.
 
 ### The database
 
