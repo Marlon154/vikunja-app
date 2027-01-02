@@ -5,10 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
+import 'package:vikunja_mobile/core/links/external_link_opener.dart';
 import 'package:vikunja_mobile/core/network/client_identity.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_detail_sheet.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/task_link_button.dart';
 
 import '../../helpers/auth_fakes.dart';
+import '../../helpers/fakes.dart';
 import '../../helpers/guest_app.dart';
 import '../../helpers/menu_layout.dart';
 import '../../helpers/pump_app.dart';
@@ -119,6 +122,32 @@ void main() {
               .data!,
       },
   ];
+
+  testWidgets('the link of the title or the description opens with a button '
+      'that names its site', (tester) async {
+    data.tasks.all = [
+      sampleTask(
+        id: 4,
+        title: 'Ship the order',
+        description: '<p>See <a href="https://www.shop.example/o/7">it</a></p>',
+      ),
+      sampleTask(id: 5, title: 'Without'),
+    ];
+    await pumpApp(tester);
+    await openDetail(tester, 4);
+
+    await tester.tap(inSheet(find.text('shop.example')));
+    await tester.pumpAndSettle();
+    final opener = containerOf(
+      tester,
+    ).read(externalLinkOpenerProvider) as FakeExternalLinkOpener;
+    expect(opener.opened, [Uri.parse('https://www.shop.example/o/7')]);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await openDetail(tester, 5);
+    expect(inSheet(find.byType(TaskLinkButton)), findsNothing);
+  });
 
   group('the menu', () {
     testWidgets('of a task the user may change: the link, Add reaction, then '

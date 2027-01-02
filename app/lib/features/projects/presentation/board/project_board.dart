@@ -32,6 +32,7 @@ import 'package:vikunja_mobile/features/projects/presentation/board/new_column_t
 import 'package:vikunja_mobile/features/projects/presentation/reorder_slot.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/create/new_task_sheet.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_detail_pane.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/task_write_feedback.dart';
 
 final _log = Logger('Board');
 
@@ -64,6 +65,7 @@ class ProjectBoard extends ConsumerStatefulWidget {
     required this.view,
     required this.source,
     required this.readOnly,
+    required this.changesTasks,
     required this.canChangeView,
     required this.offline,
     required this.now,
@@ -82,6 +84,10 @@ class ProjectBoard extends ConsumerStatefulWidget {
   /// A filter-mode board or an archived project's: nothing moves, adds or
   /// changes its columns.
   final bool readOnly;
+
+  /// Its tasks can be completed, also those of a filter-mode board; not in
+  /// an archived project.
+  final bool changesTasks;
 
   /// Admin permission, a link-share guest's by its share: choosing the
   /// done or the default column changes the view itself, and so does the
@@ -836,6 +842,34 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
         ?.toggleSubtasks(widget.subtasksListKey, task.id),
   );
 
+  /// The card goes to or from the done column with it, and Undo puts it back
+  /// where it was.
+  Future<void> _setDone(Task task, {required bool done}) async {
+    final repository = ref.read(taskRepositoryProvider);
+    if (repository == null) return;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    var places = unknownPlaces;
+    final saved = await saveLocalChangeIn(
+      messenger,
+      l10n,
+      () async => places = await writeTaskDone(repository, task, done: done),
+      action: done ? 'Marking a task done' : 'Reopening a task',
+    );
+    if (!saved || !done || !mounted) return;
+    await showMarkedDoneSnackBar(
+      context,
+      onUndo: () => unawaited(
+        saveLocalChangeIn(
+          messenger,
+          l10n,
+          () => writeTaskUndo(repository, task, places),
+          action: 'Undoing a done',
+        ),
+      ),
+    );
+  }
+
   Widget _card(
     BuildContext context,
     BoardColumn column,
@@ -859,6 +893,9 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
           viewId: widget.view.id,
         ),
       ),
+      onDoneChanged: widget.changesTasks
+          ? (done) => unawaited(_setDone(task, done: done))
+          : null,
       actions: widget.readOnly ? const {} : _actionsFor(column, task, index),
       subtasksExpanded: isParent ? !_collapsed.contains(task.id) : null,
       onToggleSubtasks: isParent ? () => _toggleSubtasks(task) : null,
@@ -874,6 +911,8 @@ class _ProjectBoardState extends ConsumerState<ProjectBoard> {
           now: widget.now,
           minimumPriority: widget.minimumPriority,
           pending: pending,
+          // Lifted, it looks as it does in its column.
+          onDoneChanged: (_) {},
         ),
       ),
       childWhenDragging: Opacity(opacity: 0.4, child: card),

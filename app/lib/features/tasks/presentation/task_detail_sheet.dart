@@ -79,6 +79,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/relations/add_relatio
 import 'package:vikunja_mobile/features/tasks/presentation/relations/related_tasks_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/relations/subtasks_section.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/rich_text/rich_link_actions.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/task_link_button.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_write_feedback.dart';
 
 final _log = Logger('TaskDetail');
@@ -1347,6 +1348,16 @@ class _TaskDetailSheetState extends ConsumerState<TaskDetailSheet> {
                         : () => unawaited(_edit(task)),
                   ),
                 ),
+                if (taskWebLinkOf(task) case final link?)
+                  _Inset(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TaskLinkButton(
+                        link: link,
+                        onOpen: () => _openLink('${link.uri}'),
+                      ),
+                    ),
+                  ),
                 // The done button says an open task's state, unless the
                 // task is locked and the button gone.
                 if (task.done || pending || locked)

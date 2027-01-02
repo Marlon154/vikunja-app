@@ -866,6 +866,7 @@ class _BoardBody extends StatelessWidget {
       view: view,
       source: source,
       readOnly: boardIsReadOnly(view, archived: archived, writable: writable),
+      changesTasks: !archived,
       canChangeView: canChangeView,
       offline: offline,
       now: now,

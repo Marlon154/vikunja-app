@@ -4,16 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/features/common/presentation/avatar_stack.dart';
+import 'package:vikunja_mobile/features/projects/application/project_access.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/moment_formatter.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/selected_task_highlight.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_detail_pane.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/task_link_button.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_meta.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row_parts.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_summary.dart';
 
 /// A task on a kanban board with the web card's content: one semantics node
 /// that reads it like the task row, taps open the task, and [actions] move
-/// it for screen readers. No done control and no star, as on the web.
+/// it for screen readers. The checkbox before the title completes it, as on
+/// the fork's web board; no star, as on the web.
 /// Selected while its task is open in the pane beside the board.
 class BoardCard extends ConsumerWidget {
   const new({
@@ -22,6 +26,7 @@ class BoardCard extends ConsumerWidget {
     required this.minimumPriority,
     this.pending = false,
     this.onTap,
+    this.onDoneChanged,
     this.actions = const {},
     this.subtasksExpanded,
     this.onToggleSubtasks,
@@ -37,6 +42,9 @@ class BoardCard extends ConsumerWidget {
   /// A change of the task still waits to be sent.
   final bool pending;
   final VoidCallback? onTap;
+
+  /// An indicator only without it, and in a project the user may only read.
+  final ValueChanged<bool>? onDoneChanged;
   final Map<CustomSemanticsAction, VoidCallback> actions;
 
   /// Whether its subtasks in the column show; null for a card without any.
@@ -64,9 +72,9 @@ class BoardCard extends ConsumerWidget {
     Widget metaIcon(IconData icon) =>
         Icon(icon, size: iconSize, color: colors.onSurfaceVariant);
     final taskColor = summary.taskColor;
+    final link = taskWebLinkOf(task);
 
     final meta = [
-      if (task.done) const DoneBadge(),
       if (summary.showsPriority) PriorityFlag(priority: task.priority),
       if (summary.dueText case final due?)
         DueBadge(text: due, tone: summary.dueTone),
@@ -81,8 +89,22 @@ class BoardCard extends ConsumerWidget {
       if (summary.described) metaIcon(Icons.notes),
       if (task.repeats) metaIcon(Icons.repeat),
       if (pending) metaIcon(Icons.cloud_off_outlined),
+      if (link != null) TaskLinkButton(link: link),
     ];
-    final title = Text(task.title, style: theme.textTheme.bodyMedium);
+    final title = Text(
+      task.title,
+      style: task.done
+          ? theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+              decoration: TextDecoration.lineThrough,
+            )
+          : theme.textTheme.bodyMedium,
+    );
+    final readOnly = ref.watch(
+      projectAccessProvider(task.projectId)
+          .select((access) => !access.canChangeTasks),
+    );
+    final onDone = readOnly ? null : onDoneChanged;
     final selected = TaskDetailPaneScope.isSelected(context, task.id);
 
     final toggle = switch ((subtasksExpanded, onToggleSubtasks)) {
@@ -96,7 +118,7 @@ class BoardCard extends ConsumerWidget {
       _ => null,
     };
     final details = Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsetsDirectional.only(top: 12, end: 12, bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -160,19 +182,23 @@ class BoardCard extends ConsumerWidget {
     );
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
-      child: toggle == null
-          ? details
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: details),
-                IconButton(
-                  onPressed: toggle.onPressed,
-                  tooltip: toggle.label,
-                  icon: Icon(toggle.icon, color: colors.onSurfaceVariant),
-                ),
-              ],
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TaskDoneControl(
+            done: task.done,
+            onChanged: onDone,
+            readOnly: readOnly,
+          ),
+          Expanded(child: details),
+          if (toggle != null)
+            IconButton(
+              onPressed: toggle.onPressed,
+              tooltip: toggle.label,
+              icon: Icon(toggle.icon, color: colors.onSurfaceVariant),
             ),
+        ],
+      ),
     );
 
     return Semantics(
@@ -182,13 +208,22 @@ class BoardCard extends ConsumerWidget {
       selected: selected ? true : null,
       onTap: onTap,
       expanded: toggle == null ? null : subtasksExpanded,
-      customSemanticsActions: toggle == null && actions.isEmpty
-          ? null
-          : {
-              if (toggle != null)
-                CustomSemanticsAction(label: toggle.label): toggle.onPressed,
-              ...actions,
-            },
+      customSemanticsActions: {
+        if (onDone != null)
+          CustomSemanticsAction(
+            label: task.done ? l10n.taskMarkNotDone : l10n.taskMarkDone,
+          ): () =>
+              onDone(!task.done),
+        if (toggle != null)
+          CustomSemanticsAction(label: toggle.label): toggle.onPressed,
+        ...actions,
+        if (link != null)
+          if (openTaskLinkAction(context, ref, link) case (
+            final label,
+            final open,
+          ))
+            CustomSemanticsAction(label: label): open,
+      },
       child: ExcludeSemantics(
         child: Card(
           margin: EdgeInsets.zero,

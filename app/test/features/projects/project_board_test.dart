@@ -9,6 +9,7 @@ import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
+import 'package:vikunja_mobile/core/links/external_link_opener.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/core/sync/sync_status.dart';
 import 'package:vikunja_mobile/features/common/presentation/count_badge.dart';
@@ -21,6 +22,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_detail_sheet.dar
 import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart';
 
 import '../../helpers/announcer_region.dart';
+import '../../helpers/fakes.dart';
 import '../../helpers/label_user_fakes.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
@@ -159,6 +161,11 @@ void main() {
   Finder cardOf(String title) =>
       find.ancestor(of: find.text(title), matching: find.byType(BoardCard));
 
+  Finder doneControlOf(String title) => find.descendant(
+    of: cardOf(title),
+    matching: find.byType(TaskDoneControl),
+  );
+
   List<String> columnTitles(WidgetTester tester) => [
     for (final column in tester.widgetList<BoardColumnView>(
       find.byType(BoardColumnView),
@@ -213,7 +220,7 @@ void main() {
     return Offset(rect.center.dx, rect.top + 8);
   }
 
-  List<String> actionsOf(WidgetTester tester, String title) => [
+  List<String> allActionsOf(WidgetTester tester, String title) => [
     for (final id
         in tester
                 .getSemantics(find.text(title))
@@ -221,6 +228,12 @@ void main() {
                 .customSemanticsActionIds ??
             const <int>[])
       CustomSemanticsAction.getAction(id)!.label!,
+  ];
+
+  /// Those that change the board; every card can also be completed.
+  List<String> actionsOf(WidgetTester tester, String title) => [
+    for (final label in allActionsOf(tester, title))
+      if (label != en.taskMarkDone && label != en.taskMarkNotDone) label,
   ];
 
   void performAction(WidgetTester tester, String title, String label) {
@@ -488,14 +501,14 @@ void main() {
         findsOne,
       );
       expect(
-        find.descendant(
-          of: cardOf('Finished'),
-          matching: find.text(en.taskDoneSemantics),
-        ),
+        tester.widget<Text>(find.text('Finished')).style?.decoration,
+        TextDecoration.lineThrough,
+      );
+      // The fork's web board completes a task on its card, without a star.
+      expect(
+        find.descendant(of: card, matching: find.byType(TaskDoneControl)),
         findsOne,
       );
-      // No done control and no star, as on the web.
-      expect(find.byType(TaskDoneControl), findsNothing);
 
       final node = tester.getSemantics(find.text('Write report'));
       expect(tester.getSemantics(find.text('Office')), same(node));
@@ -1905,7 +1918,66 @@ void main() {
 
       await dragCard(tester, 'Call Anna', aboveCard(tester, 'Fix bike'));
       expect(data.tasks.placements, isEmpty);
+      await tester.tap(doneControlOf('Call Anna'));
+      await tester.pumpAndSettle();
+      expect(data.tasks.writes, isEmpty);
     });
+  });
+
+  group('completing a task on its card', () {
+    testWidgets('marks it done, and Undo puts the card back', (tester) async {
+      await pumpBoard(tester);
+
+      await tester.tap(doneControlOf('Call Anna'));
+      await tester.pumpAndSettle();
+
+      expect(data.tasks.writes, ['setDone 2 true']);
+      expect(find.byType(TaskDetailSheet), findsNothing);
+      expect(find.text(en.taskMarkedDone), findsOne);
+
+      await tester.tap(find.text(en.undo));
+      await tester.pumpAndSettle();
+      expect(data.tasks.writes.last, 'undoDone 2');
+    });
+
+    testWidgets('reopens a done one, and a screen reader has both as an '
+        'action', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpBoard(tester);
+
+      expect(allActionsOf(tester, 'Call Anna'), contains(en.taskMarkDone));
+      performAction(tester, 'Finished', en.taskMarkNotDone);
+      await tester.pumpAndSettle();
+
+      expect(data.tasks.writes, ['setDone 6 false']);
+      expect(find.text(en.taskMarkedDone), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('is not offered where the user may only read', (tester) async {
+      data.projects.all = [work().copyWith(maxPermission: Permission.read)];
+      await pumpBoard(tester);
+
+      await tester.tap(doneControlOf('Call Anna'));
+      await tester.pumpAndSettle();
+      expect(data.tasks.writes, isEmpty);
+    });
+  });
+
+  testWidgets('a card opens the link of its task', (tester) async {
+    data.tasks.all = [
+      sampleTask(id: 2, title: 'Read https://www.site.example/a'),
+    ];
+    await pumpBoard(tester);
+    final opener = containerOf(
+      tester,
+    ).read(externalLinkOpenerProvider) as FakeExternalLinkOpener;
+
+    await tester.tap(find.text('site.example'));
+    await tester.pumpAndSettle();
+
+    expect(opener.opened, [Uri.parse('https://www.site.example/a')]);
+    expect(find.byType(TaskDetailSheet), findsNothing);
   });
 
   group('downloads', () {

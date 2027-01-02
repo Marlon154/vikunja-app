@@ -12005,5 +12005,14 @@
   "forkPlanMoveDeadline": "Move the due date too",
   "@forkPlanMoveDeadline": {
     "description": "Planner: button in the notice forkPlanAfterDeadline. Moves the due date to the day the task is now planned for."
+  },
+  "forkOpenSite": "Open {site}",
+  "@forkOpenSite": {
+    "description": "Button on a task whose title or description has a link: opens it in the browser. site is a host such as example.com.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
   }
 }

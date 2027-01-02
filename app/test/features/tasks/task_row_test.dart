@@ -1,10 +1,12 @@
-import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
+import 'package:flutter/semantics.dart'
+    show CustomSemanticsAction, SemanticsAction, SemanticsNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide RepeatMode;
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/theme/app_theme.dart';
+import 'package:vikunja_mobile/core/links/external_link_opener.dart';
 import 'package:vikunja_mobile/core/repositories/repository_providers.dart';
 import 'package:vikunja_mobile/features/common/presentation/avatar_stack.dart';
 import 'package:vikunja_mobile/features/common/presentation/initials_avatar.dart';
@@ -16,6 +18,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_meta.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row_parts.dart';
 
+import '../../helpers/fakes.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
 
@@ -64,6 +67,7 @@ void main() {
     bool pending = false,
     ValueChanged<bool>? onDoneChanged,
     bool inCard = false,
+    FakeExternalLinkOpener? opener,
   }) async {
     final row = TaskRow(
       task: task,
@@ -80,7 +84,11 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [activeAccountIdProvider.overrideWithValue(null)],
+        overrides: [
+          activeAccountIdProvider.overrideWithValue(null),
+          if (opener != null)
+            externalLinkOpenerProvider.overrideWithValue(opener),
+        ],
         child: MaterialApp(
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
@@ -190,6 +198,33 @@ void main() {
     );
     expect(find.byIcon(Icons.repeat), findsOneWidget);
     expect(find.text(en.priorityLow), findsOneWidget);
+  });
+
+  testWidgets('opens the link of its title, which a screen reader has as an '
+      'action', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final opener = FakeExternalLinkOpener();
+    await pumpRow(
+      tester,
+      sampleTask(id: 1, title: 'Read https://site.example/a'),
+      opener: opener,
+    );
+
+    await tester.tap(find.text('site.example'));
+    await tester.pumpAndSettle();
+    expect(opener.opened, [Uri.parse('https://site.example/a')]);
+
+    final node = tester.getSemantics(find.text('Read https://site.example/a'));
+    node.owner!.performAction(
+      node.id,
+      SemanticsAction.customAction,
+      CustomSemanticsAction.getIdentifier(
+        CustomSemanticsAction(label: en.forkOpenSite('site.example')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(opener.opened, hasLength(2));
+    semantics.dispose();
   });
 
   testWidgets('shows and reads no identifier', (tester) async {

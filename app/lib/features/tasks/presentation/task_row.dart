@@ -14,6 +14,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/moment_formatter.dart
 import 'package:vikunja_mobile/features/tasks/presentation/selected_task_highlight.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/swipe_actions.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_detail_pane.dart';
+import 'package:vikunja_mobile/features/tasks/presentation/task_link_button.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_meta.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row_parts.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_summary.dart';
@@ -175,6 +176,8 @@ class TaskRow extends ConsumerWidget {
     final comments = summary.showsCommentCount
         ? CommentCount(count: task.commentCount, unread: task.isUnread)
         : null;
+    // The web's table has none either; while the list selects, a tap selects.
+    final link = columns == null ? taskWebLinkOf(task) : null;
     final pendingIcon = pending ? metaIcon(Icons.cloud_off_outlined) : null;
     final meta = columns == null
         ? [
@@ -195,6 +198,11 @@ class TaskRow extends ConsumerWidget {
             if (summary.described) metaIcon(Icons.notes),
             if (summary.repeats) metaIcon(Icons.repeat),
             ?pendingIcon,
+            if (link != null)
+              IgnorePointer(
+                ignoring: this.selection != null,
+                child: TaskLinkButton(link: link),
+              ),
           ]
         : [
             if (summary.showsDoneBadge) const DoneBadge(),
@@ -233,6 +241,12 @@ class TaskRow extends ConsumerWidget {
             CustomSemanticsAction(label: l10n.taskDetailChangeDueDate):
                 ?onDueDate,
             CustomSemanticsAction(label: l10n.taskSelect): ?onSelect,
+            if (link != null)
+              if (openTaskLinkAction(context, ref, link) case (
+                final label,
+                final open,
+              ))
+                CustomSemanticsAction(label: label): open,
           };
     // While the list selects, it decides which rows can be selected, and
     // the pane's task is no more marked than any other.
