@@ -36,7 +36,7 @@ final List<Task> _fixture = [
   task(20, title: 'no due date done', done: true),
 ];
 
-const _allOverdue = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const _allOverdue = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11];
 
 // A map, so that expect compares the id lists element by element.
 typedef _Ids = Map<String, List<int>>;
@@ -68,10 +68,10 @@ void main() {
   // which a pure function gives by construction.
   group('ShowTasks.test.ts', () {
     test("1a done = false && due_date < 'now/d+1d' && due_date > 'now/d': "
-        'strictly inside today', () {
+        'inside today, with the one due today without a time', () {
       expect(_select(preset: DateRangePreset.today), {
         'overdue': <int>[],
-        'inRange': [9, 10, 11, 13],
+        'inRange': [8, 9, 10, 11, 13],
         'withoutDue': <int>[],
       });
     });
@@ -80,7 +80,7 @@ void main() {
         'every overdue task pinned, never repeated in the range', () {
       expect(_select(preset: DateRangePreset.today, showOverdue: true), {
         'overdue': _allOverdue,
-        'inRange': [13],
+        'inRange': [8, 13],
         'withoutDue': <int>[],
       });
     });
@@ -89,7 +89,7 @@ void main() {
         'tasks, never the done one', () {
       expect(_select(preset: DateRangePreset.today, showWithoutDueDate: true), {
         'overdue': <int>[],
-        'inRange': [9, 10, 11, 13],
+        'inRange': [8, 9, 10, 11, 13],
         'withoutDue': [19],
       });
     });
@@ -99,7 +99,7 @@ void main() {
     test('the default range, now to now + 7 days', () {
       expect(_select(preset: DateRangePreset.next7Days), {
         'overdue': <int>[],
-        'inRange': [13, 14, 15, 16],
+        'inRange': [8, 13, 14, 15, 16],
         'withoutDue': <int>[],
       });
     });
@@ -112,8 +112,9 @@ void main() {
       );
     });
 
-    test('this week starts after Monday 00:00 and ends before the next', () {
+    test('this week starts with Monday and ends before the next', () {
       expect(_select(preset: DateRangePreset.thisWeek)['inRange'], [
+        5,
         6,
         7,
         8,
@@ -139,8 +140,9 @@ void main() {
       });
     });
 
-    test('this month excludes October 1 00:00 exact and September', () {
+    test('this month starts with October 1 and excludes September', () {
       expect(_select(preset: DateRangePreset.thisMonth)['inRange'], [
+        2,
         3,
         4,
         5,
@@ -291,7 +293,8 @@ void main() {
     expect(selection.withoutDueDate, isEmpty);
   });
 
-  test('a custom absolute range is exclusive at both ends', () {
+  test('a custom absolute range is exclusive at both ends, but holds what '
+      'is due that day without a time', () {
     final range = DateRange(
       from: DateTime(2026, 10, 13, 9),
       to: DateTime(2026, 10, 14),
@@ -304,7 +307,7 @@ void main() {
       showWithoutDueDate: false,
     );
 
-    expect(idsOf(selection.inRange), [13]);
+    expect(idsOf(selection.inRange), [8, 13]);
   });
 
   test('a range that includes its start holds a task due exactly then; the '

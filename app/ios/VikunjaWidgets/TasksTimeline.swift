@@ -200,7 +200,7 @@ struct TasksTimeline {
     _ row: ListSnapshot.Row, at date: Date, stale: Bool, accountId: String
   ) -> TaskRowContent {
     var tone = row.tone.flatMap(DueTone.init(rawValue:)) ?? .none
-    if tone == .today || tone == .later, let dueAt = row.dueAt, dueAt <= date {
+    if tone == .today || tone == .later, let from = row.overdueAt ?? row.dueAt, from <= date {
       tone = .overdue
     }
     let dueLabel = stale ? (row.dueAbsolute ?? row.due) : row.due

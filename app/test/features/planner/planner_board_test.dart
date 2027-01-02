@@ -178,6 +178,29 @@ void main() {
     expect(update(1), (2, at(10), at(11), Duration.zero));
   });
 
+  testWidgets('a plan that ends after the deadline says so and moves it too, '
+      'Undo brings back both', (tester) async {
+    data.tasks.all = [review.copyWith(dueDate: at(11).toUtc())];
+    await pumpPlanner(tester);
+
+    await drag(tester, tester.getCenter(tile('Review')), Offset(0, height(95)));
+
+    expect(update(0), (2, at(11, 30), at(12, 30), const Duration(hours: 1)));
+    final planned = en.forkPlanChanged('11:30 AM', '12:30 PM');
+    expect(find.text(en.forkPlanAfterDeadline(planned)), findsOne);
+
+    await tester.tap(find.text(en.forkPlanMoveDeadline));
+    await tester.pumpAndSettle();
+    expect(dateOf(data.tasks.updates[1].$2.dueDate), at(12, 30));
+    expect(update(1), (2, null, null, null));
+    expect(find.text(planned), findsOne);
+
+    await tester.tap(find.text(en.undo));
+    await tester.pumpAndSettle();
+    expect(dateOf(data.tasks.updates[2].$2.dueDate), at(11));
+    expect(update(2), (2, at(10), at(11), Duration.zero));
+  });
+
   testWidgets('a task over midnight moves by its part on the second day', (
     tester,
   ) async {

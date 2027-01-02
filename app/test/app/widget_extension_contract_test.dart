@@ -63,6 +63,7 @@ void main() {
     dueLabel: 'Today, 14:00',
     absoluteDueLabel: 'Oct 26, 14:00',
     dueAt: DateTime.utc(2026, 10, 26, 13),
+    overdueAt: DateTime.utc(2026, 10, 26, 23),
     tone: WidgetDueTone.today,
     priorityLabel: 'High',
     priorityLevel: 3,
@@ -231,7 +232,7 @@ void main() {
     );
     expect(
       block(widgetData, 'func changeDates(', indent: '  '),
-      contains(r'rows.compactMap(\.dueAt)'),
+      contains(r'rows.compactMap { $0.overdueAt ?? $0.dueAt }'),
     );
   });
 

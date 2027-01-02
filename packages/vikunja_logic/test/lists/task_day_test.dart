@@ -74,6 +74,18 @@ void main() {
       now,
     );
     expectDay(
+      'due today without a time holds until the day is over',
+      task(1, dueDate: today),
+      TaskDayReason.due,
+      today,
+    );
+    expectDay(
+      'the last minute of a day is that day without a time',
+      task(1, dueDate: oct(14, 23, 59)),
+      TaskDayReason.overdue,
+      oct(14, 23, 59),
+    );
+    expectDay(
       'planned earlier today is still today',
       task(1, startDate: oct(15, 9), endDate: oct(15, 10)),
       TaskDayReason.planned,
@@ -121,5 +133,56 @@ void main() {
       TaskDayReason.planned,
       oct(18, 9),
     );
+  });
+
+  group('a plan and the deadline', () {
+    void expectLate(String what, Task of, DateTime? moved) => test(what, () {
+      expect(planEndsAfterDeadline(of), moved != null);
+      if (moved != null) expect(deadlineForPlan(of), moved);
+    });
+    Task slot(DateTime start, DateTime end, {DateTime? due}) =>
+        task(1, startDate: start, endDate: end, dueDate: due);
+
+    expectLate(
+      'a slot until the deadline is in time',
+      slot(oct(16, 9), oct(16, 10), due: oct(16, 10)),
+      null,
+    );
+    expectLate(
+      'a slot on a later day keeps the time of the deadline',
+      slot(oct(18, 9), oct(18, 10), due: oct(16, 18)),
+      oct(18, 18),
+    );
+    expectLate(
+      'a slot that ends later in the day sets the time too',
+      slot(oct(16, 9), oct(16, 11), due: oct(16, 10)),
+      oct(16, 11),
+    );
+    expectLate(
+      'a deadline without a time takes the whole day',
+      slot(oct(16, 22), oct(17), due: oct(16)),
+      null,
+    );
+    expectLate(
+      'and stays one without a time',
+      slot(oct(17, 9), oct(17, 10), due: oct(16)),
+      oct(17),
+    );
+    expectLate(
+      'a plan for whole days counts by its last one',
+      slot(oct(14), oct(17), due: oct(16, 9)),
+      null,
+    );
+    expectLate(
+      'one day more is late',
+      slot(oct(14), oct(17), due: oct(15, 9)),
+      oct(16, 9),
+    );
+    expectLate(
+      'nothing is late without a deadline',
+      slot(oct(16, 9), oct(16, 10)),
+      null,
+    );
+    expectLate('or without a plan', task(1, dueDate: oct(16)), null);
   });
 }

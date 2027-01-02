@@ -295,7 +295,8 @@ final class _AccountBuild {
       empty: WidgetText(l10n.widgetOverdueEmptyTitle),
       joining: _byInstant([
         for (final task in await activeOpenTasks)
-          if (task.dueDate case final due? when due.isAfter(now)) (task, due),
+          if (task.overdueFrom case final from? when from.isAfter(now))
+            (task, from),
       ]),
     ),
     ProjectTasksKind(:final projectId) => await _project(kind, projectId),
@@ -581,7 +582,7 @@ final class _AccountBuild {
       validUntil: validUntil,
       changesAt: {
         for (final row in rows)
-          if (row.dueAt case final due?
+          if (row.overdueAt ?? row.dueAt case final due?
               when row.tone == WidgetDueTone.today &&
                   due.isAfter(now) &&
                   due.isBefore(validUntil))
@@ -696,6 +697,7 @@ final class _AccountBuild {
       dueLabel: dueLabel,
       absoluteDueLabel: absoluteDueLabel,
       dueAt: due,
+      overdueAt: task.isDueAllDay ? task.overdueFrom : null,
       tone: tone,
       priorityLabel: priority,
       priorityLevel: priority == null ? null : task.priority.value,

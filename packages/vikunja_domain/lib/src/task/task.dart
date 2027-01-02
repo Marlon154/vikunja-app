@@ -162,8 +162,25 @@ final class Task {
   bool get repeats =>
       repeatMode == RepeatMode.monthly || repeatAfter > Duration.zero;
 
+  /// Whether [dueDate] names a day and no time: stored as a midnight or as
+  /// the last minute of a day, by the device's clock.
+  bool get isDueAllDay => switch (dueDate?.toLocal()) {
+    null => false,
+    final due =>
+      due.hour == 0 && due.minute == 0 || due.hour == 23 && due.minute == 59,
+  };
+
+  /// When [dueDate] has passed: at that moment, or once its day is over for
+  /// one that names no time.
+  DateTime? get overdueFrom {
+    final due = dueDate;
+    if (due == null || !isDueAllDay) return due;
+    final local = due.toLocal();
+    return DateTime(local.year, local.month, local.day + 1);
+  }
+
   bool isOverdue(DateTime now) =>
-      !done && dueDate != null && !dueDate!.isAfter(now);
+      !done && dueDate != null && !overdueFrom!.isAfter(now);
 
   List<Task> get subtasks => relatedTasks[TaskRelationKind.subtask] ?? const [];
 

@@ -114,6 +114,8 @@ A task has one deadline (`due_date`) and one plan (`start_date` to `end_date`). 
 3. On the day of its plan. A plan of several days is listed today while it runs.
 4. On the day of its deadline.
 
+Only a passed deadline makes a task overdue, and one without a time holds until its day is over (`Task.overdueFrom`). The server stores such a date as 00:00 or 23:59, so both mean the whole day, as on the web. Upstream's app calls a task due today at 00:00 overdue all day. The home screen widgets get the moment as `overdueAt`.
+
 Moving a task to another day (`moveTask`) moves both dates by the same number of days and keeps the times of day. Undo puts both back. Reminders relative to a date follow on the server.
 
 ### Waiting tasks
@@ -149,7 +151,7 @@ Upcoming has three layouts: List, Day and 3 days. List is upstream's. The app re
 - **On the hours** stand the tasks with a start and an end time, side by side where they overlap. What is due on the day and what is planned for the whole day stand above the hours.
 - **A tap** opens a task. A tap on empty time adds a task there, and the button for a new task takes the next free time of the working hours.
 - **Hold and move** a task to give it another time, or its lower edge to give it another length. Hold and let go for the same steps as a list. Screen readers offer them as actions of the task.
-- **A deadline never moves.** Planning writes the start, the end and, on a server that lists `task_duration`, the duration. Reminders relative to the start or the end follow. Every change has an Undo.
+- **A deadline never moves.** Planning writes the start, the end and, on a server that lists `task_duration`, the duration. Reminders relative to the start or the end follow. Every change has an Undo. When a plan ends after the deadline, the notice says so and offers to move the deadline too.
 - **The day plan** lists the open tasks without a time, in the order of [Focus](#focus). It offers each the next free time that is long enough and says how much of the working hours is planned. A tap plans the task, and so does holding it and moving it to the hours. It is a part of the page and no sheet, because Flutter ends a drag when a page or sheet opens or closes.
 - **Working hours, steps, the length of a task without a duration and whether done tasks show** come from the web's planner settings (`frontend_settings.planner`). The app reads them and offers no way to change them.
 
@@ -163,7 +165,6 @@ A title is read as in the fork's web app: "Post jeden Mo und Do um 9 Uhr für 30
 
 - **German works on every server.** Without `task_duration` a duration stays in the title. Without `calendar_repeats` a repeat becomes the plain one that says the same ("jeden Montag" is every week, from the next Monday on), and one that has none, such as "jeden Mo und Do", stays in the title.
 - **Upstream's grammar** applies where it reads the same: in English only, on a server without `calendar_repeats`.
-
 - **The settings are the web's** (`quick_add_magic_languages`, `quick_add_magic_date_order`, `quick_add_magic_prefixes`). The languages and the order of "7/12" can be chosen in the account settings. The own prefixes can only be turned on and off there, the characters are chosen on the web.
 - **Without a choice** the languages are English, the app's and the account's. So a phone in English still reads German for an account that uses the web app in German. The order of "7/12" is the one people use in the app's region.
 - **German comes first**, then English. English dates still go through upstream's `date_parser.dart`, with everything the fork's parser has already judged hidden from it. So upstream's fixes there keep working.

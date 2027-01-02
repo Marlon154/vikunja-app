@@ -15,7 +15,7 @@ final class UpcomingSelection {
     this.plannedAt = const {},
   });
 
-  /// Open tasks due at or before now; empty unless asked for. A task here
+  /// The overdue open tasks; empty unless asked for. A task here
   /// is never repeated in [inRange].
   final List<Task> overdue;
 
@@ -40,7 +40,7 @@ final class UpcomingSelection {
 /// to the pinned overdue part instead of the web's dropped lower bound, a
 /// range that [DateRange.includesFrom] holds a task due at its start, and a
 /// task also shows on the day it is planned for ([TaskDay]), then not again
-/// on the one it is due.
+/// on the one it is due. A due date without a time counts for its whole day.
 /// Done tasks are ignored; [tasks] may hold them.
 UpcomingSelection selectUpcoming(
   Iterable<Task> tasks, {
@@ -65,7 +65,9 @@ UpcomingSelection selectUpcoming(
       continue;
     }
     final due = task.dueDate;
-    final isDue = due != null && range.contains(due);
+    final isDue =
+        due != null &&
+        (range.contains(due) || task.isDueAllDay && _reaches(range, due));
     final planned = TaskPlan.of(task)?.listedAt(now);
     final isPlanned = planned != null && _reaches(range, planned);
     if (isPlanned && (day.isByPlan || !isDue)) {

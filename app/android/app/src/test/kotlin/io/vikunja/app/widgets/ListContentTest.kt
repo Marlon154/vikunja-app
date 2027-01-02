@@ -124,6 +124,15 @@ class ListContentTest {
     }
 
     @Test
+    fun `a row due without a time is overdue once its day is over`() {
+        val snapshot = Snapshot.parse(SampleJson.snapshot())!!
+        val wholeDay = snapshot.copy(rows = snapshot.rows.map { it.copy(overdueAt = 9_000) })
+
+        assertTrue(wholeDay.turnedOverdueAt(5_000).isEmpty())
+        assertEquals(setOf(1L), wholeDay.turnedOverdueAt(9_000))
+    }
+
+    @Test
     fun `keeps the rows with a message while the session needs a new sign-in`() {
         val content = shown(
             SampleJson.snapshot(state = "needsReauth", extra = """"message":{"title":"Sign in again"}"""),

@@ -66,6 +66,29 @@ void main() {
       );
       expect(_task().isOverdue(now), isFalse);
     });
+
+    test('a due date without a time holds until its day is over', () {
+      for (final due in [
+        DateTime(2026, 10, 10),
+        DateTime(2026, 10, 10, 23, 59),
+        DateTime(2026, 10, 10).toUtc(),
+      ]) {
+        final task = _task(dueDate: due);
+        expect(task.isDueAllDay, isTrue, reason: '$due');
+        expect(task.overdueFrom, DateTime(2026, 10, 11), reason: '$due');
+        expect(
+          task.isOverdue(DateTime(2026, 10, 10, 23, 59, 30)),
+          isFalse,
+          reason: '$due',
+        );
+        expect(task.isOverdue(DateTime(2026, 10, 11)), isTrue, reason: '$due');
+      }
+      final timed = _task(dueDate: DateTime(2026, 10, 10, 9));
+      expect(timed.isDueAllDay, isFalse);
+      expect(timed.overdueFrom, timed.dueDate);
+      expect(_task().isDueAllDay, isFalse);
+      expect(_task().overdueFrom, isNull);
+    });
   });
 
   group('repeats', () {

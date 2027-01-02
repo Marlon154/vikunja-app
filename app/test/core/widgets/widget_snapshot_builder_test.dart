@@ -251,6 +251,21 @@ void main() {
       expect(today.staleNotice, 'Open Vikunja to update');
     });
 
+    test('a task due today without a time turns overdue when the day is '
+        'over', () async {
+      await db.tasksDao.upsertAll([
+        sampleTask(id: 8, title: 'All day', due: DateTime(2026, 10, 26)),
+      ], syncRunId: 'run');
+
+      final row = (await one(const TodayKind())).rows
+          .singleWhere((row) => row.taskId == 8);
+      expect(row.tone, WidgetDueTone.today);
+      expect(row.dueAt, DateTime(2026, 10, 26).toUtc());
+      expect(row.overdueAt, DateTime(2026, 10, 27));
+      expect(WidgetRow.fromJson(row.toJson()), row);
+      expect(titles(await one(const OverdueKind())), ['Yesterday']);
+    });
+
     test('moves to the next day at local midnight', () async {
       final beforeMidnight = DateTime(2026, 10, 26, 23, 59);
       final atMidnight = DateTime(2026, 10, 27);

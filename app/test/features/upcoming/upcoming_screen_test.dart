@@ -310,8 +310,8 @@ void main() {
     ]);
   });
 
-  testWidgets('a custom range shows a task due at midnight of its first day; '
-      'Tomorrow leaves it out, as the web does', (tester) async {
+  testWidgets('a custom range and Tomorrow show a task due on their first day '
+      'without a time', (tester) async {
     data.tasks.all = [
       ...data.tasks.all,
       sampleTask(id: 10, title: 'At midnight', due: DateTime(2026, 10, 14)),
@@ -351,6 +351,7 @@ void main() {
     expect(rowTitles(tester), [
       'Pay the bill',
       'Earlier today',
+      'At midnight',
       'Water plants',
     ]);
   });

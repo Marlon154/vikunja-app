@@ -3,6 +3,7 @@ import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/theme/hex_color.dart';
+import 'package:vikunja_mobile/core/time/moments.dart';
 import 'package:vikunja_mobile/features/tasks/application/task_row_content.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/moment_formatter.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/plan_text.dart';
@@ -63,7 +64,13 @@ final class TaskSummary {
     final project = shows(TableColumn.project) ? projectTitle : null;
     final percent = (task.percentDone * 100).round();
     final due = inTable ? null : task.dueDate;
-    final dueText = due == null ? null : formatter.relative(due, now: now);
+    final dueText = due == null
+        ? null
+        : task.isDueAllDay &&
+              calendarDaysBetween(now.toLocal(), due.toLocal()) == 0 &&
+              formatter.chosenAbsolute(due) == null
+        ? formatter.l10n.sectionToday
+        : formatter.relative(due, now: now);
     // Like the due date, but of open tasks only: a done one needs no plan.
     final plan = inTable || task.done ? null : TaskPlan.of(task);
     String? planLabel({required bool spoken}) => plan == null

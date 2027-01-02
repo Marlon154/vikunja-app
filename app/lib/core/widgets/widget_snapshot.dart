@@ -217,6 +217,7 @@ final class WidgetRow {
     this.dueLabel,
     this.absoluteDueLabel,
     this.dueAt,
+    this.overdueAt,
     this.priorityLabel,
     this.priorityLevel,
     this.projectTitle,
@@ -235,6 +236,7 @@ final class WidgetRow {
     dueLabel: json['due'] as String?,
     absoluteDueLabel: json['dueAbsolute'] as String?,
     dueAt: _date(json['dueAt']),
+    overdueAt: _date(json['overdueAt']),
     tone: _enum(WidgetDueTone.values, json['tone']),
     priorityLabel: json['priority'] as String?,
     priorityLevel: json['priorityLevel'] as int?,
@@ -268,6 +270,10 @@ final class WidgetRow {
   /// [dueAt] has passed as overdue, and the iOS extension a
   /// [WidgetDueTone.later] row too.
   final DateTime? dueAt;
+
+  /// When it turns overdue, where that isn't [dueAt]: the end of its day for
+  /// a due date without a time.
+  final DateTime? overdueAt;
   final WidgetDueTone tone;
 
   /// Only where the app's rows show the priority.
@@ -327,6 +333,7 @@ final class WidgetRow {
     'due': ?dueLabel,
     'dueAbsolute': ?absoluteDueLabel,
     'dueAt': ?dueAt?.millisecondsSinceEpoch,
+    'overdueAt': ?overdueAt?.millisecondsSinceEpoch,
     'tone': tone.name,
     'priority': ?priorityLabel,
     'priorityLevel': ?priorityLevel,

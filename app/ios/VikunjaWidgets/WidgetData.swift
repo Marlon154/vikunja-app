@@ -81,6 +81,9 @@ struct ListSnapshot: Decodable {
     /// `due` with a date for a day word, for an entry from `validUntil` on.
     var dueAbsolute: String?
     var dueAt: Date?
+    /// When it turns overdue, where that isn't `dueAt`: the end of the day
+    /// for a due date without a time.
+    var overdueAt: Date?
     var tone: String?
     var priority: String?
     var priorityLevel: Int?
@@ -140,7 +143,7 @@ struct ListSnapshot: Decodable {
   func changeDates(rows: [Row], after now: Date) -> [Date] {
     let changes =
       (changesAt ?? []) + (joinsAt ?? []) + [validUntil].compactMap { $0 }
-      + rows.compactMap(\.dueAt)
+      + rows.compactMap { $0.overdueAt ?? $0.dueAt }
     return Set(changes.filter { $0 > now }).sorted()
   }
 

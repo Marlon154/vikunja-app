@@ -11992,5 +11992,18 @@
   "forkQuickAddDateOrderHelp": "With dots the day always comes first: 7.12. is in December.",
   "@forkQuickAddDateOrderHelp": {
     "description": "Help under the account setting forkQuickAddDateOrder."
+  },
+  "forkPlanAfterDeadline": "{planned}. That is after the due date.",
+  "@forkPlanAfterDeadline": {
+    "description": "Planner: notice after a task was given a time that ends after it is due, with an Undo button and forkPlanMoveDeadline. planned is forkPlanChanged or forkPlanMoved.",
+    "placeholders": {
+      "planned": {
+        "type": "String"
+      }
+    }
+  },
+  "forkPlanMoveDeadline": "Move the due date too",
+  "@forkPlanMoveDeadline": {
+    "description": "Planner: button in the notice forkPlanAfterDeadline. Moves the due date to the day the task is now planned for."
   }
 }

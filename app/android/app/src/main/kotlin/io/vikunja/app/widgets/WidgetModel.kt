@@ -32,6 +32,8 @@ internal data class SnapshotRow(
     // projectColor as drawn on the light and the dark background.
     val projectColorLight: Int? = null,
     val projectColorDark: Int? = null,
+    // When it turns overdue, where that isn't dueAt: the end of the day for a due date without a time.
+    val overdueAt: Long? = null,
 )
 
 internal data class Snapshot(
@@ -99,6 +101,7 @@ internal data class Snapshot(
             overdueSemanticsLabel = json.string("labelOverdue"),
             doneLabel = json.required("doneLabel"),
             link = json.required("link"),
+            overdueAt = json.long("overdueAt"),
         )
 
         private fun stateOf(name: String?) = when (name) {

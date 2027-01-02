@@ -14,25 +14,33 @@ import 'package:vikunja_mobile/features/tasks/application/move_dates.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/confirm_dialog.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_write_feedback.dart';
 
-/// Plans [task] as [to] and answers what takes it back, or null when nothing
+/// Plans [task] as [to], with the deadline [due] if one is given, and answers
+/// what takes it back, to [before] when that isn't [task]; null when nothing
 /// was written. Where reminders would then fall at the same moment, of which
 /// the server keeps one, it asks first.
 Future<VoidCallback?> savePlan(
   BuildContext context,
   WidgetRef ref,
   Task task,
-  TaskSchedule to,
-) async {
+  TaskSchedule to, {
+  DateTime? due,
+  Task? before,
+}) async {
   final repository = ref.read(taskRepositoryProvider);
   if (repository == null) return null;
   final durations = ref.read(activeServerHasProvider(Capability.taskDuration));
-  final before = taskScheduleOf(task);
-  final changes = scheduleChange(before, to, durations: durations);
+  final newDue = due?.toUtc() ?? task.dueDate;
+  final changes = scheduleChange(
+    taskScheduleOf(task),
+    to,
+    durations: durations,
+    due: (from: task.dueDate, to: newDue),
+  );
   if (changes == null) return null;
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final merges = datesMergeReminders(task, datesPlannedAs(task, to));
-  if (merges) {
+  final dates = (due: newDue, start: to.start, end: to.end);
+  if (datesMergeReminders(task, dates)) {
     final confirmed = await confirmAdaptive(
       context,
       title: l10n.forkPlanCoincideTitle,
@@ -49,13 +57,16 @@ Future<VoidCallback?> savePlan(
     action: 'Planning a task',
   );
   if (!saved) return null;
+  final former = before ?? task;
   final undo = scheduleChange(
     to,
-    before,
+    taskScheduleOf(former),
     durations: durations,
+    due: (from: newDue, to: former.dueDate),
     // The server kept one of the reminders that fell together.
-    reminders: merges ? task.reminders : null,
-  )!;
+    reminders: datesMergeReminders(former, dates) ? former.reminders : null,
+  );
+  if (undo == null) return null;
   return () {
     unawaited(HapticFeedback.selectionClick());
     unawaited(
@@ -69,20 +80,47 @@ Future<VoidCallback?> savePlan(
   };
 }
 
-/// [text] with Undo, in place of a notice still up.
+/// [text] with Undo, in place of a notice still up. With [onMoveDeadline] the
+/// plan ends after the deadline, and the notice offers to move that too.
 void showPlanSaved(
   BuildContext context,
   String text, {
   required VoidCallback onUndo,
-}) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(
-    SnackBar(
-      content: Text(text),
-      duration: markedDoneSnackBarDuration,
-      // Under a screen reader it stays until dismissed, so Undo can be
-      // reached.
-      persist: MediaQuery.accessibleNavigationOf(context),
-      action: SnackBarAction(label: context.l10n.undo, onPressed: onUndo),
-    ),
-  );
+  VoidCallback? onMoveDeadline,
+}) {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: onMoveDeadline == null
+            ? Text(text)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.forkPlanAfterDeadline(text)),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context)
+                          .colorScheme
+                          .inversePrimary,
+                      padding: EdgeInsets.zero,
+                    ),
+                    onPressed: () {
+                      messenger.hideCurrentSnackBar();
+                      onMoveDeadline();
+                    },
+                    child: Text(l10n.forkPlanMoveDeadline),
+                  ),
+                ],
+              ),
+        duration: markedDoneSnackBarDuration,
+        // Under a screen reader it stays until dismissed, so Undo can be
+        // reached.
+        persist: MediaQuery.accessibleNavigationOf(context),
+        action: SnackBarAction(label: l10n.undo, onPressed: onUndo),
+      ),
+    );
+}

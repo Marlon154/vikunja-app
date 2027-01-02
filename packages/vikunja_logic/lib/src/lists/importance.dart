@@ -23,8 +23,13 @@ enum TaskImportance {
 
   factory of(Task task, DateTime now) {
     if (task.priority == TaskPriority.doNow) return doNow;
-    final dueDays = _daysUntilDue(task, now);
-    if (dueDays != null && dueDays < 0) return overdue;
+    if (task.overdueFrom case final from? when !from.isAfter(now)) {
+      return overdue;
+    }
+    final dueDays = switch (task.dueDate) {
+      final due? => _daysBetween(_dayOf(now), _dayOf(due)),
+      null => null,
+    };
     final plan = TaskPlan.of(task);
     if (dueDays == 0 || (plan != null && !plan.firstDay.isAfter(_dayOf(now)))) {
       return today;
@@ -37,19 +42,6 @@ enum TaskImportance {
 
   static const _soonDays = 2;
   static const _weekDays = 7;
-
-  /// Days from today to the deadline's; negative once it has passed, also
-  /// if that was today. A deadline without a time, stored as a midnight or as
-  /// the last minute, holds until its day ends.
-  static int? _daysUntilDue(Task task, DateTime now) {
-    final due = task.dueDate?.toLocal();
-    if (due == null) return null;
-    final days = _daysBetween(_dayOf(now), _dayOf(due));
-    if (days != 0) return days;
-    final wholeDay =
-        due.hour == 0 && due.minute == 0 || due.hour == 23 && due.minute == 59;
-    return due.isBefore(now) && !wholeDay ? -1 : 0;
-  }
 }
 
 /// The tasks of one importance, or with null those that wait for another

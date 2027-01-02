@@ -18,6 +18,7 @@ import 'package:vikunja_mobile/features/common/presentation/day_picker.dart';
 import 'package:vikunja_mobile/features/common/presentation/motion.dart';
 import 'package:vikunja_mobile/features/common/presentation/option_sheet.dart';
 import 'package:vikunja_mobile/features/planner/application/planner_providers.dart';
+import 'package:vikunja_mobile/features/planner/application/schedule_change.dart';
 import 'package:vikunja_mobile/features/planner/presentation/day_plan_panel.dart';
 import 'package:vikunja_mobile/features/planner/presentation/plan_writes.dart';
 import 'package:vikunja_mobile/features/planner/presentation/planner_grid.dart';
@@ -299,6 +300,30 @@ class PlannerBoardState extends ConsumerState<PlannerBoard>
       formatter: MomentFormatter.of(context, ref.read(displaySettingsProvider)),
     );
     final undo = await savePlan(context, ref, task, to);
+    if (undo == null || !mounted) return;
+    final planned = plannedAs(task, to);
+    showPlanSaved(
+      context,
+      text,
+      onUndo: undo,
+      onMoveDeadline: planEndsAfterDeadline(planned)
+          ? () => unawaited(_moveDeadline(task, planned, text))
+          : null,
+    );
+  }
+
+  /// Moves the deadline of [planned] to the end of its plan; Undo brings back
+  /// the task as it was [before] the plan.
+  Future<void> _moveDeadline(Task before, Task planned, String text) async {
+    if (!mounted) return;
+    final undo = await savePlan(
+      context,
+      ref,
+      planned,
+      taskScheduleOf(planned),
+      due: deadlineForPlan(planned),
+      before: before,
+    );
     if (undo != null && mounted) showPlanSaved(context, text, onUndo: undo);
   }
 
@@ -712,10 +737,7 @@ class PlannerBoardState extends ConsumerState<PlannerBoard>
     );
     Widget deadline(Task task) {
       final due = task.dueDate!.toLocal();
-      final allDay =
-          (due.hour, due.minute) == (0, 0) ||
-          (due.hour, due.minute) == (23, 59);
-      final time = allDay ? null : formatter.timeOfDay(due);
+      final time = task.isDueAllDay ? null : formatter.timeOfDay(due);
       return entry(
         task,
         label: time == null
@@ -723,7 +745,7 @@ class PlannerBoardState extends ConsumerState<PlannerBoard>
             : l10n.forkPlannerDueAt(task.title, time),
         icon: Icons.event,
         time: time,
-        urgent: !task.done && TaskImportance.of(task, now) == .overdue,
+        urgent: task.isOverdue(now),
       );
     }
 

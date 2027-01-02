@@ -153,4 +153,7 @@ internal fun Snapshot.nextChangeAt(now: Long): Long? = (changesAt + validUntil).
 // The app writes a row due later today as "today"; once its instant passes,
 // it is overdue until the app writes the next snapshot.
 internal fun Snapshot.turnedOverdueAt(now: Long): Set<Long> =
-    rows.filter { it.tone == DueTone.TODAY && it.dueAt != null && now >= it.dueAt }.mapTo(HashSet()) { it.taskId }
+    rows.filter { row ->
+        val from = row.overdueAt ?: row.dueAt
+        row.tone == DueTone.TODAY && from != null && now >= from
+    }.mapTo(HashSet()) { it.taskId }

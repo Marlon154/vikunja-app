@@ -8,8 +8,9 @@ import 'package:vikunja_logic/src/quick_add/quick_add_parser.dart';
 
 /// Quick add as the fork's web app reads it: labels, project, priority and
 /// people as [parseTaskText], then a duration (`for 2h`), a repeat by the
-/// calendar (`every mon and thu`) and the due date, in every language of [syntax]. What the server can't
-/// keep stays in the title, or becomes the plain repeat that says the same.
+/// calendar (`every mon and thu`) and the due date, in every language of
+/// [syntax]. What the server can't keep stays in the title, or becomes the
+/// plain repeat that says the same.
 ParsedTaskText parseForkTaskText(
   String text, {
   required DateTime now,

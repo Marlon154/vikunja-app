@@ -73,6 +73,30 @@ final class TaskPlan {
   String toString() => 'TaskPlan($start, $end)';
 }
 
+/// Whether [task] is planned to end after it is due. A plan for whole days
+/// counts by its last day, and so does a deadline without a time.
+bool planEndsAfterDeadline(Task task) {
+  final deadline = task.overdueFrom;
+  final plan = TaskPlan.of(task);
+  if (deadline == null || plan == null) return false;
+  return plan.isAllDay
+      ? plan.lastDay.isAfter(_dayOf(task.dueDate!))
+      : plan.end.isAfter(deadline);
+}
+
+/// The deadline of [task] moved to the day its plan ends: at its own time of
+/// day, or with the end of the plan where that is later. Null without both.
+DateTime? deadlineForPlan(Task task) {
+  final due = task.dueDate?.toLocal();
+  final plan = TaskPlan.of(task);
+  if (due == null || plan == null) return null;
+  final day = plan.lastDay;
+  final moved = DateTime(day.year, day.month, day.day, due.hour, due.minute);
+  return plan.isAllDay || task.isDueAllDay || !plan.end.isAfter(moved)
+      ? moved
+      : plan.end.toLocal();
+}
+
 enum TaskDayReason {
   /// The deadline has passed; nothing else makes a task overdue.
   overdue,
@@ -100,7 +124,7 @@ final class TaskDay {
 
   factory of(Task task, DateTime now) {
     final due = task.dueDate;
-    if (due != null && !due.isAfter(now)) {
+    if (due != null && !task.overdueFrom!.isAfter(now)) {
       return TaskDay(TaskDayReason.overdue, due);
     }
     if (TaskPlan.of(task) case final plan?) {
