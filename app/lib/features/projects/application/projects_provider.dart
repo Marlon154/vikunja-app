@@ -84,6 +84,12 @@ Stream<ProjectProgress> projectProgress(Ref ref, int projectId) =>
 
 /// Stays loading while no account is signed in.
 @riverpod
+Stream<Map<int, ProjectProgress>> projectsProgress(Ref ref) =>
+    ref.watch(taskRepositoryProvider)?.watchProjectsProgress() ??
+    const Stream.empty();
+
+/// Stays loading while no account is signed in.
+@riverpod
 Stream<Map<int, int>> openTaskCounts(Ref ref) =>
     ref.watch(taskRepositoryProvider)?.watchOpenTaskCounts() ??
     const Stream.empty();

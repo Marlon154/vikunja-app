@@ -65,6 +65,7 @@ class ProjectsTab extends ConsumerWidget {
     savedFiltersProvider,
     favoriteTasksProvider,
     openTaskCountsProvider,
+    projectsProgressProvider,
   ];
 
   @override

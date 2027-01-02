@@ -971,6 +971,31 @@ final class TasksDao extends DatabaseAccessor<AppDatabase>
     }).distinct();
   }
 
+  /// [watchProjectProgress] of every project that holds tasks, by its id.
+  Stream<Map<int, ProjectProgress>> watchProjectsProgress() {
+    final count = tasks.id.count();
+    final query = selectOnly(tasks)
+      ..addColumns([tasks.projectId, tasks.done, count])
+      ..where(_visible)
+      ..groupBy([tasks.projectId, tasks.done]);
+    return query
+        .watch()
+        .map((rows) {
+          final progress = <int, ProjectProgress>{};
+          for (final row in rows) {
+            final projectId = row.read(tasks.projectId)!;
+            final tasksOfKind = row.read(count)!;
+            final (:done, :total) = progress[projectId] ?? (done: 0, total: 0);
+            progress[projectId] = (
+              done: row.read(tasks.done)! ? done + tasksOfKind : done,
+              total: total + tasksOfKind,
+            );
+          }
+          return progress;
+        })
+        .distinct(mapEquals);
+  }
+
   /// By project id, the open tasks the lists show; projects without any
   /// are left out.
   Stream<Map<int, int>> watchOpenTaskCounts() {

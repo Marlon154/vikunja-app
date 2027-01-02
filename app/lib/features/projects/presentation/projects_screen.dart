@@ -145,6 +145,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen>
       ),
     );
     final openTaskCounts = ref.watch(openTaskCountsProvider);
+    final progress = ref.watch(projectsProgressProvider).value;
     // A link-share guest has its one project and no saved filters.
     final guest = ref.watch(activeAccountIsGuestProvider);
     final offline = ref.watch(offlineProvider.select((state) => state != null));
@@ -240,6 +241,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen>
             savedFilters: savedFilters,
             favoriteTaskCount: favoriteTaskCount,
             openTaskCounts: openTaskCounts.value ?? const {},
+            progress: progress ?? const {},
             notice: notice,
             selectedId: widget.selectedId,
             onOpen: _open,
@@ -320,6 +322,7 @@ class _Sections extends ConsumerStatefulWidget {
     required this.savedFilters,
     required this.favoriteTaskCount,
     required this.openTaskCounts,
+    required this.progress,
     required this.notice,
     required this.selectedId,
     required this.onOpen,
@@ -337,6 +340,7 @@ class _Sections extends ConsumerStatefulWidget {
 
   /// By project id.
   final Map<int, int> openTaskCounts;
+  final Map<int, ProjectProgress> progress;
   final Widget? notice;
   final int? selectedId;
   final ValueChanged<int> onOpen;
@@ -797,6 +801,7 @@ class _SectionsState extends ConsumerState<_Sections> {
     final projectRow = ProjectRow(
       project: project,
       openTaskCount: widget.openTaskCounts[project.id] ?? 0,
+      progress: widget.progress[project.id],
       depth: row.depth,
       childCount: row.node.children.length,
       expanded: !preferences.collapsed.contains(project.id),
@@ -838,6 +843,7 @@ class _SectionsState extends ConsumerState<_Sections> {
             child: ProjectRow(
               project: project,
               openTaskCount: widget.openTaskCounts[project.id] ?? 0,
+              progress: widget.progress[project.id],
               childCount: row.node.children.length,
               onTap: () {},
             ),
@@ -930,6 +936,7 @@ class _SectionsState extends ConsumerState<_Sections> {
           key: ValueKey(('favourite', project.id)),
           project: project,
           openTaskCount: widget.openTaskCounts[project.id] ?? 0,
+          progress: widget.progress[project.id],
           selected: project.id == widget.selectedId,
           onTap: () => widget.onOpen(project.id),
         ),

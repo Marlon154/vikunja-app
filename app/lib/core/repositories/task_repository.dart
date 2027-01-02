@@ -120,6 +120,10 @@ abstract interface class TaskRepository {
   /// its subprojects' left out.
   Stream<ProjectProgress> watchProjectProgress(int projectId);
 
+  /// [watchProjectProgress] by project id; projects without any task are
+  /// left out.
+  Stream<Map<int, ProjectProgress>> watchProjectsProgress();
+
   /// By project id, how many open tasks each project holds itself;
   /// projects without any are left out.
   Stream<Map<int, int>> watchOpenTaskCounts();

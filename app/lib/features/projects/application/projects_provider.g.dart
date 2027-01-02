@@ -550,6 +550,52 @@ final class ProjectProgressFamily extends $Family
 
 /// Stays loading while no account is signed in.
 
+@ProviderFor(projectsProgress)
+final projectsProgressProvider = ProjectsProgressProvider._();
+
+/// Stays loading while no account is signed in.
+
+final class ProjectsProgressProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<int, ProjectProgress>>,
+          Map<int, ProjectProgress>,
+          Stream<Map<int, ProjectProgress>>
+        >
+    with
+        $FutureModifier<Map<int, ProjectProgress>>,
+        $StreamProvider<Map<int, ProjectProgress>> {
+  /// Stays loading while no account is signed in.
+  ProjectsProgressProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'projectsProgressProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$projectsProgressHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<Map<int, ProjectProgress>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<Map<int, ProjectProgress>> create(Ref ref) {
+    return projectsProgress(ref);
+  }
+}
+
+String _$projectsProgressHash() => r'7a6de604c788cdbdcbd62dff2676137c7bf11d5b';
+
+/// Stays loading while no account is signed in.
+
 @ProviderFor(openTaskCounts)
 final openTaskCountsProvider = OpenTaskCountsProvider._();
 

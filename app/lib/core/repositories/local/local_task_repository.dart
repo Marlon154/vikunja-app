@@ -388,6 +388,10 @@ final class LocalTaskRepository
       _db.tasksDao.watchProjectProgress(projectId);
 
   @override
+  Stream<Map<int, ProjectProgress>> watchProjectsProgress() =>
+      _db.tasksDao.watchProjectsProgress();
+
+  @override
   Stream<Map<int, int>> watchOpenTaskCounts() =>
       _db.tasksDao.watchOpenTaskCounts();
 

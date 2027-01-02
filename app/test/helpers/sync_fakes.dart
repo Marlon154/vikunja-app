@@ -1200,6 +1200,20 @@ final class FakeTaskRepository implements TaskRepository, PendingTaskIdsSource {
       });
 
   @override
+  Stream<Map<int, ProjectProgress>> watchProjectsProgress() =>
+      _replaying(() => _all, _changes.stream).map((_) {
+        final progress = <int, ProjectProgress>{};
+        for (final Task(:projectId, done: isDone) in _all) {
+          final (:done, :total) = progress[projectId] ?? (done: 0, total: 0);
+          progress[projectId] = (
+            done: isDone ? done + 1 : done,
+            total: total + 1,
+          );
+        }
+        return progress;
+      });
+
+  @override
   Stream<Map<int, int>> watchOpenTaskCounts() =>
       _replaying(() => _all, _changes.stream).map((_) {
         final counts = <int, int>{};

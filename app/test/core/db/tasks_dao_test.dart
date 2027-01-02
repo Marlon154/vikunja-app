@@ -480,6 +480,17 @@ void main() {
       expect(await db.tasksDao.watchOpenTaskCounts().first, {5: 2, 6: 1});
     });
 
+    test('the progress of every project that has tasks, without a queued '
+        'deletion', () async {
+      final progress = db.tasksDao.watchProjectsProgress();
+      expect(await progress.first, {
+        5: (done: 1, total: 3),
+        6: (done: 0, total: 1),
+      });
+      await db.outboxDao.queueDelete(1, now: monday);
+      expect((await progress.first)[5], (done: 1, total: 2));
+    });
+
     test('the counts and the progress follow only writes that change them, '
         'not every write to the tasks', () async {
       final counts = <Map<int, int>>[];

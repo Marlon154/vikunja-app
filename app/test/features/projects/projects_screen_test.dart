@@ -100,12 +100,41 @@ void main() {
     );
   });
 
-  testWidgets("a project's open tasks show beside its subprojects, done "
-      "ones and its subprojects' not counted", (tester) async {
+  testWidgets('a project with done tasks says how many of how many, with a '
+      'bar', (tester) async {
+    data.tasks.all = [
+      sampleTask(id: 1, title: 'Open'),
+      for (final id in [2, 3, 4])
+        sampleTask(id: id, title: 'Done $id', done: true),
+      sampleTask(id: 5, title: 'In a subproject', projectId: 3),
+    ];
+    await pumpProjects(tester);
+
+    expect(
+      find.text(
+        ProjectRow.detailsLine([
+          en.projectProgressDone(3, 4),
+          en.projectChildCount(2),
+        ]),
+      ),
+      findsOneWidget,
+    );
+    final bar = find.descendant(
+      of: find.byType(ProjectRow),
+      matching: find.byType(LinearProgressIndicator),
+    );
+    expect(tester.widget<LinearProgressIndicator>(bar).value, 0.75);
+
+    await data.tasks.setDone(1, done: true);
+    await tester.pumpAndSettle();
+    expect(tester.widget<LinearProgressIndicator>(bar).value, 1);
+  });
+
+  testWidgets("a project's open tasks show beside its subprojects, its "
+      "subprojects' not counted", (tester) async {
     data.tasks.all = [
       sampleTask(id: 1, title: 'Open'),
       sampleTask(id: 2, title: 'Also open'),
-      sampleTask(id: 3, title: 'Done', done: true),
       sampleTask(id: 4, title: 'In a subproject', projectId: 3),
     ];
     await pumpProjects(tester);

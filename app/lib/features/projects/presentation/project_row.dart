@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
+import 'package:vikunja_mobile/core/repositories/task_lists.dart';
 import 'package:vikunja_mobile/core/text/project_titles.dart';
 import 'package:vikunja_mobile/features/common/presentation/project_icon.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/favourite_button.dart';
@@ -16,6 +17,7 @@ class ProjectRow extends StatelessWidget {
     required this.project,
     required this.onTap,
     this.openTaskCount = 0,
+    this.progress,
     this.depth = 0,
     this.childCount = 0,
     this.expanded = false,
@@ -30,6 +32,10 @@ class ProjectRow extends StatelessWidget {
 
   /// The project's own, not its subprojects'.
   final int openTaskCount;
+
+  /// The project's own tasks as well: with a done one among them "6 of 14
+  /// done" and a bar stand in for the open ones.
+  final ProjectProgress? progress;
   final int depth;
   final int childCount;
   final bool expanded;
@@ -61,8 +67,15 @@ class ProjectRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final title = project.displayTitle(l10n);
+    final begun = switch (progress) {
+      final progress? when progress.done > 0 => progress,
+      _ => null,
+    };
     final details = [
-      if (openTaskCount > 0) l10n.smartListOpenTaskCount(openTaskCount),
+      if (begun != null)
+        l10n.projectProgressDone(begun.done, begun.total)
+      else if (openTaskCount > 0)
+        l10n.smartListOpenTaskCount(openTaskCount),
       if (childCount > 0) l10n.projectChildCount(childCount),
     ];
     return SelectedTaskHighlight(
@@ -85,10 +98,7 @@ class ProjectRow extends StatelessWidget {
         ),
         subtitle: details.isEmpty
             ? null
-            : Text(
-                detailsLine(details),
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
+            : _Details(line: detailsLine(details), progress: begun),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -118,6 +128,39 @@ class ProjectRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A row's second line, and below it how far the project is as a bar, which
+/// the line also says in words.
+class _Details extends StatelessWidget {
+  const new({required this.line, required this.progress});
+
+  final String line;
+  final ProjectProgress? progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(
+      line,
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    );
+    final progress = this.progress;
+    if (progress == null) return text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        text,
+        ExcludeSemantics(
+          child: LinearProgressIndicator(
+            value: progress.done / progress.total,
+            minHeight: 3,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      ],
     );
   }
 }
