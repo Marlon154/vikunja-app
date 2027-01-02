@@ -59,5 +59,7 @@ export 'src/task/task_relation_kind.dart';
 export 'src/task/task_reminder.dart';
 export 'src/team/team.dart';
 export 'src/text/without_nul.dart';
+export 'src/time_tracking/quick_timer.dart';
+export 'src/time_tracking/time_entry.dart';
 export 'src/trash/trash_details.dart';
 export 'src/trash/trashed_items.dart';

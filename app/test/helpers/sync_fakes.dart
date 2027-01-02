@@ -68,6 +68,7 @@ import 'subscription_fakes.dart';
 import 'task_details_fakes.dart';
 import 'task_edits.dart';
 import 'team_sharing_fakes.dart';
+import 'time_entry_fakes.dart';
 import 'trash_fakes.dart';
 import 'widget_fakes.dart';
 
@@ -2169,6 +2170,9 @@ final class AccountDataFakes {
   /// their items out of.
   final trash = FakeTrashRepository();
 
+  /// The running timer on the server.
+  final timers = FakeTimeEntriesPort();
+
   /// What `userSettingsProvider` reports while the account is active.
   UserSettings get settings => _settings;
 
@@ -2250,6 +2254,7 @@ final class SyncFakes {
   FakeLabelRepository get labels => shared.labels;
   FakeUserRepository get users => shared.users;
   FakeTrashRepository get trash => shared.trash;
+  FakeTimeEntriesPort get timers => shared.timers;
 
   AccountDataFakes forAccount(String accountId) =>
       accounts[accountId] ?? shared;
@@ -2354,6 +2359,9 @@ final class SyncFakes {
     ),
     trashRepositoryForProvider.overrideWith(
       (ref, accountId) => forAccount(accountId).trash,
+    ),
+    timeEntriesPortProvider.overrideWith(
+      (ref, accountId) => forAccount(accountId).timers,
     ),
     linkShareActionsProvider.overrideWithValue(linkShares),
     sensitiveClipboardProvider.overrideWithValue(clipboard),

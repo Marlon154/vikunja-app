@@ -12000,5 +12000,60 @@
         "type": "String"
       }
     }
+  },
+  "forkTimer": "Timer",
+  "@forkTimer": {
+    "description": "Button on a task that starts or stops its timer, and the name of a running timer that has none."
+  },
+  "forkTimers": "Timer",
+  "@forkTimers": {
+    "description": "Menu item of a project and title of the sheet it opens, which starts and stops timers."
+  },
+  "forkTimersOnProject": "Die Zeit zählt für „{project}“.",
+  "@forkTimersOnProject": {
+    "description": "Below the title of the sheet with a project's timers. project is its title.",
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "forkTimerCode": "Coden",
+  "@forkTimerCode": {
+    "description": "Name of one of the two timers everyone starts with: for programming."
+  },
+  "forkTimerRead": "Lesen",
+  "@forkTimerRead": {
+    "description": "Name of one of the two timers everyone starts with: for reading."
+  },
+  "forkTimerStart": "Timer starten: {name}",
+  "@forkTimerStart": {
+    "description": "Screen reader label of a button that starts a timer. name is what it is for.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "forkTimerStop": "Timer stoppen: {name}",
+  "@forkTimerStop": {
+    "description": "Screen reader label of the button while its timer runs. name is what it is for, followed by how long it has run.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "forkTimerNeedsConnection": "Ein Timer lässt sich nur starten oder stoppen, wenn du online bist.",
+  "@forkTimerNeedsConnection": {
+    "description": "Message after tapping a timer without a connection."
+  },
+  "forkTimerUnconfirmed": "Der Server hat den Timer nicht bestätigt. Aktualisiere, um zu sehen, ob er läuft.",
+  "@forkTimerUnconfirmed": {
+    "description": "Message after tapping a timer when the answer was lost on the way."
+  },
+  "forkTimerFailed": "Der Timer konnte nicht geändert werden.",
+  "@forkTimerFailed": {
+    "description": "Message after tapping a timer that did not start or stop."
   }
 }

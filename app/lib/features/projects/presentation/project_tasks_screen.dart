@@ -48,6 +48,8 @@ import 'package:vikunja_mobile/features/tasks/presentation/favourite_button.dart
 import 'package:vikunja_mobile/features/tasks/presentation/follow/follow_controller.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_list_actions.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_selection.dart';
+import 'package:vikunja_mobile/features/time_tracking/application/running_timer.dart';
+import 'package:vikunja_mobile/features/time_tracking/presentation/timer_bar.dart';
 
 enum _Action {
   refresh,
@@ -55,6 +57,7 @@ enum _Action {
   edit,
   views,
   share,
+  timers,
   integrations,
   duplicate,
   archive,
@@ -547,6 +550,8 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
                                   projectsById,
                                 ),
                             isDefault: project?.id == defaultProjectId,
+                            timers:
+                                ref.watch(timeTrackingAccountProvider) != null,
                             integrations: ref.watch(
                               activeServerHasProvider(Capability.integrations),
                             ),
@@ -665,6 +670,8 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
         openProjectViews(project);
       case _Action.share:
         openProjectShare(project);
+      case _Action.timers:
+        unawaited(showTimerSheet(context, project));
       case _Action.integrations:
         openProjectIntegrations(project);
       case _Action.duplicate:
@@ -696,6 +703,7 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
     required bool archived,
     required bool parentArchived,
     required bool isDefault,
+    required bool timers,
     required bool integrations,
   }) {
     if (!_followable) return const [];
@@ -733,6 +741,12 @@ class _ProjectTasksScreenState extends ConsumerState<ProjectTasksScreen>
             _Action.share,
             icon: Icons.share_outlined,
             label: l10n.shareMenuItem,
+          ),
+        if (timers && !guest)
+          menuItem(
+            _Action.timers,
+            icon: Icons.timer_outlined,
+            label: l10n.forkTimers,
           ),
         if (integrations && access.canChangeTasks && !guest)
           menuItem(

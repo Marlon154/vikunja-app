@@ -759,6 +759,84 @@ final class PlacesPortFamily extends $Family
   String toString() => r'placesPortProvider';
 }
 
+@ProviderFor(timeEntriesPort)
+final timeEntriesPortProvider = TimeEntriesPortFamily._();
+
+final class TimeEntriesPortProvider
+    extends
+        $FunctionalProvider<TimeEntriesPort, TimeEntriesPort, TimeEntriesPort>
+    with $Provider<TimeEntriesPort> {
+  TimeEntriesPortProvider._({
+    required TimeEntriesPortFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'timeEntriesPortProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$timeEntriesPortHash();
+
+  @override
+  String toString() {
+    return r'timeEntriesPortProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<TimeEntriesPort> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  TimeEntriesPort create(Ref ref) {
+    final argument = this.argument as String;
+    return timeEntriesPort(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TimeEntriesPort value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TimeEntriesPort>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TimeEntriesPortProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$timeEntriesPortHash() => r'e2aab18c808d8dbe79206e7daf35b68c768371c0';
+
+final class TimeEntriesPortFamily extends $Family
+    with $FunctionalFamilyOverride<TimeEntriesPort, String> {
+  TimeEntriesPortFamily._()
+    : super(
+        retry: null,
+        name: r'timeEntriesPortProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  TimeEntriesPortProvider call(String accountId) =>
+      TimeEntriesPortProvider._(argument: accountId, from: this);
+
+  @override
+  String toString() => r'timeEntriesPortProvider';
+}
+
 @ProviderFor(projectSharingPort)
 final projectSharingPortProvider = ProjectSharingPortFamily._();
 

@@ -36,6 +36,11 @@ String encodeUserSettings(UserSettings settings) => jsonEncode({
   'work_days': ?settings.workDays,
   'keep_subtasks_on_repeat': ?settings.keepSubtasksOnRepeat,
   'planner': ?_plannerJson(settings.planner),
+  'quick_timers': ?settings.quickTimers
+      ?.map(
+        (timer) => {'title': timer.title, 'project_id': timer.projectId ?? 0},
+      )
+      .toList(),
 });
 
 /// Null for the defaults, which reading falls back to.

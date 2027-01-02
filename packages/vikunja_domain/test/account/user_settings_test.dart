@@ -261,6 +261,9 @@ void main() {
       const planner = PlannerSettings(slot: Duration(minutes: 15));
       expect(full.copyWith(planner: planner).planner, planner);
       expect(full.copyWith(planner: planner).copyWith().planner, planner);
+      const timers = [QuickTimer('Mail', projectId: 4)];
+      expect(full.copyWith(quickTimers: timers).quickTimers, timers);
+      expect(full.copyWith(quickTimers: timers), isNot(full));
       expect(
         full.copyWith(keepSubtasksOnRepeat: true).keepSubtasksOnRepeat,
         isTrue,

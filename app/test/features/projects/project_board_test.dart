@@ -20,6 +20,7 @@ import 'package:vikunja_mobile/features/projects/presentation/board/new_column_t
 import 'package:vikunja_mobile/features/tasks/presentation/create/new_task_sheet.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_detail_sheet.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart';
+import 'package:vikunja_mobile/features/time_tracking/presentation/timer_button.dart';
 
 import '../../helpers/announcer_region.dart';
 import '../../helpers/fakes.dart';
@@ -1962,6 +1963,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(data.tasks.writes, isEmpty);
     });
+  });
+
+  testWidgets('a card shows the timer that runs on its task and stops it, '
+      'for a screen reader too', (tester) async {
+    final semantics = tester.ensureSemantics();
+    data.timers.entry = TimeEntry(
+      id: 1,
+      start: now.subtract(const Duration(minutes: 20)),
+      taskId: 2,
+    );
+    await pumpBoard(tester);
+    final timer = find.descendant(
+      of: cardOf('Call Anna'),
+      matching: find.byType(TimerButton),
+    );
+    expect(find.byType(TimerButton), findsOne);
+
+    await tester.tap(timer);
+    await tester.pumpAndSettle();
+    expect(data.timers.calls.last, 'stop');
+    expect(find.byType(TimerButton), findsNothing);
+
+    await data.timers.start(taskId: 2);
+    data.engine.emit(
+      SyncIdle(lastSyncedAt: now.add(const Duration(minutes: 1))),
+    );
+    await tester.pumpAndSettle();
+    expect(timer, findsOne);
+    performAction(tester, 'Call Anna', en.forkTimerStop(en.forkTimer));
+    await tester.pumpAndSettle();
+    expect(data.timers.calls.last, 'stop');
+    semantics.dispose();
   });
 
   testWidgets('a card opens the link of its task', (tester) async {

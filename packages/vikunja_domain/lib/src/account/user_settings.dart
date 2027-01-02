@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 import 'package:vikunja_domain/src/account/planner_settings.dart';
 import 'package:vikunja_domain/src/project/project_view.dart';
 import 'package:vikunja_domain/src/task/task_relation_kind.dart';
+import 'package:vikunja_domain/src/time_tracking/quick_timer.dart';
 
 /// `frontend_settings.quick_add_magic_mode`; the web defaults to vikunja.
 enum QuickAddMagicMode {
@@ -166,6 +167,7 @@ final class UserSettings {
     this.workDays,
     this.keepSubtasksOnRepeat,
     this.planner = const PlannerSettings(),
+    this.quickTimers,
   });
 
   static const defaultOverdueTasksRemindersTime = ClockTime(9, 0);
@@ -248,6 +250,10 @@ final class UserSettings {
   /// Set on the web only.
   final PlannerSettings planner;
 
+  /// Set on the web only. Null while the user never changed the two the
+  /// fork starts with; an emptied list stays empty.
+  final List<QuickTimer>? quickTimers;
+
   /// The lowest priority a task row shows; the web reads an unset value
   /// as medium.
   int get effectiveMinimumPriority => minimumPriority > 0 ? minimumPriority : 2;
@@ -283,6 +289,7 @@ final class UserSettings {
     int? workDays,
     bool? keepSubtasksOnRepeat,
     PlannerSettings? planner,
+    List<QuickTimer>? quickTimers,
   }) => UserSettings(
     name: name ?? this.name,
     emailRemindersEnabled: emailRemindersEnabled ?? this.emailRemindersEnabled,
@@ -319,6 +326,7 @@ final class UserSettings {
     workDays: workDays ?? this.workDays,
     keepSubtasksOnRepeat: keepSubtasksOnRepeat ?? this.keepSubtasksOnRepeat,
     planner: planner ?? this.planner,
+    quickTimers: quickTimers ?? this.quickTimers,
   );
 
   static T? _or<T>(Object? given, T? current) =>
@@ -356,7 +364,8 @@ final class UserSettings {
       other.defaultTaskRelationType == defaultTaskRelationType &&
       other.workDays == workDays &&
       other.keepSubtasksOnRepeat == keepSubtasksOnRepeat &&
-      other.planner == planner;
+      other.planner == planner &&
+      _sameTimers(other.quickTimers, quickTimers);
 
   @override
   int get hashCode => Object.hashAll([
@@ -387,7 +396,17 @@ final class UserSettings {
     workDays,
     keepSubtasksOnRepeat,
     planner,
+    Object.hashAll(quickTimers ?? const [null]),
   ]);
+
+  static bool _sameTimers(List<QuickTimer>? a, List<QuickTimer>? b) {
+    if (a == null || b == null) return a == b;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   static bool _sameDurations(List<Duration> a, List<Duration> b) {
     if (a.length != b.length) return false;

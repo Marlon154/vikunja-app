@@ -105,6 +105,20 @@ UserSettings userSettingsFrom(
     _ => null,
   },
   planner: _planner(frontend['planner']),
+  quickTimers: switch (frontend['quick_timers']) {
+    final List<Object?> timers => List.unmodifiable([
+      for (final timer in timers)
+        if (timer case {'title': final String title} when title.trim() != '')
+          QuickTimer(
+            title.trim(),
+            projectId: switch (timer['project_id']) {
+              final int id when id > 0 => id,
+              _ => null,
+            },
+          ),
+    ]),
+    _ => null,
+  },
 );
 
 PlannerSettings _planner(Object? value) {

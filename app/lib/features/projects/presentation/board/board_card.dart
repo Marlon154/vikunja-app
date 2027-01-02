@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/features/common/presentation/avatar_stack.dart';
 import 'package:vikunja_mobile/features/projects/application/project_access.dart';
@@ -13,6 +16,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/task_meta.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_row_parts.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_summary.dart';
+import 'package:vikunja_mobile/features/time_tracking/presentation/timer_button.dart';
 
 /// A task on a kanban board with the web card's content: one semantics node
 /// that reads it like the task row, taps open the task, and [actions] move
@@ -73,6 +77,8 @@ class BoardCard extends ConsumerWidget {
         Icon(icon, size: iconSize, color: colors.onSurfaceVariant);
     final taskColor = summary.taskColor;
     final link = taskWebLinkOf(task);
+    final timer = timerOnTask(task.id);
+    final timed = watchTimerOn(ref, timer);
 
     final meta = [
       if (summary.showsPriority) PriorityFlag(priority: task.priority),
@@ -90,6 +96,7 @@ class BoardCard extends ConsumerWidget {
       if (task.repeats) metaIcon(Icons.repeat),
       if (pending) metaIcon(Icons.cloud_off_outlined),
       if (link != null) TaskLinkButton(link: link),
+      if (timed) TimerButton(label: l10n.forkTimer, target: timer),
     ];
     final title = Text(
       task.title,
@@ -223,6 +230,11 @@ class BoardCard extends ConsumerWidget {
             final open,
           ))
             CustomSemanticsAction(label: label): open,
+        if (timed)
+          CustomSemanticsAction(
+            label: l10n.forkTimerStop(l10n.forkTimer),
+          ): () =>
+              unawaited(changeTimer(context, ref)),
       },
       child: ExcludeSemantics(
         child: Card(

@@ -55,4 +55,5 @@ export 'src/time/day_interval.dart';
 export 'src/time/default_time.dart';
 export 'src/time/move_task.dart';
 export 'src/time/shift_wall_clock.dart';
+export 'src/time_tracking/timer_target.dart';
 export 'src/trash/trash_retention.dart';

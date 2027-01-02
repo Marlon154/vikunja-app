@@ -32,6 +32,7 @@ export 'src/realtime/realtime_socket.dart';
 export 'src/realtime/realtime_uri.dart';
 export 'src/sharing/project_sharing_port.dart';
 export 'src/teams/teams_port.dart';
+export 'src/time_tracking/time_entries_port.dart';
 export 'src/transport/authenticated_dio.dart';
 export 'src/transport/body_cap_adapter.dart';
 export 'src/transport/retry_interceptor.dart';

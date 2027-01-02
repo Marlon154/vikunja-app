@@ -43,9 +43,13 @@ void main() {
         defaultDuration: Duration(minutes: 45),
         showDone: true,
       ),
+      quickTimers: [QuickTimer('Mail'), QuickTimer('Support', projectId: 4)],
     );
 
     expect(decodeUserSettings(encodeUserSettings(settings)), settings);
+    const noTimers = UserSettings(quickTimers: []);
+    expect(decodeUserSettings(encodeUserSettings(noTimers)), noTimers);
+    expect(noTimers, isNot(const UserSettings()));
     expect(
       decodeUserSettings(encodeUserSettings(const UserSettings())),
       const UserSettings(),

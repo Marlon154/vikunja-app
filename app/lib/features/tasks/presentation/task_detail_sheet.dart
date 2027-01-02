@@ -81,6 +81,7 @@ import 'package:vikunja_mobile/features/tasks/presentation/relations/subtasks_se
 import 'package:vikunja_mobile/features/tasks/presentation/rich_text/rich_link_actions.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_link_button.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/task_write_feedback.dart';
+import 'package:vikunja_mobile/features/time_tracking/presentation/timer_button.dart';
 
 final _log = Logger('TaskDetail');
 
@@ -1358,6 +1359,12 @@ class _TaskDetailSheetState extends ConsumerState<TaskDetailSheet> {
                       ),
                     ),
                   ),
+                _Inset(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TaskTimerButton(task: task),
+                  ),
+                ),
                 // The done button says an open task's state, unless the
                 // task is locked and the button gone.
                 if (task.done || pending || locked)

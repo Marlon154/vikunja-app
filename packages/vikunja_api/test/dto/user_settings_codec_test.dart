@@ -54,6 +54,37 @@ void main() {
     }
   });
 
+  test(
+    "reads the fork's quick timers; an emptied list is not an unset one",
+    () {
+      List<QuickTimer>? of(Object? timers) => parseUserSettings({
+        'frontend_settings': {'quick_timers': timers},
+      }).quickTimers;
+
+      expect(
+        of(const [
+          {'title': 'Mail', 'project_id': 0},
+          {'title': ' Support ', 'project_id': 4, 'color': 'red'},
+          {'title': 'In a filter', 'project_id': -3},
+          {'title': 'No project'},
+          {'title': ' ', 'project_id': 4},
+          {'project_id': 4},
+          'Mail',
+          null,
+        ]),
+        const [
+          QuickTimer('Mail'),
+          QuickTimer('Support', projectId: 4),
+          QuickTimer('In a filter'),
+          QuickTimer('No project'),
+        ],
+      );
+      expect(of(const <Object>[]), isEmpty);
+      expect(parseUserSettings(const {}).quickTimers, isNull);
+      expect(of('Mail'), isNull);
+    },
+  );
+
   test("reads the fork's quick add settings, null without them", () {
     UserSettings of(Map<String, Object?> frontend) =>
         parseUserSettings({'frontend_settings': frontend});

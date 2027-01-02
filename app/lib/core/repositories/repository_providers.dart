@@ -146,6 +146,13 @@ PlacesPort placesPort(Ref ref, String accountId) => createPlacesPort(
 );
 
 @riverpod
+TimeEntriesPort timeEntriesPort(Ref ref, String accountId) =>
+    createTimeEntriesPort(
+      dio: ref.watch(accountDioProvider(accountId)),
+      connection: _connectionOf(ref, accountId),
+    );
+
+@riverpod
 ProjectSharingPort projectSharingPort(Ref ref, String accountId) =>
     createProjectSharingPort(
       dio: ref.watch(accountDioProvider(accountId)),

@@ -82,8 +82,9 @@ void main() {
       expect(
         inDescription(
           '<p><a href="mailto:ada@site.example">Ask</a> or '
-          '<a target="_blank" href="https://site.example/?a=1&amp;b=2">'
-          'book</a>, <a href="https://other.example">more</a></p>',
+          '<a target="_blank" '
+          'href="https://site.example/?a=1&amp;b=2">book</a>, '
+          '<a href="https://other.example">more</a></p>',
         ),
         'https://site.example/?a=1&b=2',
       );
