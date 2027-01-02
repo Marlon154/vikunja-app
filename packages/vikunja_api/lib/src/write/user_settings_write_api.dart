@@ -225,6 +225,8 @@ final class UserSettingsWriteApi implements UserSettingsWritePort {
   /// A null value removes the key, as the merge-patch's `null` does.
   static Map<String, Object?> _frontend(UserSettingsChanges changes) => {
     'quick_add_magic_mode': ?changes.quickAddMagicMode?.wireName,
+    'quick_add_magic_languages': ?changes.quickAddLanguages,
+    'quick_add_magic_date_order': ?changes.quickAddDateOrder,
     if (changes.quickAddDefaultReminders case final reminders?)
       'quick_add_default_reminders': [
         for (final period in reminders)

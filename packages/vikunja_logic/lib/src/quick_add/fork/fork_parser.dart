@@ -6,10 +6,10 @@ import 'package:vikunja_logic/src/quick_add/fork/repeat_parser.dart';
 import 'package:vikunja_logic/src/quick_add/parsed_task_text.dart';
 import 'package:vikunja_logic/src/quick_add/quick_add_parser.dart';
 
-/// Quick add as the fork's web app reads it, for a server that takes what
-/// it finds: labels, project, priority and people as [parseTaskText], then
-/// a duration (`for 2h`), a repeat by the calendar (`every mon and thu`)
-/// and the due date, in every language of [syntax].
+/// Quick add as the fork's web app reads it: labels, project, priority and
+/// people as [parseTaskText], then a duration (`for 2h`), a repeat by the
+/// calendar (`every mon and thu`) and the due date, in every language of [syntax]. What the server can't
+/// keep stays in the title, or becomes the plain repeat that says the same.
 ParsedTaskText parseForkTaskText(
   String text, {
   required DateTime now,
@@ -27,7 +27,11 @@ ParsedTaskText parseForkTaskText(
     rest,
     syntax.durations ? syntax.languages : const {},
   );
-  final repeat = parseCalendarRepeat(duration.text, syntax.languages);
+  final repeat = parseCalendarRepeat(
+    duration.text,
+    syntax.languages,
+    keeps: syntax.calendarRepeats ? null : (rule) => plainRepeat(rule) != null,
+  );
   final date = parseForkDate(
     repeat.text,
     now.toLocal(),
@@ -41,7 +45,11 @@ ParsedTaskText parseForkTaskText(
     project: items.project,
     priority: items.priority,
     assignees: items.assignees,
-    calendarRepeat: repeat.repeat,
+    repeats: switch (repeat.repeat) {
+      final rule? when !syntax.calendarRepeats => plainRepeat(rule),
+      _ => null,
+    },
+    calendarRepeat: syntax.calendarRepeats ? repeat.repeat : null,
     duration: duration.duration,
     datePhrases: date.phrases,
     repeatPhrase: repeat.phrase,

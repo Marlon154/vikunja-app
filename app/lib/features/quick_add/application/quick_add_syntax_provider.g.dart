@@ -9,35 +9,23 @@ part of 'quick_add_syntax_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// What the active account's quick add reads a title with, as the web app
-/// of this fork's server does; null on a server without calendar repeats,
-/// where upstream's grammar applies.
-///
-/// Until the user chooses languages on the web, those are English, the
-/// app's and the account's: a phone in English still reads the German that
-/// the web app reads for the account.
+/// of this fork's server does. Null where that is no more than upstream's
+/// grammar reads: in English, on a server without calendar repeats.
 
 @ProviderFor(quickAddSyntax)
 final quickAddSyntaxProvider = QuickAddSyntaxProvider._();
 
 /// What the active account's quick add reads a title with, as the web app
-/// of this fork's server does; null on a server without calendar repeats,
-/// where upstream's grammar applies.
-///
-/// Until the user chooses languages on the web, those are English, the
-/// app's and the account's: a phone in English still reads the German that
-/// the web app reads for the account.
+/// of this fork's server does. Null where that is no more than upstream's
+/// grammar reads: in English, on a server without calendar repeats.
 
 final class QuickAddSyntaxProvider
     extends
         $FunctionalProvider<QuickAddSyntax?, QuickAddSyntax?, QuickAddSyntax?>
     with $Provider<QuickAddSyntax?> {
   /// What the active account's quick add reads a title with, as the web app
-  /// of this fork's server does; null on a server without calendar repeats,
-  /// where upstream's grammar applies.
-  ///
-  /// Until the user chooses languages on the web, those are English, the
-  /// app's and the account's: a phone in English still reads the German that
-  /// the web app reads for the account.
+  /// of this fork's server does. Null where that is no more than upstream's
+  /// grammar reads: in English, on a server without calendar repeats.
   QuickAddSyntaxProvider._()
     : super(
         from: null,
@@ -71,4 +59,4 @@ final class QuickAddSyntaxProvider
   }
 }
 
-String _$quickAddSyntaxHash() => r'bd4c920fea45264b2f57a0015fd13edbdc80cae5';
+String _$quickAddSyntaxHash() => r'cee44a8517f1144ee93c6e55733241d2b2ba7139';

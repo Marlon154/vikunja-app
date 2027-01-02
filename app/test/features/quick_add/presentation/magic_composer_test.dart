@@ -950,14 +950,14 @@ void main() {
       );
 
       final heading = tester.getRect(find.text(en.quickAddHelpDatesTitle));
-      final note = tester.getRect(find.text(en.quickAddHelpEnglish));
+      final note = tester.getRect(find.text(en.forkQuickAddLanguages('en')));
       final examples = tester.getRect(find.text(en.quickAddHelpDatesBody));
       expect(note.top, greaterThan(heading.bottom));
       expect(note.bottom, lessThanOrEqualTo(examples.top));
       expect(
         find.descendant(
           of: find.byType(QuickAddHelpSheet),
-          matching: find.text(en.quickAddHelpEnglish),
+          matching: find.text(en.forkQuickAddLanguages('en')),
         ),
         findsOneWidget,
       );
@@ -1292,13 +1292,13 @@ void main() {
   });
 
   group('hints', () {
-    testWidgets('a German date word without a date says that the date words '
-        'are English, as a live region', (tester) async {
+    testWidgets('a German date word without a date says where to turn on '
+        'German, as a live region', (tester) async {
       final semantics = tester.ensureSemantics();
       await harness.open(tester);
       await typeLine(tester, 'Zahnarzt morgen um 17 Uhr');
 
-      final hint = inSheet(en.quickAddHintEnglishDates('tomorrow at 17:00'));
+      final hint = inSheet(en.forkQuickAddHintGerman);
       expect(hint, findsOneWidget);
       expect(
         find.ancestor(
@@ -1370,10 +1370,7 @@ void main() {
       await harness.open(tester);
       await typeLine(tester, 'Zahnarzt morgen um 17 Uhr');
 
-      expect(
-        inSheet(en.quickAddHintEnglishDates('tomorrow at 17:00')),
-        findsNothing,
-      );
+      expect(inSheet(en.forkQuickAddHintGerman), findsNothing);
     });
   });
 

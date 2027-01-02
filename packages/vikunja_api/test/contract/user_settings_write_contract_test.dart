@@ -23,6 +23,8 @@ import 'helpers.dart';
 const _pace = Duration(milliseconds: 500);
 const _writtenFrontendKeys = {
   'quick_add_magic_mode',
+  'quick_add_magic_languages',
+  'quick_add_magic_date_order',
   'quick_add_default_reminders',
   'filter_id_used_on_overview',
   'minimum_priority',
@@ -232,6 +234,12 @@ void main() {
                   QuickAddMagicMode.disabled,
                   QuickAddMagicMode.vikunja,
                 ][index],
+                quickAddLanguages: [
+                  ['en', 'de'],
+                  ['de'],
+                  ['en'],
+                ][index],
+                quickAddDateOrder: index.isEven ? 'dayFirst' : 'monthFirst',
                 quickAddDefaultReminders: [
                   Duration(minutes: -15 * (index + 1)),
                 ],

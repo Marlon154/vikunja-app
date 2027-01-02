@@ -47,12 +47,36 @@ void main() {
     return read;
   }
 
-  test("a server without calendar repeats has upstream's grammar", () async {
+  test("a server without calendar repeats has upstream's grammar for "
+      'English', () async {
     expect(await syntax(server: const {}), isNull);
     expect(await syntax(server: const {Capability.taskDuration}), isNull);
     final repeats = await syntax(server: const {Capability.calendarRepeats});
-    expect(repeats!.durations, isFalse);
+    expect(repeats!.calendarRepeats, isTrue);
+    expect(repeats.durations, isFalse);
     expect((await syntax())!.durations, isTrue);
+  });
+
+  test('German is read on every server', () async {
+    final phone = await syntax(server: const {}, l10n: de);
+    expect(phone!.languages, {english, german});
+    expect(phone.calendarRepeats, isFalse);
+    expect(phone.durations, isFalse);
+
+    final chosen = await syntax(
+      server: const {},
+      settings: const UserSettings(quickAddLanguages: ['de']),
+    );
+    expect(chosen!.languages, {german});
+  });
+
+  test('so is the order of dates in numbers once it is chosen', () async {
+    final chosen = await syntax(
+      server: const {},
+      settings: const UserSettings(quickAddDateOrder: 'dayFirst'),
+    );
+    expect(chosen!.languages, {english});
+    expect(chosen.dateOrder, QuickAddDateOrder.dayFirst);
   });
 
   test(

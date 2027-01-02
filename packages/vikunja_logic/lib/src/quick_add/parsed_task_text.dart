@@ -6,10 +6,14 @@ enum QuickAddRepeatUnit { hours, days, weeks, months, years }
 /// A repeat phrase such as `every 2 weeks` or `monthly`.
 @immutable
 final class QuickAddRepeat {
-  const new({required this.amount, required this.unit});
+  const new({required this.amount, required this.unit, this.weekday});
 
   final int amount;
   final QuickAddRepeatUnit unit;
+
+  /// The day of the week a repeat in weeks starts on (`jeden Montag`), as
+  /// [DateTime.weekday]; only from the fork's grammar.
+  final int? weekday;
 
   /// How the task stores it. One month is the server's monthly mode; other
   /// month and year amounts become days (30 per month, 365 per year), a
@@ -30,13 +34,18 @@ final class QuickAddRepeat {
 
   @override
   bool operator ==(Object other) =>
-      other is QuickAddRepeat && other.amount == amount && other.unit == unit;
+      other is QuickAddRepeat &&
+      other.amount == amount &&
+      other.unit == unit &&
+      other.weekday == weekday;
 
   @override
-  int get hashCode => Object.hash(amount, unit);
+  int get hashCode => Object.hash(amount, unit, weekday);
 
   @override
-  String toString() => 'QuickAddRepeat($amount ${unit.name})';
+  String toString() =>
+      'QuickAddRepeat($amount ${unit.name}'
+      '${weekday == null ? '' : ' on day $weekday'})';
 }
 
 /// What Quick Add Magic found in a title. [text] is the title with every

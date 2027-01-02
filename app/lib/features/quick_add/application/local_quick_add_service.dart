@@ -148,16 +148,16 @@ final class LocalQuickAddService implements QuickAddService {
       }
     }
 
-    final dueDate =
-        parsed.date?.toUtc() ??
-        fallbackDueDate?.toUtc() ??
-        (parsed.repeats == null && parsed.calendarRepeat == null
-            ? null
-            : atDefaultTime(
-                _firstRepeatDay(now, parsed.calendarRepeat),
-                now: now,
-                defaultTime: defaultTime,
-              ).toUtc());
+    final dueDate = switch (parsed.date) {
+      final date? => _onRepeatDay(date, parsed).toUtc(),
+      null when fallbackDueDate != null => fallbackDueDate.toUtc(),
+      null when parsed.repeats == null && parsed.calendarRepeat == null => null,
+      null => atDefaultTime(
+        _onRepeatDay(now, parsed),
+        now: now,
+        defaultTime: defaultTime,
+      ).toUtc(),
+    };
     return QuickAddPlan(
       input: line,
       parsed: parsed,
@@ -179,19 +179,31 @@ final class LocalQuickAddService implements QuickAddService {
     );
   }
 
-  /// The day a line that repeats by [repeat] and names no date starts on:
-  /// today, or the next of the weekdays it repeats on.
-  DateTime _firstRepeatDay(DateTime now, CalendarRepeat? repeat) {
-    if (repeat == null || repeat.unit != CalendarRepeatUnit.weekday) return now;
+  /// [date], or for a line that repeats on days of the week the first of
+  /// them from then on, at the same time: `jeden Montag um 18 Uhr` starts on
+  /// a Monday, as on the web.
+  DateTime _onRepeatDay(DateTime date, ParsedTaskText parsed) {
     final workDays = _snapshot.settings.workDays ?? 0;
-    final days = repeat.weekdays != 0
-        ? repeat.weekdays
-        : workDays != 0
-        ? workDays
-        : _mondayToFriday;
+    final days = switch ((parsed.calendarRepeat, parsed.repeats?.weekday)) {
+      (CalendarRepeat(unit: CalendarRepeatUnit.weekday, :final weekdays), _) =>
+        weekdays != 0
+            ? weekdays
+            : workDays != 0
+            ? workDays
+            : _mondayToFriday,
+      (_, final weekday?) => 1 << (weekday % 7),
+      _ => CalendarRepeat.everyWeekday,
+    };
     return [
       for (var ahead = 0; ahead < 7; ahead++)
-        DateTime(now.year, now.month, now.day + ahead),
+        DateTime(
+          date.year,
+          date.month,
+          date.day + ahead,
+          date.hour,
+          date.minute,
+          date.second,
+        ),
     ].firstWhere((day) => days & (1 << (day.weekday % 7)) != 0);
   }
 

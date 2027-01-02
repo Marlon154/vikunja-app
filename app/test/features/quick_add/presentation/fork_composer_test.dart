@@ -90,10 +90,7 @@ void main() {
 
     await typeLine(tester, 'Protokoll vom Montag');
     expect(highlighted(tester), isEmpty);
-    expect(
-      inSheet(en.quickAddHintEnglishDates('tomorrow at 17:00')),
-      findsNothing,
-    );
+    expect(inSheet(en.forkQuickAddHintGerman), findsNothing);
   });
 
   testWidgets('own prefixes mark and complete parts', (tester) async {
@@ -126,6 +123,7 @@ void main() {
       Set<QuickAddLanguage> languages = const {QuickAddLanguage.english},
       QuickAddMagicMode mode = QuickAddMagicMode.vikunja,
       bool durations = true,
+      bool calendarRepeats = true,
     }) async {
       usePhoneSurface(tester, logicalSize: const Size(360, 4000));
       await tester.pumpWidget(
@@ -141,6 +139,7 @@ void main() {
               syntax: QuickAddSyntax(
                 prefixes: quickAddPrefixes(mode),
                 languages: languages,
+                calendarRepeats: calendarRepeats,
                 durations: durations,
               ),
             ),
@@ -184,16 +183,34 @@ void main() {
       expect(find.text(en.forkDuration), findsNothing);
     });
 
+    testWidgets('on a server without calendar repeats names none of them', (
+      tester,
+    ) async {
+      await pumpHelp(
+        tester,
+        languages: QuickAddLanguage.values.toSet(),
+        calendarRepeats: false,
+      );
+      expect(find.text('jeden Montag'), findsOneWidget);
+      expect(find.text('every 2 weeks'), findsOneWidget);
+      expect(find.text('werktags'), findsNothing);
+      expect(find.text('every mon and thu'), findsNothing);
+    });
+
     test('names only what is read', () {
-      ParsedTaskText parse(String example, QuickAddLanguage language) =>
-          parseForkTaskText(
-            'Task $example',
-            now: composerNow,
-            syntax: QuickAddSyntax(
-              prefixes: quickAddPrefixes(QuickAddMagicMode.vikunja),
-              languages: {language},
-            ),
-          );
+      ParsedTaskText parse(
+        String example,
+        QuickAddLanguage language, {
+        bool calendarRepeats = true,
+      }) => parseForkTaskText(
+        'Task $example',
+        now: composerNow,
+        syntax: QuickAddSyntax(
+          prefixes: quickAddPrefixes(QuickAddMagicMode.vikunja),
+          languages: {language},
+          calendarRepeats: calendarRepeats,
+        ),
+      );
 
       for (final (examples, language, read) in [
         (
@@ -202,7 +219,7 @@ void main() {
           (ParsedTaskText parsed) => parsed.date,
         ),
         (
-          germanRepeatExamples,
+          [...germanRepeatExamples, ...germanCalendarRepeatExamples],
           QuickAddLanguage.german,
           (ParsedTaskText parsed) => parsed.calendarRepeat,
         ),
@@ -227,6 +244,15 @@ void main() {
           expect(read(parsed), isNotNull, reason: example);
           expect(parsed.text, 'Task', reason: example);
         }
+      }
+      for (final example in germanRepeatExamples) {
+        final parsed = parse(
+          example,
+          QuickAddLanguage.german,
+          calendarRepeats: false,
+        );
+        expect(parsed.repeats, isNotNull, reason: example);
+        expect(parsed.text, 'Task', reason: example);
       }
     });
   });

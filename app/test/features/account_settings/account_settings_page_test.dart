@@ -591,6 +591,49 @@ void main() {
       expect(repository().changes, [const UserSettingsChanges(workDays: 5)]);
     });
 
+    testWidgets('the languages quick add reads, at least one, and the order of '
+        'dates in numbers', (tester) async {
+      await pumpPage(tester);
+      await scrollTo(tester, find.text(en.forkQuickAddDateOrder));
+      expect(find.text('English'), findsOneWidget);
+      expect(find.text('July 12'), findsOneWidget);
+
+      await tapRow(tester, en.forkQuickAddLanguagesSetting);
+      TextButton ok() => tester.widget(find.widgetWithText(TextButton, 'OK'));
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'English'));
+      await tester.pump();
+      expect(ok().onPressed, isNull);
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'German'));
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'English'));
+      await tester.pump();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tapRow(tester, en.forkQuickAddDateOrder);
+      await choose(tester, 'December 7');
+
+      expect(repository().changes, [
+        const UserSettingsChanges(quickAddLanguages: ['en', 'de']),
+        const UserSettingsChanges(quickAddDateOrder: 'dayFirst'),
+      ]);
+    });
+
+    testWidgets('without quick add magic there is no language to choose', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        state: fakeAccountSettingsState(
+          settings: const UserSettings(
+            quickAddMagicMode: QuickAddMagicMode.disabled,
+          ),
+        ),
+      );
+      await scrollTo(tester, find.text(en.accountSettingsMinimumPriority));
+
+      expect(find.text(en.forkQuickAddLanguagesSetting), findsNothing);
+      expect(find.text(en.forkQuickAddDateOrder), findsNothing);
+    });
+
     testWidgets('keeping subtasks done', (tester) async {
       await pumpPage(
         tester,

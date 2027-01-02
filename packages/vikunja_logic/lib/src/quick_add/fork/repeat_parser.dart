@@ -7,6 +7,7 @@ import 'package:vikunja_logic/src/quick_add/fork/duration_parser.dart';
 import 'package:vikunja_logic/src/quick_add/fork/quick_add_syntax.dart';
 import 'package:vikunja_logic/src/quick_add/fork/title_phrase.dart';
 import 'package:vikunja_logic/src/quick_add/fork/weekday_names.dart';
+import 'package:vikunja_logic/src/quick_add/parsed_task_text.dart';
 
 typedef FoundRepeat = ({
   String text,
@@ -282,10 +283,44 @@ CalendarRepeat? _every({
   };
 }
 
+/// [repeat] for a server without calendar repeats: one on a single day of
+/// the week is every week from that day on; null for several days, which it
+/// can't keep.
+QuickAddRepeat? plainRepeat(CalendarRepeat repeat) {
+  final days = [
+    for (var day = DateTime.monday; day <= DateTime.sunday; day++)
+      if (repeat.repeatsOn(day)) day,
+  ];
+  final unit = switch (repeat.unit) {
+    CalendarRepeatUnit.hour => QuickAddRepeatUnit.hours,
+    CalendarRepeatUnit.day => QuickAddRepeatUnit.days,
+    CalendarRepeatUnit.week => QuickAddRepeatUnit.weeks,
+    CalendarRepeatUnit.weekday when days.length == 1 =>
+      QuickAddRepeatUnit.weeks,
+    CalendarRepeatUnit.month => QuickAddRepeatUnit.months,
+    CalendarRepeatUnit.year => QuickAddRepeatUnit.years,
+    CalendarRepeatUnit.weekday ||
+    CalendarRepeatUnit.minute ||
+    CalendarRepeatUnit.second => null,
+  };
+  return unit == null
+      ? null
+      : QuickAddRepeat(
+          amount: repeat.interval,
+          unit: unit,
+          weekday: days.firstOrNull,
+        );
+}
+
 /// The first repeat of [text] in one of [languages], removed from it.
 /// German comes first, as German titles borrow English words (`Daily
-/// vorbereiten jeden Montag`).
-FoundRepeat parseCalendarRepeat(String text, Set<QuickAddLanguage> languages) {
+/// vorbereiten jeden Montag`). One that the server doesn't take, as [keeps]
+/// says, stays in the text.
+FoundRepeat parseCalendarRepeat(
+  String text,
+  Set<QuickAddLanguage> languages, {
+  bool Function(CalendarRepeat repeat)? keeps,
+}) {
   String? tooLong;
   for (final (pattern, repeatOf) in [
     if (languages.contains(QuickAddLanguage.german)) ..._german,
@@ -293,7 +328,7 @@ FoundRepeat parseCalendarRepeat(String text, Set<QuickAddLanguage> languages) {
   ]) {
     for (final match in pattern.allMatches(text)) {
       final repeat = repeatOf(match);
-      if (repeat == null) continue;
+      if (repeat == null || !(keeps?.call(repeat) ?? true)) continue;
       if (repeat.interval > CalendarRepeat.maxInterval(repeat.unit)) {
         tooLong ??= match[0];
         continue;

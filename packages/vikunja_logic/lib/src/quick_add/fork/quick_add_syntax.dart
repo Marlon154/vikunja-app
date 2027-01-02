@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:vikunja_logic/src/quick_add/parsed_task_text.dart';
 import 'package:vikunja_logic/src/quick_add/quick_add_parser.dart';
 
 /// A language whose words the fork's quick add reads.
@@ -53,6 +54,7 @@ final class QuickAddSyntax {
     required this.prefixes,
     this.languages = const {QuickAddLanguage.english},
     this.dateOrder = QuickAddDateOrder.monthFirst,
+    this.calendarRepeats = true,
     this.durations = true,
   });
 
@@ -60,6 +62,10 @@ final class QuickAddSyntax {
   final QuickAddPrefixes? prefixes;
   final Set<QuickAddLanguage> languages;
   final QuickAddDateOrder dateOrder;
+
+  /// Whether the server keeps every repeat by the calendar. Without, only
+  /// those are read that [QuickAddRepeat] can say.
+  final bool calendarRepeats;
 
   /// Whether `for 2h` is read, which needs a server that has durations.
   final bool durations;
@@ -73,6 +79,7 @@ final class QuickAddSyntax {
       other.languages.length == languages.length &&
       other.languages.containsAll(languages) &&
       other.dateOrder == dateOrder &&
+      other.calendarRepeats == calendarRepeats &&
       other.durations == durations;
 
   @override
@@ -80,6 +87,7 @@ final class QuickAddSyntax {
     prefixes,
     Object.hashAllUnordered(languages),
     dateOrder,
+    calendarRepeats,
     durations,
   );
 }

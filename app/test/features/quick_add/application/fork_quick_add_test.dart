@@ -20,7 +20,10 @@ void main() {
 
   setUp(() => tasks = FakeTaskRepository(FakeSyncEngine(clock: () => now)));
 
-  LocalQuickAddService service({UserSettings settings = const UserSettings()}) {
+  LocalQuickAddService service({
+    UserSettings settings = const UserSettings(),
+    bool calendarRepeats = true,
+  }) {
     final labels = FakeLabelRepository();
     return LocalQuickAddService(
       snapshot: QuickAddSnapshot(
@@ -41,6 +44,7 @@ void main() {
           ),
           languages: QuickAddLanguage.values.toSet(),
           dateOrder: QuickAddDateOrder.dayFirst,
+          calendarRepeats: calendarRepeats,
         ),
       ),
     );
@@ -53,7 +57,7 @@ void main() {
     final created = tasks.creates.single;
     expect(created.title, 'Post');
     expect(created.projectId, 2);
-    expect(created.dueDate, DateTime(2027, 2, 10, 9).toUtc());
+    expect(created.dueDate, DateTime(2027, 2, 11, 9).toUtc());
     expect(
       created.calendarRepeat,
       const CalendarRepeat(unit: CalendarRepeatUnit.weekday, weekdays: 0x12),
@@ -135,6 +139,34 @@ void main() {
       );
       expect(plan.dueDateFromText, isFalse);
     }
+  });
+
+  test('a day or time given moves to the first weekday of the repeat', () {
+    for (final (line, due) in [
+      ('Sport jeden Montag um 18 Uhr', DateTime(2027, 2, 15, 18)),
+      ('Sport jeden Mittwoch um 18 Uhr', DateTime(2027, 2, 10, 18)),
+      ('Sport am 1.3. jeden Dienstag um 7:30', DateTime(2027, 3, 2, 7, 30)),
+      ('Sport jede Woche um 18 Uhr', DateTime(2027, 2, 10, 18)),
+    ]) {
+      for (final calendarRepeats in [true, false]) {
+        final plan = service(calendarRepeats: calendarRepeats).plan(line);
+        expect(plan.title, 'Sport');
+        expect(plan.dueDate, due.toUtc(), reason: line);
+      }
+    }
+  });
+
+  test('a server without calendar repeats gets a weekly one that starts on the '
+      'day named', () async {
+    await service(calendarRepeats: false)
+        .submit('Müll jeden Montag', fallbackProjectId: 1);
+
+    final created = tasks.creates.single;
+    expect(created.title, 'Müll');
+    expect(created.calendarRepeat, isNull);
+    expect(created.repeatAfter, const Duration(days: 7));
+    expect(created.repeatMode, RepeatMode.afterAmount);
+    expect(created.dueDate, DateTime(2027, 2, 15, 12).toUtc());
   });
 
   test('a project not found keeps its token and every other part', () {

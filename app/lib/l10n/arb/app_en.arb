@@ -11320,7 +11320,7 @@
   "@forkProjectIntegrations": {
     "description": "Project menu item that opens the project's integrations (imports from GitHub and Gitea) on the server's website."
   },
-  "forkQuickAddLanguages": "{languages, select, both{Date and repeat words can be in English and German.} en{Date and repeat words are in English.} de{Date and repeat words are in German.} other{Only dates in numbers are read.}} You choose the languages in the web app's settings.",
+  "forkQuickAddLanguages": "{languages, select, both{Date and repeat words can be in English and German.} en{Date and repeat words are in English.} de{Date and repeat words are in German.} other{Only dates in numbers are read.}}",
   "@forkQuickAddLanguages": {
     "description": "Help for Quick Add Magic: the languages whose words it reads.",
     "placeholders": {
@@ -11958,5 +11958,39 @@
   "forkPositionUseAnyway": "Use it anyway",
   "@forkPositionUseAnyway": {
     "description": "Button that takes the inexact position for a place."
+  },
+  "forkQuickAddLanguagesWhere": "You can choose the languages in the account settings.",
+  "@forkQuickAddLanguagesWhere": {
+    "description": "Help for Quick Add Magic, after the sentence on the languages whose words it reads."
+  },
+  "forkQuickAddHintGerman": "To use German date words, turn on German under “Quick Add languages” in the account settings.",
+  "@forkQuickAddHintGerman": {
+    "description": "Hint under the New task sheet's title field when the title has a German date word, such as morgen or Freitag, and the user has not turned on German for Quick Add Magic. Quick Add languages is forkQuickAddLanguagesSetting."
+  },
+  "forkQuickAddLanguagesSetting": "Quick Add languages",
+  "@forkQuickAddLanguagesSetting": {
+    "description": "Account setting: the languages whose date and repeat words Quick Add Magic reads."
+  },
+  "forkQuickAddLanguagesSettingHelp": "The languages in which you write dates, times and repeats in a task's title",
+  "@forkQuickAddLanguagesSettingHelp": {
+    "description": "Help under the account setting forkQuickAddLanguagesSetting."
+  },
+  "forkQuickAddLanguage": "{language, select, de{German} other{English}}",
+  "@forkQuickAddLanguage": {
+    "description": "A language Quick Add Magic reads, in the account settings.",
+    "placeholders": {
+      "language": {
+        "type": "String",
+        "example": "de"
+      }
+    }
+  },
+  "forkQuickAddDateOrder": "Quick Add reads 7/12 as",
+  "@forkQuickAddDateOrder": {
+    "description": "Account setting: whether 7/12 in a task's title is 7 December or July 12. The value is one of the two dates."
+  },
+  "forkQuickAddDateOrderHelp": "With dots the day always comes first: 7.12. is in December.",
+  "@forkQuickAddDateOrderHelp": {
+    "description": "Help under the account setting forkQuickAddDateOrder."
   }
 }

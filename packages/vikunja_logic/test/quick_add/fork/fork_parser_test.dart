@@ -15,6 +15,7 @@ void main() {
     QuickAddDateOrder order = QuickAddDateOrder.dayFirst,
     ClockTime? defaultTime,
     QuickAddPrefixes? prefixes,
+    bool calendarRepeats = true,
   }) => parseForkTaskText(
     text,
     now: now,
@@ -22,6 +23,7 @@ void main() {
       prefixes: prefixes ?? quickAddPrefixes(QuickAddMagicMode.vikunja),
       languages: languages,
       dateOrder: order,
+      calendarRepeats: calendarRepeats,
     ),
     defaultTime: defaultTime,
   );
@@ -69,6 +71,47 @@ void main() {
     final from = parse('Miete monatlich ab 7.12.');
     expect(from.text, 'Miete ab 7.12.');
     expect(from.date, isNull);
+  });
+
+  test('without calendar repeats a repeat becomes the plain one that says the '
+      'same, and one on several days stays', () {
+    const weeks = QuickAddRepeatUnit.weeks;
+    for (final (line, repeat) in const [
+      ('jeden Tag', QuickAddRepeat(amount: 1, unit: QuickAddRepeatUnit.days)),
+      ('alle 2 Wochen', QuickAddRepeat(amount: 2, unit: weeks)),
+      ('monatlich', QuickAddRepeat(amount: 1, unit: QuickAddRepeatUnit.months)),
+      (
+        'vierteljährlich',
+        QuickAddRepeat(amount: 3, unit: QuickAddRepeatUnit.months),
+      ),
+      ('jährlich', QuickAddRepeat(amount: 1, unit: QuickAddRepeatUnit.years)),
+      ('stündlich', QuickAddRepeat(amount: 1, unit: QuickAddRepeatUnit.hours)),
+      (
+        'jeden Montag',
+        QuickAddRepeat(amount: 1, unit: weeks, weekday: DateTime.monday),
+      ),
+      ('every second week', null),
+      (
+        'jeden zweiten Sonntag',
+        QuickAddRepeat(amount: 2, unit: weeks, weekday: DateTime.sunday),
+      ),
+      ('jeden Mo und Do', null),
+      ('werktags', null),
+      ('every workday', null),
+    ]) {
+      final parsed = parse('Post $line', calendarRepeats: false);
+      expect(parsed.repeats, repeat, reason: line);
+      expect(parsed.calendarRepeat, isNull);
+      expect(parsed.text, repeat == null ? 'Post $line' : 'Post');
+      expect(parsed.repeatPhrase, repeat == null ? null : line);
+    }
+
+    final long = parse('Pass jede Woche alle 11 Jahre', calendarRepeats: false);
+    expect(long.repeats, const QuickAddRepeat(amount: 1, unit: weeks));
+    expect(
+      parse('Pass alle 11 Jahre', calendarRepeats: false).tooLongRepeatPhrase,
+      'alle 11 Jahre',
+    );
   });
 
   test("the words of a language not chosen stay, and so does everything's", () {

@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 import 'package:vikunja_domain/vikunja_domain.dart';
+import 'package:vikunja_logic/vikunja_logic.dart';
 import 'package:vikunja_mobile/app/l10n/l10n.dart';
 import 'package:vikunja_mobile/app/router/app_router.dart';
 import 'package:vikunja_mobile/core/auth/account_registry.dart';
@@ -19,6 +21,7 @@ import 'package:vikunja_mobile/features/account_settings/presentation/account_se
 import 'package:vikunja_mobile/features/account_settings/presentation/avatar_labels.dart';
 import 'package:vikunja_mobile/features/account_settings/presentation/default_project_picker.dart';
 import 'package:vikunja_mobile/features/account_settings/presentation/searchable_option_sheet.dart';
+import 'package:vikunja_mobile/features/account_settings/presentation/several_choices_dialog.dart';
 import 'package:vikunja_mobile/features/account_settings/presentation/web_password_note.dart';
 import 'package:vikunja_mobile/features/account_settings/presentation/work_days_dialog.dart';
 import 'package:vikunja_mobile/features/common/presentation/form_parts.dart';
@@ -26,6 +29,7 @@ import 'package:vikunja_mobile/features/common/presentation/option_sheet.dart';
 import 'package:vikunja_mobile/features/common/presentation/settings_section.dart';
 import 'package:vikunja_mobile/features/common/presentation/user_avatar.dart';
 import 'package:vikunja_mobile/features/projects/presentation/manage/view_labels.dart';
+import 'package:vikunja_mobile/features/quick_add/application/quick_add_choices.dart';
 import 'package:vikunja_mobile/features/tasks/application/display_settings.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/moment_formatter.dart';
 import 'package:vikunja_mobile/features/tasks/presentation/pickers/time_picker.dart';
@@ -251,6 +255,14 @@ Widget defaultsSection({
       editing;
   String weekdayName(int day) =>
       intl.DateFormat.EEEE(l10n.localeName).format(DateTime(2023, 1, 1 + day));
+  final quickAddLanguages = quickAddLanguagesOf(
+    settings,
+    localeName: l10n.localeName,
+  );
+  final quickAddDateOrder = quickAddDateOrderOf(
+    settings,
+    localeName: l10n.localeName,
+  );
 
   return SettingsSection(
     title: l10n.accountSettingsDefaults,
@@ -331,6 +343,62 @@ Widget defaultsSection({
           ),
         ),
       ),
+      if (settings.quickAddMagicMode != QuickAddMagicMode.disabled) ...[
+        SettingChoiceTile(
+          leading: const Icon(Icons.translate),
+          title: l10n.forkQuickAddLanguagesSetting,
+          value: [
+            for (final language in quickAddLanguages)
+              l10n.forkQuickAddLanguage(language.wireName),
+          ].join(', '),
+          help: l10n.forkQuickAddLanguagesSettingHelp,
+          error: errors[AccountSettingsField.quickAddLanguages],
+          onTap: editing.whenChangeable(() async {
+            final picked = await pickSeveral(
+              context,
+              title: l10n.forkQuickAddLanguagesSetting,
+              options: [
+                for (final language in QuickAddLanguage.values)
+                  (language, l10n.forkQuickAddLanguage(language.wireName)),
+              ],
+              chosen: quickAddLanguages,
+            );
+            if (picked == null || setEquals(picked, quickAddLanguages)) return;
+            onSave(
+              AccountSettingsField.quickAddLanguages,
+              UserSettingsChanges(
+                quickAddLanguages: [
+                  for (final language in QuickAddLanguage.values)
+                    if (picked.contains(language)) language.wireName,
+                ],
+              ),
+            );
+          }),
+        ),
+        SettingChoiceTile(
+          leading: const Icon(Icons.calendar_today_outlined),
+          title: l10n.forkQuickAddDateOrder,
+          value: _dateOrderLabel(l10n, quickAddDateOrder),
+          help: l10n.forkQuickAddDateOrderHelp,
+          error: errors[AccountSettingsField.quickAddDateOrder],
+          onTap: editing.whenChangeable(
+            () => onChoose<QuickAddDateOrder>(
+              AccountSettingsField.quickAddDateOrder,
+              title: l10n.forkQuickAddDateOrder,
+              options: [
+                for (final order in QuickAddDateOrder.values)
+                  SheetOption(
+                    value: order,
+                    label: _dateOrderLabel(l10n, order),
+                    selected: quickAddDateOrder == order,
+                  ),
+              ],
+              changes: (value) =>
+                  UserSettingsChanges(quickAddDateOrder: value.wireName),
+            ),
+          ),
+        ),
+      ],
       SettingChoiceTile(
         leading: const Icon(Icons.flag_outlined),
         title: l10n.accountSettingsMinimumPriority,
@@ -786,6 +854,13 @@ String _defaultViewLabel(AppLocalizations l10n, ProjectViewKind? kind) =>
     kind == null
     ? l10n.accountSettingsDefaultViewFirst
     : viewKindLabel(l10n, kind);
+
+/// What `7/12` means, as a date in words.
+String _dateOrderLabel(AppLocalizations l10n, QuickAddDateOrder order) =>
+    intl.DateFormat.MMMMd(l10n.localeName).format(switch (order) {
+      QuickAddDateOrder.dayFirst => DateTime(2023, 12, 7),
+      QuickAddDateOrder.monthFirst => DateTime(2023, 7, 12),
+    });
 
 String _magicModeLabel(AppLocalizations l10n, QuickAddMagicMode mode) =>
     switch (mode) {

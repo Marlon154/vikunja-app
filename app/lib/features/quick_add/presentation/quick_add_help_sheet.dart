@@ -173,12 +173,18 @@ const germanTimeExamples = ['um 15 Uhr', 'um 15:30', '@ 15:00'];
 @visibleForTesting
 const germanRepeatExamples = [
   'jeden Tag',
-  'jeden Montag und Donnerstag',
-  'werktags',
+  'jeden Montag',
   'alle 2 Wochen',
   'jeden Monat',
   'monatlich',
   'jährlich',
+];
+
+/// Repeats that need a server with calendar repeats.
+@visibleForTesting
+const germanCalendarRepeatExamples = [
+  'jeden Montag und Donnerstag',
+  'werktags',
 ];
 
 @visibleForTesting
@@ -207,8 +213,7 @@ class QuickAddHelpSheet extends StatelessWidget {
   /// A link-share guest, who cannot create labels.
   final bool guest;
 
-  /// The fork's grammar, for a server it is used with; its words then may
-  /// be German too.
+  /// The fork's grammar, where it is used; its words then may be German too.
   final QuickAddSyntax? syntax;
   final ScrollController? scrollController;
 
@@ -234,6 +239,7 @@ class QuickAddHelpSheet extends StatelessWidget {
     final syntax = this.syntax;
     final english = _reads(QuickAddLanguage.english);
     final german = _reads(QuickAddLanguage.german);
+    final calendarRepeats = syntax != null && syntax.calendarRepeats;
     final modeName = switch (mode) {
       QuickAddMagicMode.todoist => 'Todoist',
       _ => 'Vikunja',
@@ -311,7 +317,8 @@ class QuickAddHelpSheet extends StatelessWidget {
           title: l10n.quickAddHelpDatesTitle,
           children: [
             Text(
-              syntax == null
+              // A guest has no settings to choose a language in.
+              syntax == null && guest
                   ? l10n.quickAddHelpEnglish
                   : l10n.forkQuickAddLanguages(switch ((english, german)) {
                       (true, true) => 'both',
@@ -320,6 +327,7 @@ class QuickAddHelpSheet extends StatelessWidget {
                       (false, false) => 'none',
                     }),
             ),
+            if (!guest) Text(l10n.forkQuickAddLanguagesWhere),
             Text(l10n.quickAddHelpDatesBody),
             if (english) _Examples(_dateExamples(now), locale: _english),
             if (german) _Examples(germanDateExamples(now), locale: _german),
@@ -343,10 +351,13 @@ class QuickAddHelpSheet extends StatelessWidget {
               if (english)
                 _Examples([
                   ..._repeatExamples,
-                  if (syntax != null) ...forkRepeatExamples,
+                  if (calendarRepeats) ...forkRepeatExamples,
                 ], locale: _english),
               if (german)
-                const _Examples(germanRepeatExamples, locale: _german),
+                _Examples([
+                  ...germanRepeatExamples,
+                  if (calendarRepeats) ...germanCalendarRepeatExamples,
+                ], locale: _german),
               Text(
                 syntax == null
                     ? l10n.quickAddHelpRepeatsBody

@@ -68,7 +68,7 @@ void main() {
       dates.english,
       containsAll(['today', 'later this week', 'in 30 minutes', 'at 3pm']),
     );
-    expect(dates.rest, contains(de.quickAddHelpEnglish));
+    expect(dates.rest, contains(de.forkQuickAddLanguages('en')));
     expect(dates.rest, contains(de.quickAddHelpDatesBody));
     expect(dates.rest, contains(de.quickAddHelpTimesBody));
 

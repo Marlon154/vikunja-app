@@ -74,7 +74,7 @@ Until both exist, the job `sign` fails and says so; the other jobs still show wh
 | The Overview puts tasks that wait for another one last and names it. After a done, the notice offers the task that waited for it | `task_waiting.dart`, `next_task.dart`, `task_summary.dart`, `task_write_feedback.dart` | [Waiting tasks](#waiting-tasks) |
 | The Overview opens on Focus, which lists the tasks by what matters most now, and compares the work left today with the working hours | `importance.dart`, `day_load.dart`, `due_date_groups.dart`, `overview_screen.dart`, `choice_bar.dart`, `planner_settings.dart` | [Focus](#focus) |
 | Upcoming and a project's planner view show the tasks on the hours of a day or of three. Tasks move by dragging, and the day plan offers a free time for those without one | `features/planner/`, `planner_day.dart`, `task_schedule.dart`, `upcoming_screen.dart`, `project_view_kinds.dart`, `new_task_sheet.dart` | [Planner](#planner) |
-| Quick add reads German besides English, repeats by the calendar, durations, and the user's own prefixes | `vikunja_logic/lib/src/quick_add/fork/`, `quick_add_grammar.dart`, `quick_add_syntax_provider.dart`, `quick_add_help_sheet.dart` | [Quick add](#quick-add) |
+| Quick add reads German besides English, repeats by the calendar, durations, and the user's own prefixes | `vikunja_logic/lib/src/quick_add/fork/`, `quick_add_grammar.dart`, `quick_add_choices.dart`, `quick_add_syntax_provider.dart`, `quick_add_help_sheet.dart`, `account_settings_sections.dart` | [Quick add](#quick-add) |
 | A list of open tasks leaves the done subtasks out too, and an open task below one is a row of its own | `project_list_model.dart` | As the fork's server answers the web. It works with any server, as the device builds the list; upstream's web app shows the done ones. "Show done" brings them back |
 | Rows and cards count a task's subtasks, and a card can hide those in its column | `task_meta.dart`, `board_subtasks.dart`, `board_card.dart`, `project_board.dart` | As in the fork's web app. The board and the project's first list view share what is collapsed |
 | A task shows its places and opens them in the map app. Places have pages of their own, and "Near me" lists the open tasks for where the user is | `features/places/`, `place_repository.dart`, `coordinates.dart`, `nearby.dart` | [Places](#places) |
@@ -159,12 +159,15 @@ On a server that lists `planner_views`, every project has a view of the kind `pl
 
 ### Quick add
 
-On a server that lists `calendar_repeats`, a title is read as in the fork's web app: "Post jeden Mo und Do um 9 Uhr für 30 min" gets a repeat, a due date and a duration. On any other server upstream's grammar applies, because the task couldn't keep what the fork's finds.
+A title is read as in the fork's web app: "Post jeden Mo und Do um 9 Uhr für 30 min" gets a repeat, a due date and a duration.
 
-- **The settings are the web's** (`quick_add_magic_languages`, `quick_add_magic_date_order`, `quick_add_magic_prefixes`). The app reads them and offers no way to change them, except to turn the own prefixes on and off.
+- **German works on every server.** Without `task_duration` a duration stays in the title. Without `calendar_repeats` a repeat becomes the plain one that says the same ("jeden Montag" is every week, from the next Monday on), and one that has none, such as "jeden Mo und Do", stays in the title.
+- **Upstream's grammar** applies where it reads the same: in English only, on a server without `calendar_repeats`.
+
+- **The settings are the web's** (`quick_add_magic_languages`, `quick_add_magic_date_order`, `quick_add_magic_prefixes`). The languages and the order of "7/12" can be chosen in the account settings. The own prefixes can only be turned on and off there, the characters are chosen on the web.
 - **Without a choice** the languages are English, the app's and the account's. So a phone in English still reads German for an account that uses the web app in German. The order of "7/12" is the one people use in the app's region.
 - **German comes first**, then English. English dates still go through upstream's `date_parser.dart`, with everything the fork's parser has already judged hidden from it. So upstream's fixes there keep working.
-- **A day without a time gets the default time** of the account, as everywhere in the app. A repeat on weekdays without a date starts on the next of them.
+- **A day without a time gets the default time** of the account, as everywhere in the app. A repeat on weekdays starts on the next of them, also when the title only names a time or another day.
 - **Not read**: relations (`unter:`, `nach:`) and places. They stay in the title.
 
 The fork's parser is written from the web app's behaviour, not from its code, which has another licence. `web_lines_test.dart` holds the web's own test lines.

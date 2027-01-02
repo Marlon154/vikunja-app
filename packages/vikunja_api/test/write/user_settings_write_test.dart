@@ -264,6 +264,8 @@ void main() {
           timezone: '',
           language: 'de-DE',
           quickAddMagicMode: QuickAddMagicMode.disabled,
+          quickAddLanguages: ['en', 'de'],
+          quickAddDateOrder: 'dayFirst',
           quickAddDefaultReminders: [Duration(minutes: -15), Duration(days: 1)],
           filterIdUsedOnOverview: SettingChange.set(-553),
           minimumPriority: 5,
@@ -292,6 +294,8 @@ void main() {
         'keep_subtasks_on_repeat': false,
         'frontend_settings': {
           'quick_add_magic_mode': 'disabled',
+          'quick_add_magic_languages': ['en', 'de'],
+          'quick_add_magic_date_order': 'dayFirst',
           'quick_add_default_reminders': [
             {'relative_period': -900, 'relative_to': 'due_date'},
             {'relative_period': 86400, 'relative_to': 'due_date'},

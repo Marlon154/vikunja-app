@@ -9,6 +9,8 @@ enum AccountSettingsField {
   defaultProject,
   defaultView,
   quickAddMagic,
+  quickAddLanguages,
+  quickAddDateOrder,
   minimumPriority,
   overviewFilter,
   weekStart,

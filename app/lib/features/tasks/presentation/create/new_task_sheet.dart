@@ -1218,9 +1218,9 @@ class _NewTaskSheetState extends ConsumerState<NewTaskSheet> {
               liveRegion: true,
               child: Text(
                 switch (magicHint) {
-                  ForeignDateWords() => l10n.quickAddHintEnglishDates(
-                    _englishDateExample,
-                  ),
+                  ForeignDateWords() when guest =>
+                    l10n.quickAddHintEnglishDates(_englishDateExample),
+                  ForeignDateWords() => l10n.forkQuickAddHintGerman,
                   TimeWithoutAt(:final time) => l10n.quickAddHintAddAt(time),
                   RepeatTooLong(:final repeat) =>
                     l10n.quickAddHintRepeatTooLong(repeat),

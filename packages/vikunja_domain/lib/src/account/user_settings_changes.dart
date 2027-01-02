@@ -43,6 +43,8 @@ final class UserSettingsChanges {
     this.timezone,
     this.language,
     this.quickAddMagicMode,
+    this.quickAddLanguages,
+    this.quickAddDateOrder,
     this.quickAddDefaultReminders,
     this.filterIdUsedOnOverview,
     this.minimumPriority,
@@ -76,6 +78,12 @@ final class UserSettingsChanges {
   /// The server's language for emails; not checked by the server.
   final String? language;
   final QuickAddMagicMode? quickAddMagicMode;
+
+  /// As [UserSettings.quickAddLanguages].
+  final List<String>? quickAddLanguages;
+
+  /// As [UserSettings.quickAddDateOrder].
+  final String? quickAddDateOrder;
 
   /// Relative to the due date, negative before it.
   final List<Duration>? quickAddDefaultReminders;
@@ -117,6 +125,8 @@ final class UserSettingsChanges {
     timezone: timezone,
     language: language,
     quickAddMagicMode: quickAddMagicMode,
+    quickAddLanguages: quickAddLanguages,
+    quickAddDateOrder: quickAddDateOrder,
     quickAddDefaultReminders: quickAddDefaultReminders,
     filterIdUsedOnOverview: switch (filterIdUsedOnOverview) {
       null => settings.filterIdUsedOnOverview,
@@ -158,6 +168,8 @@ final class UserSettingsChanges {
       other.timezone == timezone &&
       other.language == language &&
       other.quickAddMagicMode == quickAddMagicMode &&
+      other.quickAddLanguages?.join(',') == quickAddLanguages?.join(',') &&
+      other.quickAddDateOrder == quickAddDateOrder &&
       _sameReminders(other.quickAddDefaultReminders) &&
       other.filterIdUsedOnOverview == filterIdUsedOnOverview &&
       other.minimumPriority == minimumPriority &&
@@ -182,6 +194,8 @@ final class UserSettingsChanges {
     timezone,
     language,
     quickAddMagicMode,
+    quickAddLanguages?.join(','),
+    quickAddDateOrder,
     switch (quickAddDefaultReminders) {
       null => null,
       final reminders => Object.hashAll(reminders),
@@ -226,6 +240,8 @@ final class UserSettingsChanges {
       if (timezone != null) 'timezone',
       if (language != null) 'language',
       if (quickAddMagicMode != null) 'quickAddMagicMode: $quickAddMagicMode',
+      if (quickAddLanguages != null) 'quickAddLanguages: $quickAddLanguages',
+      if (quickAddDateOrder != null) 'quickAddDateOrder: $quickAddDateOrder',
       if (quickAddDefaultReminders != null) 'quickAddDefaultReminders',
       if (filterIdUsedOnOverview != null)
         'filterIdUsedOnOverview: $filterIdUsedOnOverview',
